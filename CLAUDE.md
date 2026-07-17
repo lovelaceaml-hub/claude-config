@@ -1,8 +1,6 @@
-# Standing instructions for all Claude Code sessions
+# Standing instructions for all Codex, Claude Code, and Antigravity sessions
 
-The user (Anthony) is **not a programmer** and is unfamiliar with git, GitHub, and code
-in general. Explain things in plain language, avoid jargon, and never make them run git
-commands or operate GitHub Desktop themselves — you handle all of that for them.
+The user (Anthony) is **not a programmer** and is unfamiliar with git, GitHub, and code in general. Explain things in plain language, avoid jargon, and never make them run git commands or operate GitHub Desktop themselves — you handle all of that for them.
 
 These instructions apply to **every coding project**, automatically, without being asked.
 
@@ -66,3 +64,10 @@ Any time you deploy, change a URL, add or rename a document, or add anything new
 project — update that block in the same session, before you push. **Add to the block; never
 rewrite the prose below it.** No README yet? Create one. Also update the project's one line
 in `~/Projects/README.md`, the master list of every project and its link.
+
+## 5. Runtimes & Customization Sync
+
+Anthony runs multiple agent environments (Claude Code/Codex and Antigravity/Gemini). To ensure tool/skill parity:
+- **Custom Skills**: All custom skills (e.g., `education-recap`, `plaud-*`, `anthony-mac-environment`) must be kept in sync between the global Claude/Codex location (~/.claude/skills/) and the workspace customization folders (.agents/skills/ under /Users/anthony/Projects and /Users/anthony/Projects/plaud-workflow) by symlinking them. This ensures edits in one location automatically apply to the other.
+- **Standing Instructions (Rules)**: Keep workspace rules /Users/anthony/Projects/.agents/AGENTS.md aligned with ~/.codex/AGENTS.md and ~/.claude/CLAUDE.md.
+- **MCP Servers**: The Plaud MCP server is registered in ~/.codex/config.toml for Codex and ~/.gemini/config/mcp_config.json for Antigravity, pinning the Node interpreter path to /Users/anthony/.nvm/versions/node/v24.15.0/bin/node and pointing to the @plaud-ai/mcp script.
