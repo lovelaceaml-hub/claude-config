@@ -63,15 +63,16 @@ If that doesn't work, just tell Claude what the screen said and it'll sort it ou
 
 ## Where your rules actually live
 
-Two private repositories on GitHub, both under your `lovelaceaml-hub` account:
+Three private repositories on GitHub, all under your `lovelaceaml-hub` account:
 
 - **[claude-config](https://github.com/lovelaceaml-hub/claude-config)** — your standing
   instructions (`CLAUDE.md`), settings, and Claude's memory notes.
 - **[claude-skills](https://github.com/lovelaceaml-hub/claude-skills)** — your 13 skills.
+- **[projects-index](https://github.com/lovelaceaml-hub/projects-index)** — the master
+  `~/Projects/README.md` listing every project and its link.
 
-They're separate for a historical reason (the skills folder was already its own
-repo before this backup existed). You don't have to care — `backup.sh` handles
-both. Both are **private**. Nobody can see them but you.
+They're separate for historical reasons, and you don't have to care —
+`backup.sh` handles all three. All are **private**. Nobody can see them but you.
 
 ## What is *not* backed up, on purpose
 

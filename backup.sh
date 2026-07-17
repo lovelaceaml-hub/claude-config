@@ -6,8 +6,9 @@
 #
 #   ~/.claude         -> claude-config   (CLAUDE.md, settings, memory)
 #   ~/.claude/skills  -> claude-skills   (your 13 skills)
+#   ~/Projects        -> projects-index  (the master README listing every project)
 #
-# This script saves both, so you never have to think about which is which.
+# This script saves all three, so you never have to think about which is which.
 #
 # To run it, open Terminal and paste:   ~/.claude/backup.sh
 
@@ -57,8 +58,9 @@ echo "Backing up your Claude rules..."
 echo
 
 failed=0
-backup_one "$HOME/.claude/skills" "Skills " || failed=1
-backup_one "$HOME/.claude" "Rules  " || failed=1
+backup_one "$HOME/.claude/skills" "Skills  " || failed=1
+backup_one "$HOME/.claude" "Rules   " || failed=1
+backup_one "$HOME/Projects" "Index   " || failed=1
 
 echo
 if [ "$failed" = 0 ]; then

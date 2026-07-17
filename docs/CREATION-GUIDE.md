@@ -86,15 +86,31 @@ and rebuilds itself. The cost of losing it is a few extra permission prompts.
 The Zoom secret itself is a separate matter — it's still sitting in that file on
 this Mac and should be rotated and moved to the Keychain.
 
-## Decision 4: two repos, one command
+## Decision 4: the same gap existed one folder over
+
+Pushing the first version of these docs failed with "not a git repository" —
+from `~/Projects`. That folder was never a repo. All 25 projects inside it back
+themselves up individually, which made the container look covered, but
+`~/Projects/README.md` — the master index of every project, the front door
+CLAUDE.md section 4 exists to protect — had no copy anywhere.
+
+It's now the `projects-index` repo, using the same allow-list shape: ignore
+everything (including all 25 project folders, which must stay out — a repo
+nested in a repo records a broken pointer), invite back only `README.md`.
+
+Worth noticing *why* both gaps survived so long: the backup rule is written
+per-project, and neither of these folders looks like a project. Anything that
+isn't a project doesn't get asked the backup question.
+
+## Decision 5: three repos, one command
 
 The skills folder already had its own repo and its own history, worth keeping.
 A git repo inside another git repo doesn't back up properly — the inner one is
 recorded as a broken pointer. Options were a submodule (fragile and confusing),
 merging the histories (destroys the skills repo), or two repos.
 
-Two repos won, and `backup.sh` hides the seam: it commits and pushes both, so the
-split never has to be thought about.
+Three repos won, and `backup.sh` hides the seam: it commits and pushes all of
+them, so the split never has to be thought about.
 
 The script pushes even when there's nothing new to commit, because the two are
 different failures — an earlier run might have saved locally but failed to reach

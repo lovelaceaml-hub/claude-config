@@ -4,7 +4,7 @@
 
 - **Website:** none — this is a backup that runs from Terminal on this Mac
 - **Status:** Live
-- **Backs up to:** [claude-config](https://github.com/lovelaceaml-hub/claude-config) (this folder) + [claude-skills](https://github.com/lovelaceaml-hub/claude-skills) (the skills folder)
+- **Backs up to:** [claude-config](https://github.com/lovelaceaml-hub/claude-config) (this folder), [claude-skills](https://github.com/lovelaceaml-hub/claude-skills) (the skills folder), and [projects-index](https://github.com/lovelaceaml-hub/projects-index) (the master project list)
 - **Docs:**
   - [User Manual](docs/USER-MANUAL.md) — how to use it
   - [Setup Guide](docs/SETUP-GUIDE.md) — how to get your rules back on a new Mac

@@ -84,12 +84,21 @@ Claude's *memory notes* — the durable conclusions from those conversations —
 come back, and they're the part that mattered.
 
 **Your projects themselves.** They're not in here. Each of your 25 projects is
-its own private repo. Get them back with:
+its own private repo. First get the master list back:
 
-    cd ~/Projects
+    cd ~
+    mkdir -p Projects && cd Projects
+    git init
+    git remote add origin https://github.com/lovelaceaml-hub/projects-index.git
+    git fetch origin
+    git checkout -f main
+
+That restores `~/Projects/README.md`, which lists every project and its link.
+Then clone whichever you need:
+
     gh repo clone lovelaceaml-hub/<project-name>
 
-`~/Projects/README.md` lists every project. Or ask Claude to clone them all.
+Or just ask Claude to clone them all.
 
 ## Things that will need redoing by hand
 
