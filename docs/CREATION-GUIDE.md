@@ -122,7 +122,7 @@ GitHub (wifi off, login expired). "Nothing to commit" must never be mistaken for
     ~/.claude/
       CLAUDE.md               <- the standing instructions. The point of all this.
       .gitignore              <- the allow-list. The safety mechanism.
-      backup.sh               <- saves both repos
+      backup.sh               <- saves all three repos
       settings.json           <- preferences (verified clean)
       settings.local.json     <- NOT backed up (Zoom secret)
       README.md, docs/        <- this documentation
