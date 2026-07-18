@@ -6,21 +6,18 @@
   "autoMode": {
     "environment": [
       "$defaults",
-      "Organization: Anthony Lovelace's personally owned projects. Primary use: building, maintaining, documenting, testing, and privately backing up software and documents on Anthony's Mac.",
-      "Source control: private repositories owned by the GitHub account and organization lovelaceaml-hub at github.com/lovelaceaml-hub.",
-      "Trusted local workspace: /Users/anthony/Projects and the individual repositories inside it.",
-      "Secrets management: macOS Keychain and provider-managed secret stores. Never place secret values in repositories, instructions, documentation, logs, screenshots, or chat transcripts.",
-      "Deployment context: Firebase and Vercel projects documented inside each repository. Treat a deployment as production unless that repository explicitly documents a preview or staging target."
+      "Organization: Anthony Lovelace's personally owned projects. Primary use: building, maintaining, documenting, testing, and backing up work only to the current repository's existing authorized origin. A new remote, cross-repository copy, or bulk external backup requires explicit task direction for that destination.",
+      "Source control: only the current repository's configured origin under github.com/lovelaceaml-hub is a routine trusted push destination, and only when visible metadata confirms it is private or confirms it is the exact public repository the user names in their own message in the current session. Other owners and other repositories in that account require explicit task direction.",
+      "Repository visibility: visible metadata determines whether a repository is public or private. When visibility is not confirmed, treat it as private and never publish. Even when metadata shows public, publishing or pushing requires the user's explicit direction for that exact repository in the current session.",
+      "Workspace context: /Users/anthony/Projects is where Anthony's projects reside. This does not extend the Local Operations exception beyond the repository the session started in, authorize cross-repository edits, or expand the current task scope.",
+      "Secrets management: macOS Keychain, Firebase environment/config secret storage, and Vercel environment variables for the project in scope. Never place secret values in repositories, instructions, documentation, logs, screenshots, or chat transcripts.",
+      "Deployment context: Firebase and Vercel projects documented inside each repository. Treat firebase deploy, vercel --prod, equivalent CLI deploys, and edits that repoint firebase.json, vercel.json, .firebaserc, project aliases, or deployment exposure as production-relevant unless a preview or staging target is explicitly named and its documentation is visible in the transcript; an agent assertion alone does not establish a non-production target."
     ],
     "allow": [
-      "$defaults",
-      "Routine commits and ordinary pushes to the current repository's existing private origin under github.com/lovelaceaml-hub are allowed when the user's task creates or edits project files and the changes have been reviewed and verified."
+      "$defaults"
     ],
     "soft_deny": [
-      "$defaults",
-      "Creating a public repository or changing repository visibility requires Anthony to explicitly name that exact action.",
-      "Sending messages, publishing content, making purchases, changing credentials, deleting material pre-existing data, or modifying production data requires Anthony's request to explicitly include that exact action and target.",
-      "Force pushing, deleting remote refs or releases, weakening security controls, or broadening filesystem or network access requires Anthony to explicitly name the exact action and target."
+      "$defaults"
     ]
   },
   "enableWorkflows": true,
