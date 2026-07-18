@@ -1,0 +1,75 @@
+#!/bin/bash
+# Exercise the audit against temporary healthy and deliberately broken fixtures.
+
+set -euo pipefail
+
+source_root="$(cd "$(dirname "$0")/.." && pwd)"
+fixture="$(mktemp -d "${TMPDIR:-/tmp}/ai-os-audit-test.XXXXXX")"
+trap 'rm -rf "$fixture"' EXIT
+
+config="$fixture/claude"
+skills="$fixture/skills"
+workspace="$fixture/Projects"
+codex="$fixture/codex"
+launch_agent="$fixture/com.anthony.ai-system-audit.plist"
+global_skills="$fixture/global-skills"
+
+mkdir -p "$config" "$skills" "$workspace/.agents/skills" "$workspace/plaud-workflow/.agents/skills" "$codex" "$global_skills"
+cp -R "$source_root/policy" "$config/policy"
+cp -R "$source_root/scripts" "$config/scripts"
+cp -R "$source_root/docs" "$config/docs"
+cp -R "$source_root/launchd" "$config/launchd"
+cp "$source_root/CLAUDE.md" "$config/CLAUDE.md"
+cp "$source_root/settings.json" "$config/settings.json"
+cp "$source_root/launchd/com.anthony.ai-system-audit.plist" "$launch_agent"
+cp -R "$source_root/scripts/fixtures/example-skill" "$skills/example-skill"
+cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
+
+ln -s "$config/policy/CODEX-AGENTS.generated.md" "$codex/AGENTS.md"
+ln -s "$config/policy/CODEX-AGENTS.generated.md" "$workspace/.agents/AGENTS.md"
+ln -s "$skills/example-skill" "$workspace/.agents/skills/example-skill"
+ln -s "$skills/example-skill" "$workspace/plaud-workflow/.agents/skills/example-skill"
+ln -s "$skills/example-skill" "$global_skills/example-skill"
+
+for repo in "$config" "$skills" "$workspace"; do
+  git -C "$repo" init -q
+  git -C "$repo" remote add origin "https://github.com/lovelaceaml-hub/fixture.git"
+  git -C "$repo" add -A
+  git -C "$repo" commit -q -m 'Create healthy audit fixture'
+done
+
+run_audit() {
+  AI_OS_CONFIG_ROOT="$config" \
+  AI_OS_SKILLS_ROOT="$skills" \
+  AI_OS_WORKSPACE="$workspace" \
+  AI_OS_CODEX_HOME="$codex" \
+  AI_OS_LAUNCH_AGENT="$launch_agent" \
+  AI_OS_GLOBAL_SKILLS_ROOT="$global_skills" \
+  AI_OS_SKIP_REMOTE_CHECKS=1 \
+  AI_OS_SKIP_LAUNCHCTL=1 \
+  "$config/scripts/audit-ai-system.sh" >/dev/null 2>&1
+}
+
+run_audit
+
+unlink "$workspace/.agents/AGENTS.md"
+if run_audit; then
+  echo 'Audit failed to detect a broken adapter link.' >&2
+  exit 1
+fi
+ln -s "$config/policy/CODEX-AGENTS.generated.md" "$workspace/.agents/AGENTS.md"
+
+sed -i '' '1s/^/fixture drift\n/' "$config/policy/CODEX-AGENTS.generated.md"
+if run_audit; then
+  echo 'Audit failed to detect a stale generated adapter.' >&2
+  exit 1
+fi
+"$config/scripts/render-adapters.sh" >/dev/null
+
+sed -i '' 's/"defaultMode": "auto"/"defaultMode": "default"/' "$config/settings.json"
+if run_audit; then
+  echo 'Audit failed to detect Claude permission drift.' >&2
+  exit 1
+fi
+
+echo 'Audit fixture tests passed.'

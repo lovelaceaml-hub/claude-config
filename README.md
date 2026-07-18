@@ -1,50 +1,50 @@
-# Claude Config — the rules that govern every project
+# Anthony AI Operating System — Claude + Codex
 
 ## Quick links
 
-- **Website:** none — this is a backup that runs from Terminal on this Mac
+- **Website:** none — this is the configuration and handbook that runs Claude and Codex on this Mac
 - **Status:** Live
-- **Backs up to:** [claude-config](https://github.com/lovelaceaml-hub/claude-config) (this folder), [claude-skills](https://github.com/lovelaceaml-hub/claude-skills) (the skills folder), and [projects-index](https://github.com/lovelaceaml-hub/projects-index) (the master project list)
+- **Backs up to:** [claude-config](https://github.com/lovelaceaml-hub/claude-config) (the operating system), [claude-skills](https://github.com/lovelaceaml-hub/claude-skills) (shared skills), and [projects-index](https://github.com/lovelaceaml-hub/projects-index) (the project list)
 - **Docs:**
-  - [User Manual](docs/USER-MANUAL.md) — how to use it
-  - [Setup Guide](docs/SETUP-GUIDE.md) — how to get your rules back on a new Mac
-  - [Creation Guide](docs/CREATION-GUIDE.md) — how it was built
+  - [Quick Start](docs/QUICK-START.md) — the shortest path to a good result
+  - [User Manual](docs/USER-MANUAL.md) — how to use Claude and Codex
+  - [Setup Guide](docs/SETUP-GUIDE.md) — how to restore the full system
+  - [Creation Guide](docs/CREATION-GUIDE.md) — how the system works
+  - [Prompt Library](docs/PROMPT-LIBRARY.md) — ready-to-say requests
   - [All documents →](docs/)
 
 ---
 
 ## What this is
 
-This folder is Claude's brain. It holds the standing rules that every Claude
-session on this Mac follows before it writes a single line of code for any of
-your 25 projects:
+This private repository is the versioned source of truth for the way Claude and
+Codex work for Anthony. It contains one small shared policy, separate native
+adapters for each tool, reusable skills, plain-language guides, prompt templates,
+and a read-only monthly health check.
 
-- **`CLAUDE.md`** — your standing instructions. That you're not a programmer, that
-  Claude handles all the git and GitHub work, that every project gets backed up
-  and documented. This one file shapes every session.
-- **`skills/`** — 13 skills: deep knowledge about your church apps, your Mac's
-  quirks, how to write education recaps, how to talk in your church's voice.
-- **`projects/*/memory/`** — Claude's memory notes about each project.
-- **`settings.json`** — your Claude Code preferences.
+The live tools stay separate:
 
-Until now, none of `CLAUDE.md` had a copy anywhere. If this Mac had died, the
-apps would have survived on GitHub — but the rules that make Claude work *your
-way* would have been gone, and you'd have had to teach it all over again.
+- Claude loads `CLAUDE.md`, Claude settings, memory, and Claude-specific behavior.
+- Codex loads a generated `AGENTS.md` adapter and keeps its own `config.toml`.
+- Shared multi-step workflows live in `~/.claude/skills`, backed up separately in
+  the private `claude-skills` repository and symlinked into the workspace.
 
-## Backing up
+This separation prevents one tool's configuration syntax from silently breaking
+the other while keeping Anthony's actual working preferences consistent.
 
-Everything above is saved to two private GitHub repos. To save your latest
-changes, open Terminal and paste this:
+## Backing up and checking it
+
+To save the operating system, shared skills, and project index, open Terminal
+and paste:
 
     ~/.claude/backup.sh
 
-That's the whole thing. It's safe to run as often as you like — if nothing has
-changed, it says so and does nothing. Or just ask Claude to back up your rules
-and it will run it for you.
+The command also runs the read-only system audit after the backup. A monthly Mac
+job runs the same audit automatically and only asks for attention when something
+has drifted.
 
-## One thing deliberately left out
+## Private information stays out
 
-`settings.local.json` is **not** backed up. It contains a live Zoom password in
-plain text, and anything put into GitHub is very hard to remove afterward. See
-the [Creation Guide](docs/CREATION-GUIDE.md) for the full list of what's
-excluded and why.
+Conversation transcripts, tokens, caches, and `settings.local.json` remain
+excluded. The repository uses an allow-list, so a newly created Claude file is
+private by default until it is deliberately reviewed and invited into backup.

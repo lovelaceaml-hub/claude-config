@@ -1,114 +1,113 @@
-# Setup Guide — getting your rules back on a new Mac
+# Setup Guide — restoring Claude and Codex on a Mac
 
-This is the document that makes the backup worth having. Follow it if this Mac
-dies, is replaced, or is wiped.
+This guide restores Anthony's AI operating system after replacing or wiping the Mac. An agent should perform the terminal work; the click steps are included for the few moments that require Anthony.
 
-## The short version
+## Fastest restoration
 
-**Install Claude Code, then ask it:** *"Restore my Claude rules from my
-claude-config and claude-skills repos on GitHub."*
+Install Claude Code and Codex, sign in, then tell either agent:
 
-Claude can read this guide and do the rest itself. Everything below is for the
-case where you'd rather do it by hand, or Claude needs the exact steps.
+> Restore my private `claude-config`, `claude-skills`, and `projects-index` repositories from the `lovelaceaml-hub` GitHub account. Follow the setup guide in `claude-config`, recreate the adapters and skill links, restore the Plaud MCP paths, install the monthly audit, validate both tools, and do not copy secrets or transcripts.
 
----
+## Accounts
 
-## Step 1 — Install Claude Code
+- Claude and Codex account: `alovelace144@gmail.com`.
+- GitHub account: `lovelaceaml-hub`, using git email `lovelace.aml@gmail.com`.
+- Repositories are private unless Anthony explicitly requests otherwise.
 
-Install Claude Code on the new Mac and sign in with your Anthropic account
-(`alovelace144@gmail.com`). Open it once and close it. This creates the empty
-`~/.claude` folder that your rules are about to fill.
+## 1. Install and sign in
 
-## Step 2 — Install the GitHub tool and log in
+1. Install Claude Code from Anthropic's current official instructions.
+2. Install the ChatGPT/Codex desktop app from OpenAI's official download page.
+3. Open each app once and sign in.
+4. Install the GitHub CLI at user level. On Anthony's current Mac it lives at `~/.local/bin/gh`; do not assume Homebrew is available.
+5. Sign into GitHub through the browser if the agent reports that authentication expired.
 
-Open **Terminal** (press `Cmd+Space`, type `Terminal`, press Return). Paste:
+## 2. Restore the source repositories
 
-    brew install gh
+Restore these private repositories:
 
-Then log in:
+- `lovelaceaml-hub/claude-config` to `~/.claude`.
+- `lovelaceaml-hub/claude-skills` to `~/.claude/skills`.
+- `lovelaceaml-hub/projects-index` to `~/Projects` without overwriting individual project repositories.
 
-    gh auth login
+The `~/.claude` repository uses an allow-list. Do not change it to a normal block-list, and never invite `settings.local.json`, session transcripts, caches, or tokens into Git.
 
-Choose **GitHub.com** → **HTTPS** → **Login with a web browser**. Copy the code it
-shows you, press Return, and paste the code into the browser page that opens.
-Sign in as **`lovelaceaml-hub`** (the email is `lovelace.aml@gmail.com`).
+## 3. Recreate live adapters
 
-## Step 3 — Bring back your rules
+Run the adapter renderer:
 
-Paste this whole block into Terminal at once, then press Return:
+    ~/.claude/scripts/render-adapters.sh
 
-    cd ~/.claude
-    git init
-    git remote add origin https://github.com/lovelaceaml-hub/claude-config.git
-    git fetch origin
-    git checkout -f main
+Then recreate these links:
 
-This puts back `CLAUDE.md`, your settings, Claude's memory notes, and this
-documentation.
+    ~/.codex/AGENTS.md -> ~/.claude/policy/CODEX-AGENTS.generated.md
+    ~/Projects/.agents/AGENTS.md -> ~/.claude/policy/CODEX-AGENTS.generated.md
 
-## Step 4 — Bring back your skills
+Claude uses `~/.claude/CLAUDE.md`, which imports the shared policy and Claude adapter directly.
 
-Paste this:
+## 4. Restore shared skills
 
-    git clone https://github.com/lovelaceaml-hub/claude-skills.git ~/.claude/skills
+Every folder in `~/.claude/skills` must be linked into:
 
-That's your 13 skills — the church apps, the Mac quirks, the education recaps,
-your church's writing voice.
+- `~/.agents/skills/`
+- `~/Projects/.agents/skills/`
+- `~/Projects/plaud-workflow/.agents/skills/` when that customization folder exists
 
-## Step 5 — Check it worked
+Links keep one canonical skill body while making it available to Codex, Claude, and the workspace customization system. Do not leave ordinary copied skill folders in `~/.agents/skills`; move an old copy aside before creating its link. Run the system audit to find a missing or drifted link.
 
-Paste:
+## 5. Restore Claude settings
 
-    ls ~/.claude/CLAUDE.md && ls ~/.claude/skills/ && ~/.claude/backup.sh
+The backed-up `~/.claude/settings.json` sets Auto mode and retains Anthropic's built-in classifier defaults. Auto mode requires a supported Claude Code version, plan, provider, and model.
 
-You should see `CLAUDE.md`, a list of skill folders, and the backup script
-reporting **"Done. Everything is safely on GitHub."**
+Run:
 
-Now start Claude Code and ask it something about one of your projects. If it
-already knows you're not a programmer and that it handles the git work, your
-rules are back.
+    claude --version
+    claude auto-mode config
+    claude auto-mode critique
 
----
+If Auto mode is unavailable, use `acceptEdits` until the account or model requirement is corrected. Do not restore unrestricted `bypassPermissions` on the normal Mac.
 
-## What does *not* come back, and why that's fine
+`settings.local.json` is deliberately not restored because it may contain secrets and machine-specific approvals.
 
-**Your permission allowlist (`settings.local.json`).** Deliberately not backed up
-— it contains a live Zoom password in plain text. The only cost is that Claude
-will ask permission for a few things it used to do silently. It rebuilds itself
-as you approve things.
+## 6. Restore Codex settings
 
-**Your plugins.** They reinstall themselves automatically from `settings.json`.
+Open `~/.claude/config/codex-config-baseline.toml` and compare it with the live `~/.codex/config.toml`; do not overwrite the entire live file.
 
-**Your old conversations.** Gone, on purpose. They were private and enormous.
-Claude's *memory notes* — the durable conclusions from those conversations — do
-come back, and they're the part that mattered.
+Confirm:
 
-**Your projects themselves.** They're not in here. Each of your 25 projects is
-its own private repo. First get the master list back:
+- Model and reasoning defaults match the reviewed baseline unless Anthony has deliberately changed them.
+- `/Users/anthony/Projects` is trusted.
+- Installed document, browser, and computer-control plugins remain enabled.
+- The Plaud MCP uses `/Users/anthony/.nvm/versions/node/v24.15.0/bin/node` and the `@plaud-ai/mcp` script inside `plaud-workflow`.
 
-    cd ~
-    mkdir -p Projects && cd Projects
-    git init
-    git remote add origin https://github.com/lovelaceaml-hub/projects-index.git
-    git fetch origin
-    git checkout -f main
+Codex may regenerate plugin paths, hashes, and desktop settings. Those machine values belong only in the live file.
 
-That restores `~/Projects/README.md`, which lists every project and its link.
-Then clone whichever you need:
+## 7. Restore the monthly audit
 
-    gh repo clone lovelaceaml-hub/<project-name>
+Copy `~/.claude/launchd/com.anthony.ai-system-audit.plist` to `~/Library/LaunchAgents/`, load it with `launchctl`, and run the audit once manually.
 
-Or just ask Claude to clone them all.
+The job runs at 10:00 AM on the first day of each month. Logs go under `~/Automation/logs/`; the latest private report goes to `~/.claude/audit-reports/latest.txt`.
 
-## Things that will need redoing by hand
+## 8. Validate the full system
 
-These live on your Mac outside `~/.claude`, so a new Mac won't have them:
+Run:
 
-- **Keychain secrets** — the `zoom-reports` and `google-api` entries.
-- **The background jobs** — the Plaud transcription watcher and the AI usage
-  collector. Their setup steps are documented in their own project folders.
-- **Chrome extensions** — Video Transcriber and Website to Word must be loaded
-  into Chrome again.
+    ~/.claude/scripts/render-adapters.sh
+    ~/.claude/scripts/audit-ai-system.sh
+    ~/.claude/backup.sh
 
-Ask Claude to walk you through these; the instructions are in the relevant
-projects' docs.
+Start a fresh Claude session and check `/context` or `/memory`. It should load the shared policy and Claude adapter once.
+
+Start a fresh Codex task inside `~/Projects`. It should load the generated shared policy plus the Codex adapter and discover the shared skills.
+
+Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices.
+
+## Items that require separate restoration
+
+- Keychain secrets.
+- Firebase, Vercel, Google, Plaud, and other service logins.
+- Individual project repositories.
+- Chrome extensions.
+- Project-specific LaunchAgents and local helpers.
+
+Use each project's Setup Guide for those items.

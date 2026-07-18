@@ -31,26 +31,27 @@
 # The guides explaining this backup.
 !/docs/
 
+# The shared Claude/Codex policy, adapters, templates, checks, and scheduler.
+!/policy/
+!/config/
+!/templates/
+!/scripts/
+!/launchd/
+
 # The one-command backup script.
 !/backup.sh
 
 # The Plaud auto-pull task definition.
 !/scheduled-tasks/
 
-# --- Invited in: Claude's memory notes, but NOT the chat transcripts ---
-# `projects/` is 310 MB, almost all of it transcripts of past conversations.
-# Only the small `memory/` folders inside it are invited.
-!/projects/
-/projects/*
-!/projects/*/
-/projects/*/*
-!/projects/*/memory/
-
 # =============================================================================
 # DELIBERATELY LEFT OUT -- do not "fix" these by inviting them in:
 #
-#   settings.local.json  Contains a live Zoom client secret in plain text.
-#                        Never back this up until that secret is removed.
+#   settings.local.json  Machine-specific approvals may contain sensitive
+#                        command details. Keep it local even after cleanup.
+#   projects/             Claude-managed memory and transcripts may contain
+#                        personal or client-confidential context. Durable rules
+#                        belong in reviewed policy, project docs, or skills.
 #   skills/              Already has its own backup: the `claude-skills` repo.
 #                        Backing it up twice would fight with that repo.
 #   projects/*/*.jsonl   Full transcripts of every conversation. Huge, and

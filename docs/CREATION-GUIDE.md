@@ -1,140 +1,113 @@
-# Creation Guide — how this backup was built and why
+# Creation Guide — how the AI operating system works
 
-Written July 16, 2026. This explains the decisions, not just the mechanics, so
-the reasoning survives even if the details change.
+Last verified: July 17, 2026
 
-## The problem
+## Why this system exists
 
-`~/.claude` is the folder Claude Code keeps its configuration in. On this Mac it
-had grown into something important: the standing instructions (`CLAUDE.md`), 13
-hand-built skills, and Claude's memory notes about 25 projects.
+Anthony has built a large set of apps, automations, documents, and recurring workflows without needing to become a programmer. The earlier setup already had strong standing rules, private GitHub backups, project documentation, custom skills, a project map, Plaud integration, and Mac automations.
 
-Every project was backed up to GitHub. The *rules that built them* were not.
-If this Mac had died, the apps would have survived and the way of working would
-have died with it.
+The weakness was duplication. Three copies of the same standing rules could drift, five overlapping AI guides had become outdated, Codex was still described as a planning-only sandbox even though the desktop app now controls local projects, and Claude used unrestricted permission bypass on the everyday Mac.
 
-One correction to the original assumption: the **skills were already backed up**
-(`~/.claude/skills` had quietly been its own git repo, pushed to `claude-skills`,
-since July 12). The genuinely unprotected files were `CLAUDE.md`, `settings.json`,
-the Plaud task, and the memory notes.
+The operating system preserves the successful habits while giving each kind of guidance one authoritative home.
 
-## The hard part: this folder is full of private things
+## Research method
 
-You can't just back up `~/.claude`. It's 323 MB, and most of it must never reach
-GitHub:
+Three independent research lanes examined:
 
-- `projects/` — **310 MB of conversation transcripts**. Every discussion, including
-  the household finances work.
-- `history.jsonl`, `sessions/`, `shell-snapshots/` — records of what was typed.
-- `settings.local.json` — **contains a live Zoom client secret in plain text**
-  (found during this work, inside a permission rule on line 25).
+1. Current official Claude and Claude Code guidance.
+2. Current official Codex guidance and the current Codex manual.
+3. Cross-platform instruction architecture, automation, review, and failure modes.
 
-So the whole job was really about *exclusion*, not inclusion.
+The Claude and Codex researchers then reviewed each other's recommendations. Local inspection compared those findings with the actual Mac, configuration, skills, project index, backup design, and existing guides. The dated primary-source bibliography is in [Research Sources](RESEARCH-SOURCES.md).
 
-## Decision 1: an allow-list, not a block-list
+## Architecture: one kernel, thin adapters
 
-`.gitignore` normally lists what to *skip*. This one ignores **everything** on the
-first line, then invites back specific files:
+```text
+policy/SHARED-INSTRUCTIONS.md
+        ├── imported by CLAUDE.md + policy/CLAUDE-ADAPTER.md
+        └── rendered into CODEX-AGENTS.generated.md + policy/CODEX-ADAPTER.md
 
-    /*
-    !/CLAUDE.md
-    !/settings.json
-    ...
+~/.claude/skills/                 canonical shared skill repository
+        ├── ~/Projects/.agents/skills/          symlinks
+        └── project customization folders       symlinks
 
-Why: a block-list has to be right forever. Claude Code updates and invents new
-files; the day someone forgot to block a new token file, it would land on GitHub
-permanently. With an allow-list, a new file has to be *deliberately invited*.
-The failure mode flips from "private data leaks" to "something useful isn't
-backed up yet" — which is recoverable and obvious.
+Native settings stay separate:
+        ~/.claude/settings.json
+        ~/.codex/config.toml
+```
 
-The memory notes needed a stair-step, because git can't re-include a file whose
-parent folder is excluded. Hence descending one level at a time:
+The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, owned-project backup and documentation, verification, preservation of work, durable-guidance routing, and completion reporting.
 
-    !/projects/
-    /projects/*
-    !/projects/*/
-    /projects/*/*
-    !/projects/*/memory/
+Claude and Codex adapters contain product-specific behavior. This avoids pretending that Claude permissions, Codex sandboxes, hooks, worktrees, memory, or scheduled tasks use the same syntax or precedence.
 
-That reaches the small `memory/` folders while leaving the transcripts beside
-them excluded.
+## Why procedures became skills
 
-**A bug worth remembering:** the first version used end-of-line comments —
-`!/CLAUDE.md   # the standing instructions`. Git doesn't support those. It read
-the whole thing as a filename containing `#`, matched nothing, and silently
-produced a backup **with no `CLAUDE.md` in it** — the one file this project
-exists for. Caught by a dry run before any commit. Comments in `.gitignore` must
-sit on their own line.
+Always-loaded instructions consume context on every task, including tasks where the procedure is irrelevant. The four shared skills hold detailed work only when needed:
 
-## Decision 2: verify before committing, not after
+- `deep-agentic-research`: independent lanes, primary evidence, disagreement reconciliation, and cross-review.
+- `project-lifecycle`: project intake, private backup, standard documentation, and master-index maintenance.
+- `finish-and-verify`: evidence, real-user validation, review, documentation, GitHub backup, and handoff.
+- `instruction-maintenance`: choosing the smallest durable surface for a correction.
 
-Nothing was committed until a dry run listed every file that would be included
-(57: four config files and 53 memory notes) and a scan checked their contents for
-password-shaped text. Once something is in git history, removing it is genuinely
-hard — the check has to come first.
+This follows both vendors' progressive-disclosure guidance and keeps the universal policy small.
 
-That scan turned up a Firebase key (`AIza...`) in the prayer-app memory note. It
-was left in: Firebase *web* API keys are public by design and this one already
-ships inside the app at `lv-wm-prayer.web.app`. Not every key is a secret.
+## Default operating loop
 
-## Decision 3: leave `settings.local.json` out entirely
+The shared loop is risk-based rather than ceremonial:
 
-It could have been redacted and included. It wasn't, because a redacted secrets
-file invites someone to "restore" the real one later. It's also machine-specific
-and rebuilds itself. The cost of losing it is a few extra permission prompts.
+1. Inspect the actual environment.
+2. Ask only questions whose answers materially change the result.
+3. Plan when uncertainty or consequences justify it.
+4. Execute routine reversible work directly.
+5. Verify with deterministic or visible evidence.
+6. Use a fresh, focused reviewer for important work.
+7. Repair, re-verify, document, commit, push, and hand off.
 
-The Zoom secret itself is a separate matter — it's still sitting in that file on
-this Mac and should be rotated and moved to the Keychain.
+Parallel agents are valuable for independent research, large read-heavy exploration, or reviewers with different rubrics. They are not automatically better for linear work. Only one writer should own overlapping files.
 
-## Decision 4: the same gap existed one folder over
+## Permission decision
 
-Pushing the first version of these docs failed with "not a git repository" —
-from `~/Projects`. That folder was never a repo. All 25 projects inside it back
-themselves up individually, which made the container look covered, but
-`~/Projects/README.md` — the master index of every project, the front door
-CLAUDE.md section 4 exists to protect — had no copy anywhere.
+The previous Claude setting used `bypassPermissions`. Anthropic's current documentation says that mode is intended for isolated containers or virtual machines, not an everyday host Mac.
 
-It's now the `projects-index` repo, using the same allow-list shape: ignore
-everything (including all 25 project folders, which must stay out — a repo
-nested in a repo records a broken pointer), invite back only `README.md`.
+Claude now defaults to Auto mode. It performs routine in-project work with few prompts while a separate classifier reviews shell, network, destructive, and external actions. The configuration keeps Anthropic's built-in `$defaults`, adds Anthony's private GitHub organization and workspace as trusted context, and records explicit soft boundaries.
 
-Worth noticing *why* both gaps survived so long: the backup rule is written
-per-project, and neither of these folders looks like a project. Anything that
-isn't a project doesn't get asked the backup question.
+The user request remains the source of authority. A precise request can authorize a normally sensitive action; vague cleanup language cannot. Denials should be reviewed or clarified, never tunneled around.
 
-## Decision 5: three repos, one command
+Codex retains its native project trust, sandbox, and approval system. Its live `config.toml` is not copied into Git because it contains auto-generated paths, hashes, and surface state. A small reviewed baseline records only stable intent.
 
-The skills folder already had its own repo and its own history, worth keeping.
-A git repo inside another git repo doesn't back up properly — the inner one is
-recorded as a broken pointer. Options were a submodule (fragile and confusing),
-merging the histories (destroys the skills repo), or two repos.
+## Backup design
 
-Three repos won, and `backup.sh` hides the seam: it commits and pushes all of
-them, so the split never has to be thought about.
+The existing three-repository design remains:
 
-The script pushes even when there's nothing new to commit, because the two are
-different failures — an earlier run might have saved locally but failed to reach
-GitHub (wifi off, login expired). "Nothing to commit" must never be mistaken for
-"safely on GitHub."
+- `claude-config`: allow-listed operating-system files and selected Claude memory.
+- `claude-skills`: canonical personal skills.
+- `projects-index`: the master list at `~/Projects/README.md`.
 
-## The layout
+The config repository still ignores everything by default. Only explicitly reviewed policy, configuration, templates, scripts, scheduler source, documentation, and selected memory are invited. Transcripts, tokens, caches, local settings, and private reports remain excluded.
 
-    ~/.claude/
-      CLAUDE.md               <- the standing instructions. The point of all this.
-      .gitignore              <- the allow-list. The safety mechanism.
-      backup.sh               <- saves all three repos
-      settings.json           <- preferences (verified clean)
-      settings.local.json     <- NOT backed up (Zoom secret)
-      README.md, docs/        <- this documentation
-      scheduled-tasks/        <- the Plaud auto-pull definition
-      projects/*/memory/      <- Claude's memory notes (backed up)
-      projects/*/*.jsonl      <- transcripts (NOT backed up, 310 MB)
-      skills/                 <- separate repo: claude-skills
+## Monthly audit
 
-## If you change this
+The audit is intentionally read-only. It verifies adapters, symlinks, settings, skill discovery, Codex baseline facts, documentation dates, private remotes, and backup state. It reports drift but does not rewrite global policy.
 
-- **Adding a file to the backup?** Add a `!` line to `.gitignore`, on its own line,
-  then run `git add -A --dry-run` in `~/.claude` and read the list before
-  committing.
-- **Never invite `settings.local.json` in** while it holds the Zoom secret.
-- **Never invite `projects/*/*.jsonl` in.** That's the transcripts.
+This distinction matters: an unattended agent that “fixes” its own instructions could spread one mistaken inference across every future project. Repairs remain a reviewed task.
+
+## Updating the system
+
+When Anthony corrects recurring behavior:
+
+1. Run `instruction-maintenance`.
+2. Choose the smallest correct surface.
+3. Update the canonical source, not a generated adapter or symlink.
+4. Render adapters and run the audit.
+5. Test the behavior in the affected tool.
+6. Commit and push the appropriate private repositories.
+
+Review the system monthly for drift and quarterly for pruning. Remove duplicated, obsolete, vague, or contradictory guidance before adding more.
+
+## Limits
+
+- Persistent instructions strongly influence behavior but do not guarantee it.
+- Models and product surfaces change; date-stamped claims must be rechecked against official sources.
+- A second agent can repeat the first agent's assumptions. Tests and real evidence remain the final gate.
+- Claude cloud/Cowork does not automatically inherit every local personal skill.
+- Symlinks share content on this Mac but must be recreated on a new Mac.

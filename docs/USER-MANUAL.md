@@ -1,87 +1,109 @@
-# User Manual — Claude Config backup
+# User Manual — Anthony AI Operating System
 
-This explains how to use the backup. It assumes you know nothing about git, and
-you don't need to.
+This handbook explains how to get dependable work from Claude and Codex without needing to understand code, git, or terminal commands.
 
-## The one thing to remember
+## The simple way to use it
 
-Open Terminal and paste this, then press Return:
+Tell the agent the result you want in your normal words. Include examples or a screenshot when they matter. The system already tells the agent to inspect the real project, make technical decisions, test the result, update the guides, and back everything up privately.
+
+A strong everyday request is:
+
+> I want [result]. It is for [people]. Keep [important behavior] unchanged. Work through the technical details yourself, show me anything that materially changes the outcome, test it the way a real person would, and finish the documentation and private backup.
+
+You do not need to name programming languages, terminal commands, git branches, or test tools.
+
+## Which tool to open
+
+| Situation | Best starting point | Why |
+|---|---|---|
+| Building, fixing, or inspecting a local project | Codex desktop or Claude Code | Both can inspect files, run checks, and handle GitHub for you. |
+| Visually reviewing several changes or running isolated parallel work | Codex desktop | Worktrees, task management, diff review, and browser tools are easy to see. |
+| Long terminal-centered work or a Claude-specific skill | Claude Code | Strong local workflow, Auto mode, context commands, and Claude agents. |
+| Research with multiple independent perspectives | Either; say “use deep agentic research” | The shared research skill divides the work and reconciles disagreements. |
+| Word, PDF, spreadsheet, or presentation work | Codex desktop | Installed document tools can create and inspect real files. |
+| A quick thought with no files involved | Whichever is already open | Switching tools adds no value for a small conversation. |
+
+Do not worry about choosing perfectly. Start in either tool and describe the outcome. The agent should tell you if another surface would materially improve the result.
+
+## When to plan first
+
+Ask for a plan when:
+
+- The result could be built in several meaningfully different ways.
+- The work touches several projects, production data, money, security, or people outside the task.
+- A wrong choice would be expensive or difficult to undo.
+- You want to approve the experience or rules before anything changes.
+
+For a spelling correction, link update, small styling fix, or other obvious reversible task, let the agent make and verify the change directly.
+
+In Codex, use Plan mode. In Claude Code, say `/plan` or switch to Plan mode. After the plan is settled, let the agent implement the whole plan rather than stopping after each tiny step.
+
+## The work loop you should expect
+
+1. **Ground:** The agent reads the current project and discovers technical facts before asking you questions.
+2. **Decide:** You answer only preference, church-rule, personal, or business questions that actually change the result.
+3. **Build:** One agent owns overlapping edits. Extra agents may research or review independently.
+4. **Verify:** The agent runs checks and, for user interfaces, uses the result like a real person would.
+5. **Review:** Important work receives a fresh, skeptical review focused on requirements, regressions, safety, or usability.
+6. **Finish:** Accepted findings are fixed, documentation and links are updated, and the work is committed and pushed privately.
+7. **Handoff:** You receive the outcome, direct link, evidence, backup status, and only the remaining steps that truly require you.
+
+## How Auto mode works
+
+Claude now uses Auto mode instead of unrestricted bypass. Routine work inside the project proceeds without asking you to interpret technical commands. A separate safety classifier checks actions that are destructive, irreversible, external, or outside your request.
+
+The important rule is simple: your request defines the authority. If you ask to update and deploy a specific app, the agent may do the routine steps needed for that task. It may not use that request as permission to message unrelated people, publish private material, change credentials, spend money, delete unrelated data, or alter another production system.
+
+Codex uses its own workspace sandbox and approval controls. Claude and Codex do not share permission syntax.
+
+## Useful phrases
+
+- “Use deep agentic research and have the researchers challenge each other.”
+- “Plan this first because I want to choose the experience before files change.”
+- “Handle the technical choices yourself. Ask me only about the result.”
+- “Use the app like a first-time user and fix anything confusing.”
+- “Have a fresh reviewer try to disprove that this is finished.”
+- “Finish and verify this, update the guides, and back it up privately.”
+- “Save this correction in the right durable place only if it will matter again.”
+
+More complete examples are in the [Prompt Library](PROMPT-LIBRARY.md).
+
+## Correcting an agent
+
+Correct drift immediately and plainly:
+
+> Stop. The correct church rule is [rule]. Re-read the current files, preserve my edits, repair what is affected, and use instruction maintenance to decide whether this should be saved for future work.
+
+The system will choose the smallest suitable home:
+
+- Current prompt for a one-time preference.
+- Project `AGENTS.md` for a durable project fact.
+- Shared instructions only for a universal rule.
+- A skill for a repeated multi-step procedure.
+- Memory for useful recall that is not mandatory.
+- A hook or permission control for a mechanical safety boundary.
+
+## Monthly health check
+
+On the first day of each month, the Mac runs a read-only check of the instructions, adapters, skills, settings, documentation, and backups. It does not rewrite policy. If it finds a problem, it writes a report and sends a Mac notification.
+
+You can also say “audit my AI operating system” or run:
+
+    ~/.claude/scripts/audit-ai-system.sh
+
+The latest report is kept locally at `~/.claude/audit-reports/latest.txt` and is not uploaded to GitHub.
+
+## Backup
+
+Ask either agent to “back up my AI operating system,” or run:
 
     ~/.claude/backup.sh
 
-You'll see something like:
+The command saves the operating system, shared skills, and master project index to three private GitHub repositories and runs the health check afterward.
 
-    Backing up your Claude rules...
+## What to read next
 
-      Skills : nothing new to save
-      Skills : uploaded to GitHub ✓
-      Rules  : saved your latest changes
-      Rules  : uploaded to GitHub ✓
-
-    Done. Everything is safely on GitHub.
-
-That's it. **"Done. Everything is safely on GitHub."** is the line you're looking
-for. Anything else, read on.
-
-You can also just say to Claude: *"back up my rules"* — it'll run the same thing.
-
-## When to run it
-
-Run it whenever Claude changes how it works for you:
-
-- It writes a new skill, or updates one.
-- You give it a new standing instruction (a change to `CLAUDE.md`).
-- It says it saved something to memory.
-- Any time you feel like it. Running it too often costs nothing.
-
-Claude should do this for you automatically at the end of a session. This script
-is your safety net for when it forgets.
-
-## What the messages mean
-
-| What you see | What it means |
-|---|---|
-| `nothing new to save` | Nothing changed since last time. Normal and fine. |
-| `saved your latest changes` | It found new work and recorded it. |
-| `uploaded to GitHub ✓` | It's safely off this Mac. **This is the one that matters.** |
-| `could not reach GitHub` | Your work is saved on this Mac but **not** on GitHub yet. See below. |
-
-## If it says "could not reach GitHub"
-
-This almost always means your GitHub login expired. Your work isn't lost — it's
-saved on this Mac, just not uploaded yet.
-
-Paste this into Terminal:
-
-    ~/.local/bin/gh auth login
-
-Follow the prompts (choose **GitHub.com**, then **HTTPS**, then log in through the
-browser). Then run `~/.claude/backup.sh` again. It'll catch up on everything it
-missed.
-
-If that doesn't work, just tell Claude what the screen said and it'll sort it out.
-
-## Where your rules actually live
-
-Three private repositories on GitHub, all under your `lovelaceaml-hub` account:
-
-- **[claude-config](https://github.com/lovelaceaml-hub/claude-config)** — your standing
-  instructions (`CLAUDE.md`), settings, and Claude's memory notes.
-- **[claude-skills](https://github.com/lovelaceaml-hub/claude-skills)** — your 13 skills.
-- **[projects-index](https://github.com/lovelaceaml-hub/projects-index)** — the master
-  `~/Projects/README.md` listing every project and its link.
-
-They're separate for historical reasons, and you don't have to care —
-`backup.sh` handles all three. All are **private**. Nobody can see them but you.
-
-## What is *not* backed up, on purpose
-
-Your conversation transcripts, login tokens, and caches are all deliberately
-excluded — they're private, huge, and useless on a new Mac. Also excluded:
-`settings.local.json`, because it holds a live Zoom password in plain text.
-
-The full reasoning is in the [Creation Guide](CREATION-GUIDE.md).
-
-## If this Mac dies
-
-See the [Setup Guide](SETUP-GUIDE.md) — that's the one that gets everything back.
+- [Quick Start](QUICK-START.md) for the shortest version.
+- [Prompt Library](PROMPT-LIBRARY.md) for ready-to-use requests.
+- [Troubleshooting](TROUBLESHOOTING.md) when something behaves unexpectedly.
+- [Creation Guide](CREATION-GUIDE.md) for how and why the system works.
