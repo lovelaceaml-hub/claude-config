@@ -119,6 +119,9 @@ fi
 
 codex_config="$codex_home/config.toml"
 contains "$codex_config" 'model = "gpt-5.6-sol"' 'Codex model matches the reviewed baseline'
+contains "$codex_config" '[features.multi_agent_v2]' 'Codex Multi-Agent V2 routing configuration is present'
+contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
+contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
 contains "$codex_config" '[projects."/Users/anthony/Projects"]' 'Codex trusts Anthony Projects'
 contains "$codex_config" '/Users/anthony/.nvm/versions/node/v24.15.0/bin/node' 'Codex Plaud MCP uses the pinned Node runtime'
 contains "$codex_config" '@plaud-ai/mcp/dist/index.js' 'Codex Plaud MCP points to the expected server'

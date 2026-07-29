@@ -1,6 +1,6 @@
 # Creation Guide — how the AI operating system works
 
-Last verified: July 17, 2026
+Last verified: July 28, 2026
 
 ## Why this system exists
 
@@ -64,6 +64,12 @@ The shared loop is risk-based rather than ceremonial:
 7. Repair, re-verify, document, commit, push, and hand off.
 
 Parallel agents are valuable for independent research, large read-heavy exploration, or reviewers with different rubrics. They are not automatically better for linear work. Only one writer should own overlapping files.
+
+## Codex model routing
+
+Codex keeps `gpt-5.6-sol` as the lead model. The installed desktop build cannot parse the newer documented `agents.default_subagent_model` setting, so its live `[features.multi_agent_v2]` configuration instead exposes per-sub-agent model routing. The Codex adapter then directs substantial parallel work that needs stronger reasoning or tool use to `gpt-5.6-terra` and clear, repeatable work to `gpt-5.6-luna`.
+
+This creates a deliberate blend: Sol owns ambiguous decisions and synthesis, Terra handles meaningful independent work, and Luna handles clear, repeatable, high-volume tasks. Fresh spawned agents must use an explicit model override; full-history forks inherit the parent model. Because a running task cannot reload its launcher schema, Luna availability must be confirmed in a fresh task after restart; Terra is the safe fallback when Luna is absent. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
 
 ## Permission decision
 

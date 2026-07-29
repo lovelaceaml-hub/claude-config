@@ -59,6 +59,20 @@ if run_audit; then
 fi
 ln -s "$config/policy/CODEX-AGENTS.generated.md" "$workspace/.agents/AGENTS.md"
 
+sed -i '' 's/hide_spawn_agent_metadata = false/hide_spawn_agent_metadata = true/' "$codex/config.toml"
+if run_audit; then
+  echo 'Audit failed to detect hidden Codex sub-agent model routing.' >&2
+  exit 1
+fi
+sed -i '' 's/hide_spawn_agent_metadata = true/hide_spawn_agent_metadata = false/' "$codex/config.toml"
+
+sed -i '' 's/tool_namespace = "agents"/tool_namespace = "collaboration"/' "$codex/config.toml"
+if run_audit; then
+  echo 'Audit failed to detect the incompatible Codex multi-agent tool namespace.' >&2
+  exit 1
+fi
+sed -i '' 's/tool_namespace = "collaboration"/tool_namespace = "agents"/' "$codex/config.toml"
+
 sed -i '' '1s/^/fixture drift\n/' "$config/policy/CODEX-AGENTS.generated.md"
 if run_audit; then
   echo 'Audit failed to detect a stale generated adapter.' >&2

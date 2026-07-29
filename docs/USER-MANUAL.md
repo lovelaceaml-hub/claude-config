@@ -25,6 +25,16 @@ You do not need to name programming languages, terminal commands, git branches, 
 
 Do not worry about choosing perfectly. Start in either tool and describe the outcome. The agent should tell you if another surface would materially improve the result.
 
+## How Codex divides large projects
+
+Codex uses a three-model blend when a project has genuinely independent work:
+
+- **Sol leads** the project, makes the difficult decisions, and combines the results.
+- **Terra handles substantial parallel work** that needs strong reasoning or tool use.
+- **Luna handles fast, clearly defined work** such as extraction, classification, transformation, and structured summaries.
+
+You do not need to request this blend. Codex should use it proactively when parallel work improves speed or quality, explicitly selecting Terra or Luna for each fresh sub-agent while keeping one agent responsible for overlapping file edits. Luna routing requires a fresh task after Codex restarts; if the launcher still does not expose Luna, Codex falls back to Terra and tells you.
+
 ## When to plan first
 
 Ask for a plan when:

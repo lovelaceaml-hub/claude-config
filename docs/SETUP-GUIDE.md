@@ -76,6 +76,7 @@ Open `~/.claude/config/codex-config-baseline.toml` and compare it with the live 
 Confirm:
 
 - Model and reasoning defaults match the reviewed baseline unless Anthony has deliberately changed them.
+- The `[features.multi_agent_v2]` settings expose per-sub-agent model routing and use the `agents` tool namespace; the Codex adapter routes substantial parallel work to Terra and clear, repeatable work to Luna while Sol leads.
 - `/Users/anthony/Projects` is trusted.
 - Installed document, browser, and computer-control plugins remain enabled.
 - The Plaud MCP uses `/Users/anthony/.nvm/versions/node/v24.15.0/bin/node` and the `@plaud-ai/mcp` script inside `plaud-workflow`.
@@ -100,7 +101,9 @@ Start a fresh Claude session and check `/context` or `/memory`. It should load t
 
 Start a fresh Codex task inside `~/Projects`. It should load the generated shared policy plus the Codex adapter and discover the shared skills.
 
-Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices.
+Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices. For a clearly separable large task, Codex should also describe Sol leading, Terra handling substantial parallel work, and Luna handling fast, repeatable work.
+
+In that fresh Codex task, ask it to launch a no-file Luna probe. If the launcher does not expose `gpt-5.6-luna`, keep the documented Terra fallback and recheck after the next Codex update.
 
 ## Items that require separate restoration
 

@@ -5,9 +5,14 @@ model = "gpt-5.6-sol"
 model_reasoning_effort = "medium"
 service_tier = "default"
 
+[features.multi_agent_v2]
+hide_spawn_agent_metadata = false
+tool_namespace = "agents"
+
 # Required live-state checks:
 # - /Users/anthony/Projects is trusted.
 # - The Plaud MCP uses /Users/anthony/.nvm/versions/node/v24.15.0/bin/node.
 # - The Plaud MCP points to the @plaud-ai/mcp script inside plaud-workflow.
+# - Sol remains the lead model; Multi-Agent V2 exposes model routing so instructions can select Terra or Luna for each sub-agent.
 # - Documents, PDF, spreadsheets, presentations, browser, Chrome, and computer-use plugins remain enabled when installed.
 # - Codex's native sandbox and approval policy remain managed by the active surface; do not copy Claude permission settings here.
