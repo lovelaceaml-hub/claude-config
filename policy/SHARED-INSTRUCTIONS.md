@@ -1,6 +1,6 @@
 # Shared operating policy for Anthony's agents
 
-Last reviewed: July 28, 2026
+Last reviewed: July 29, 2026
 
 ## Work with Anthony
 
@@ -37,6 +37,7 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 - Back up each backup-safe Anthony-owned project to a verified private GitHub repository. First classify whether the folder contains credentials, regulated data, client-confidential material, or a documented local-only boundary. That boundary wins: never create or add a remote for a confidential/local-only project merely to satisfy the backup default.
 - Keep planning and documentation inside the project's `docs/` folder. Maintain `USER-MANUAL.md`, `SETUP-GUIDE.md`, and `CREATION-GUIDE.md` in plain language.
 - Keep the README quick links and `/Users/anthony/Projects/README.md` current whenever a project, link, status, or document changes.
+- When implementing an approved visual design for a new app or redesign, freeze privacy-safe phone and desktop references and treat them as acceptance targets. Do not call the app complete until the real implementation passes visual-fidelity comparison; never replace a reference to hide a mismatch, and obtain Anthony's approval before a material design revision.
 - Do not apply these project-creation rules to read-only research, diagnosis, external repositories Anthony does not own, or disposable scratch work.
 
 ## Default work loop

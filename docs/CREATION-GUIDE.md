@@ -1,6 +1,6 @@
 # Creation Guide — how the AI operating system works
 
-Last verified: July 28, 2026
+Last verified: July 29, 2026
 
 ## Why this system exists
 
@@ -38,6 +38,8 @@ Native settings stay separate:
 
 The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, owned-project backup and documentation, verification, preservation of work, durable-guidance routing, and completion reporting.
 
+For new apps and future redesigns, it also carries one concise visual-fidelity completion rule: an approved design becomes a versioned phone/desktop acceptance target, and implementation is not complete until the real app is compared with it. The detailed process and free Playwright-based package live in the shared `build-polished-apps` skill so they load only for interface work.
+
 Claude and Codex adapters contain product-specific behavior. This avoids pretending that Claude permissions, Codex sandboxes, hooks, worktrees, memory, or scheduled tasks use the same syntax or precedence.
 
 ## Why procedures became skills
@@ -62,6 +64,8 @@ The shared loop is risk-based rather than ceremonial:
 5. Verify with deterministic or visible evidence.
 6. Use a fresh, focused reviewer for important work.
 7. Repair, re-verify, document, commit, push, and hand off.
+
+When a visual direction is explicitly approved, the interface loop adds four steps: freeze privacy-safe references and hashes, build with deterministic content, compare the real app at the same viewports, and correct unexplained differences before handoff. Agents may not refresh references from a weaker implementation merely to make the check pass.
 
 Parallel agents are valuable for independent research, large read-heavy exploration, or reviewers with different rubrics. They are not automatically better for linear work. Only one writer should own overlapping files.
 
