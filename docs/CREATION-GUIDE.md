@@ -40,6 +40,8 @@ The shared policy contains only behavior that genuinely applies everywhere: plai
 
 For new apps and future redesigns, it also carries one concise visual-fidelity completion rule: an approved design becomes a versioned phone/desktop acceptance target, and implementation is not complete until the real app is compared with it. The detailed process and free Playwright-based package live in the shared `build-polished-apps` skill so they load only for interface work.
 
+That skill also owns the external asset and motion system. Its reviewed source catalog and adoption gate load only for interface work, while the shared 21st.dev CLI lives in the user-owned `~/.local` tools folder and keeps its sign-in in an owner-only local file. Claude and Codex call the same CLI and login; search and retrieval are the default boundary, while paid generation and external publishing or mutation require a separate explicit request. The monthly audit checks the connector, credential permissions, skill routing, and fail-closed catalog policy without storing the token in Git.
+
 Claude and Codex adapters contain product-specific behavior. This avoids pretending that Claude permissions, Codex sandboxes, hooks, worktrees, memory, or scheduled tasks use the same syntax or precedence.
 
 ## Why procedures became skills

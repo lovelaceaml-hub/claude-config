@@ -126,6 +126,21 @@ contains "$codex_config" '[projects."/Users/anthony/Projects"]' 'Codex trusts An
 contains "$codex_config" '/Users/anthony/.nvm/versions/node/v24.15.0/bin/node' 'Codex Plaud MCP uses the pinned Node runtime'
 contains "$codex_config" '@plaud-ai/mcp/dist/index.js' 'Codex Plaud MCP points to the expected server'
 
+asset_cli="/Users/anthony/.local/bin/21st"
+asset_auth="/Users/anthony/.config/21st/auth.json"
+if [ -x "$asset_cli" ]; then
+  pass 'Shared 21st asset-search CLI is installed'
+else
+  fail 'Shared 21st asset-search CLI is installed'
+fi
+if [ -f "$asset_auth" ] && [ "$(stat -f '%Lp' "$asset_auth" 2>/dev/null || true)" = 600 ]; then
+  pass 'Shared 21st login is present and owner-readable only'
+else
+  fail 'Shared 21st login is present and owner-readable only'
+fi
+contains "$skills_root/build-polished-apps/SKILL.md" 'external-asset-system.md' 'Shared polished-app skill loads the external asset system'
+contains "$skills_root/build-polished-apps/assets/external-assets/source-catalog.json" '"externalWrites": "explicit-request-only"' 'External asset catalog keeps writes explicit-request-only'
+
 for skill in "$skills_root"/*; do
   [ -f "$skill/SKILL.md" ] || continue
   name="$(basename "$skill")"
