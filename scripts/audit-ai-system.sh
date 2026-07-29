@@ -140,6 +140,11 @@ else
 fi
 contains "$skills_root/build-polished-apps/SKILL.md" 'external-asset-system.md' 'Shared polished-app skill loads the external asset system'
 contains "$skills_root/build-polished-apps/assets/external-assets/source-catalog.json" '"externalWrites": "explicit-request-only"' 'External asset catalog keeps writes explicit-request-only'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'complete clickable phone/desktop journey' 'Shared policy requires clickable phone and desktop design evidence'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'fidelity, accessibility, function, and performance gates' 'Shared policy blocks false interface completion'
+contains "$skills_root/build-polished-apps/SKILL.md" 'HOSTING-DECISION.md' 'Shared polished-app skill loads the hosting decision contract'
+contains "$skills_root/build-polished-apps/SKILL.md" 'performance:verify' 'Shared polished-app skill loads the production performance gate'
+contains "$skills_root/build-polished-apps/SKILL.md" 'at least five direct item links' 'Shared polished-app skill requires organized reference choices'
 
 for skill in "$skills_root"/*; do
   [ -f "$skill/SKILL.md" ] || continue

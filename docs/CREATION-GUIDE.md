@@ -38,9 +38,11 @@ Native settings stay separate:
 
 The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, owned-project backup and documentation, verification, preservation of work, durable-guidance routing, and completion reporting.
 
-For new apps and future redesigns, it also carries one concise visual-fidelity completion rule: an approved design becomes a versioned phone/desktop acceptance target, and implementation is not complete until the real app is compared with it. The detailed process and free Playwright-based package live in the shared `build-polished-apps` skill so they load only for interface work.
+For new apps and future redesigns, it also carries one concise completion rule: the agent interviews Anthony in short groups, shows relevant references and assets, supplies a complete clickable phone/desktop model, records the hosting decision, freezes the approved direction, and blocks completion until the real production build passes fidelity, accessibility, function, and performance checks. The detailed process and free Playwright-based packages live in the shared `build-polished-apps` skill so they load only for interface work.
 
 That skill also owns the external asset and motion system. Its reviewed source catalog and adoption gate load only for interface work, while the shared 21st.dev CLI lives in the user-owned `~/.local` tools folder and keeps its sign-in in an owner-only local file. Claude and Codex call the same CLI and login; search and retrieval are the default boundary, while paid generation and external publishing or mutation require a separate explicit request. The monthly audit checks the connector, credential permissions, skill routing, and fail-closed catalog policy without storing the token in Git.
+
+The skill now also owns a deterministic hosting recommender. Firebase App Hosting Blaze is the initial full-stack React/Next.js recommendation, Firebase Hosting Spark is the static default, proven Vercel/Supabase stacks are preserved without a clear migration benefit, and sensitive personal apps remain local/Tailscale unless public hosting is explicitly approved. Current official plan terms, pricing, quotas, and regions still must be checked for each project.
 
 Claude and Codex adapters contain product-specific behavior. This avoids pretending that Claude permissions, Codex sandboxes, hooks, worktrees, memory, or scheduled tasks use the same syntax or precedence.
 
@@ -67,7 +69,16 @@ The shared loop is risk-based rather than ceremonial:
 6. Use a fresh, focused reviewer for important work.
 7. Repair, re-verify, document, commit, push, and hand off.
 
-When a visual direction is explicitly approved, the interface loop adds four steps: freeze privacy-safe references and hashes, build with deterministic content, compare the real app at the same viewports, and correct unexplained differences before handoff. Agents may not refresh references from a weaker implementation merely to make the check pass.
+Interface work adds a permanent design-to-build loop:
+
+1. Ask only one to three unanswered design or hosting questions at a time.
+2. Present at least five exact candidates for each relevant reference or asset category, then audition only the best one to three.
+3. Make all three directions clickable on phone and desktop; expand the chosen direction into the complete primary journey and important states.
+4. Record the provider, plan, access, cost, region, caching, runtime, and measurable upgrade triggers in `HOSTING-DECISION.md`.
+5. Freeze privacy-safe references and hashes, build with deterministic content, compare the real app at matching viewports, and correct unexplained differences.
+6. Run the production performance gate, including mobile, repeat, cold/warm, transfer-size, and 50-simultaneous-user evidence.
+
+Agents may not refresh references from a weaker implementation merely to make a check pass. Missing clickability, phone/desktop evidence, references, hosting decisions, performance evidence, or unexplained mismatches blocks completion.
 
 Parallel agents are valuable for independent research, large read-heavy exploration, or reviewers with different rubrics. They are not automatically better for linear work. Only one writer should own overlapping files.
 
