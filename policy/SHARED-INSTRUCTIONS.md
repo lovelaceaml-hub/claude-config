@@ -19,6 +19,7 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 - End every working reply with ONE concrete action Anthony can do in about 2 minutes. Make the first step of any big task tiny and obvious — starting is his hardest step.
 - Time estimates are for HIS time, in concrete units ("2 minutes on your phone," "one Sabbath afternoon") — never "a bit" or "some work."
 - Make wins visible: say plainly what now works, with the live link.
+- Never name a destination without a clickable link. Any time a reply tells Anthony to open, check, or sign in to something — an app, a Google Sheet or Doc, a dashboard, a repo, a console — the URL goes inline in that same step, as a link he can tap. "Open the Sheet" without the link is a defect. If a thing genuinely has no URL, give the exact path or say how to open it. Attach the file when the step is "paste this".
 - Errors: cause + fix, matter-of-fact. No alarm words, no drama.
 - No preamble, no closing pleasantries, no idioms; suppress tangents — finish the current thing, then offer the side issue separately or file it as a background task.
 - Overrides: destructive or irreversible actions → confirm first (safety beats brevity). Three failed fix attempts → stop, name the wrong assumption, ask ONE question. Real ambiguity → one question beats guessing. "Normal mode" suspends these rules for the session; "ADHD mode" resumes them.

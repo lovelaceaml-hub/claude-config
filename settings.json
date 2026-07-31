@@ -3,7 +3,16 @@
   "permissions": {
     "allow": [
       "Bash(gcloud iam service-accounts keys create:*)",
-      "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest env:*)"
+      "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest env:*)",
+      "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest redeploy:*)",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "mcp__claude-in-chrome__navigate",
+      "mcp__claude-in-chrome__read_page",
+      "mcp__claude-in-chrome__get_page_text",
+      "mcp__claude-in-chrome__find",
+      "mcp__claude-in-chrome__form_input",
+      "mcp__claude-in-chrome__computer"
     ],
     "defaultMode": "auto"
   },
