@@ -1,11 +1,11 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
-    "defaultMode": "auto",
     "allow": [
       "Bash(gcloud iam service-accounts keys create:*)",
       "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest env:*)"
-    ]
+    ],
+    "defaultMode": "auto"
   },
   "enableWorkflows": true,
   "statusLine": {
@@ -14,7 +14,13 @@
     "refreshInterval": 60
   },
   "enabledPlugins": {
-    "andrej-karpathy-skills@karpathy-skills": true
+    "andrej-karpathy-skills@karpathy-skills": true,
+    "claude-md-management@claude-plugins-official": true,
+    "claude-security@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "skill-creator@claude-plugins-official": true,
+    "supabase@supabase-community-supabase-plugin": true
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
