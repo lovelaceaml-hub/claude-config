@@ -2,7 +2,7 @@
 
 # Shared operating policy for Anthony's agents
 
-Last reviewed: July 29, 2026
+Last reviewed: August 3, 2026
 
 ## Work with Anthony
 
@@ -41,8 +41,15 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 - Back up each backup-safe Anthony-owned project to a verified private GitHub repository. First classify whether the folder contains credentials, regulated data, client-confidential material, or a documented local-only boundary. That boundary wins: never create or add a remote for a confidential/local-only project merely to satisfy the backup default.
 - Keep planning and documentation inside the project's `docs/` folder. Maintain `USER-MANUAL.md`, `SETUP-GUIDE.md`, and `CREATION-GUIDE.md` in plain language.
 - Keep the README quick links and `/Users/anthony/Projects/README.md` current whenever a project, link, status, or document changes.
+- Use the shared Google Drive storage policy for persistent non-sensitive project artifacts. The source of truth is `/Users/anthony/Projects/docs/STORAGE-PATHS.json`; the current mounted root is `/Users/anthony/Library/CloudStorage/GoogleDrive-lovelace.aml@gmail.com/My Drive/Anthony Mac Storage`. When a project writes to Drive, add a `Storage` quick link to its README and affected guides with the exact local mounted path and the observed Google Drive folder URL so Anthony and future agents can reach the files quickly. Read the shared path configuration instead of inventing a different account or destination.
 - For every new app and future redesign, follow `build-polished-apps`: interview in short groups, show relevant references and assets, provide a complete clickable phone/desktop journey, record the hosting decision, freeze Anthony's approved privacy-safe targets, and do not call the app complete until the real production build passes fidelity, accessibility, function, and performance gates. Never replace a reference to hide a mismatch; material design revisions require Anthony's approval.
 - Do not apply these project-creation rules to read-only research, diagnosis, external repositories Anthony does not own, or disposable scratch work.
+
+### Storage boundary for project work
+
+- Default durable, non-sensitive documents, media, archives, backups, and generated project outputs to the configured Drive account `lovelace.aml@gmail.com` under `Anthony Mac Storage`.
+- Keep active source code, Git repositories, dependencies, build caches, live databases, credentials, active application state, work/PHI and billing or claims records, private images, Apple Photos/iCloud Photos, and active Signal data local unless Anthony explicitly changes that boundary.
+- Static exports and reviewed data-bearing or meeting artifacts may use Drive when Anthony has approved them. For a move, copy first, verify SHA-256, record the recovery-manifest row, and only then remove the local original or replace the old path with a Drive-backed link.
 
 ## Default work loop
 

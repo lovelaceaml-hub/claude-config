@@ -1,6 +1,6 @@
 # Creation Guide — how the AI operating system works
 
-Last verified: July 29, 2026
+Last verified: August 3, 2026
 
 ## Why this system exists
 
@@ -35,6 +35,16 @@ Native settings stay separate:
         ~/.claude/settings.json
         ~/.codex/config.toml
 ```
+
+Persistent non-sensitive project artifacts use the configured Google Drive
+account `lovelace.aml@gmail.com` through the mounted root recorded in
+`/Users/anthony/Projects/docs/STORAGE-PATHS.json`. Projects keep active code,
+dependencies, live databases, credentials, and app state local for reliability;
+their README and affected guides link both the exact mounted storage path and
+the observed Google Drive folder URL whenever the project uses Drive outputs.
+The file-by-file migration tool and recovery manifest live in
+`/Users/anthony/Projects/docs/storage_migrate.py` and
+`/Users/anthony/Library/Application Support/Anthony/storage-migration/manifest-2026-08-03.tsv`.
 
 The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, owned-project backup and documentation, verification, preservation of work, durable-guidance routing, and completion reporting.
 
