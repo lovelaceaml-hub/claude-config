@@ -2,7 +2,7 @@
 
 # Shared operating policy for Anthony's agents
 
-Last reviewed: August 3, 2026
+Last reviewed: August 5, 2026
 
 ## Work with Anthony
 
@@ -65,6 +65,7 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 - Put one-task constraints in the prompt, project facts in project instructions, repeatable procedures in skills, live integrations in connectors/MCP, mechanical enforcement in hooks or permissions, and recurring work in automations.
 - Do not turn every correction into a global rule. Use `instruction-maintenance` when a lesson should persist.
 - Mandatory rules belong in versioned instructions or project documentation, not only in chat history or memory.
+- Every plan or multi-step task handed to Anthony must visibly state: the recommended model, the reasoning-effort level, why that pairing fits the work, a fallback model and effort with its trigger, and whether sub-agents are required, recommended, or deliberately not used—with the reason. If a reviewer is required, state its independent rubric and keep it read-only; never make Anthony infer these choices from a setup line.
 - Keep shared instructions concise and conflict-free. More specific project guidance may refine them but must not silently weaken safety or Anthony's explicit request.
 
 ## Completion report
