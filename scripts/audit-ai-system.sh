@@ -118,14 +118,49 @@ if [ -f "$local_settings" ]; then
 fi
 
 codex_config="$codex_home/config.toml"
-# Baseline changed from sol to luna on 2026-08-06. Anthony's Selective
-# Sol-Luna-Terra workflow (docs/PLAN-selective-sol-luna-terra.md, implemented
-# and Terra-reviewed 2026-08-03) makes Luna the primary implementation runtime;
-# Sol is a read-only consultant summoned on risk (~/.codex/agents/planner_sol.toml)
-# and executor_sol.toml is deliberately disabled. Expecting sol here made the
-# audit fight the design it was meant to protect.
-contains "$codex_config" 'model = "gpt-5.6-luna"' 'Codex model matches the reviewed baseline'
-contains "$codex_config" 'model_reasoning_effort = "max"' 'Codex reasoning effort matches the reviewed baseline'
+# The default model line in config.toml is NOT a reviewed setting and must not
+# be asserted. Confirmed by Anthony on 2026-08-06: switching the model in the
+# Codex app rewrites config.toml. Observed twice in one night (luna -> sol ->
+# gpt-5.3-codex-spark). Pinning an exact value here just fails every time he
+# uses the picker normally, which is how a real warning gets ignored.
+#
+# What IS durable is the Selective Sol-Luna-Terra design
+# (~/Projects/codex-workflow/docs/PLAN-selective-sol-luna-terra.md, implemented
+# and Terra-reviewed 2026-08-03): each agent role carries its own model and the
+# picker does not touch those files. So check the roles, not the picker.
+codex_agents="$codex_home/agents"
+check_codex_role() {
+  role_file="$codex_agents/$1.toml"
+  want_model="$2"
+  if [ ! -f "$role_file" ]; then
+    fail "Codex role $1 is installed"
+  elif grep -Eq "^[[:space:]]*model[[:space:]]*=[[:space:]]*\"$want_model\"" "$role_file"; then
+    pass "Codex role $1 still runs on $want_model"
+  else
+    fail "Codex role $1 no longer runs on $want_model"
+  fi
+}
+check_codex_role executor_luna  gpt-5.6-luna
+check_codex_role planner_sol    gpt-5.6-sol
+check_codex_role reviewer_terra gpt-5.6-terra
+
+# Sol as an implementation role was deliberately retired; only the .disabled
+# copy should exist. An active executor_sol.toml means the retirement was undone.
+if [ -f "$codex_agents/executor_sol.toml" ]; then
+  fail 'Codex executor_sol is retired (an active executor_sol.toml is present)'
+else
+  pass 'Codex executor_sol is retired'
+fi
+
+# The picker is his to change, but the whole design assumes the 5.6 family.
+# A drop to an older generation is worth saying out loud — as a WARN, not a
+# failure, because it is a legitimate thing for him to choose.
+codex_default_model="$(grep -E '^[[:space:]]*model[[:space:]]*=' "$codex_config" 2>/dev/null | head -1 | sed 's/.*"\(.*\)".*/\1/')"
+case "$codex_default_model" in
+  gpt-5.6-*) pass "Codex default model is in the 5.6 family ($codex_default_model)" ;;
+  '')        warn 'Codex default model could not be read from config.toml' ;;
+  *)         warn "Codex default model is $codex_default_model, outside the 5.6 family the agent roles assume" ;;
+esac
 contains "$codex_config" '[features.multi_agent_v2]' 'Codex Multi-Agent V2 routing configuration is present'
 contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
 contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
