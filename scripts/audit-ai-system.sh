@@ -118,7 +118,14 @@ if [ -f "$local_settings" ]; then
 fi
 
 codex_config="$codex_home/config.toml"
-contains "$codex_config" 'model = "gpt-5.6-sol"' 'Codex model matches the reviewed baseline'
+# Baseline changed from sol to luna on 2026-08-06. Anthony's Selective
+# Sol-Luna-Terra workflow (docs/PLAN-selective-sol-luna-terra.md, implemented
+# and Terra-reviewed 2026-08-03) makes Luna the primary implementation runtime;
+# Sol is a read-only consultant summoned on risk (~/.codex/agents/planner_sol.toml)
+# and executor_sol.toml is deliberately disabled. Expecting sol here made the
+# audit fight the design it was meant to protect.
+contains "$codex_config" 'model = "gpt-5.6-luna"' 'Codex model matches the reviewed baseline'
+contains "$codex_config" 'model_reasoning_effort = "max"' 'Codex reasoning effort matches the reviewed baseline'
 contains "$codex_config" '[features.multi_agent_v2]' 'Codex Multi-Agent V2 routing configuration is present'
 contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
 contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
