@@ -33,8 +33,8 @@
     "stitch-build@google-labs-code-stitch-skills": true,
     "stitch-design@google-labs-code-stitch-skills": true,
     "stitch-utilities@google-labs-code-stitch-skills": true,
-    "dak@data-agent-kit-starter-pack-marketplace": true,
-    "data-agent-kit-starter-pack@claude-plugins-official": true
+    "dak@data-agent-kit-starter-pack-marketplace": false,
+    "data-agent-kit-starter-pack@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
