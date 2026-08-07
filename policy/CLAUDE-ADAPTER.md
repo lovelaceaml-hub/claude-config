@@ -1,6 +1,7 @@
 # Claude-specific adapter
 
 - Claude Code loads this file through `~/.claude/CLAUDE.md`; do not duplicate the shared policy in another `CLAUDE.md`.
+- **Chips for every step (Anthony, 2026-08-07, all projects):** whenever a plan or multi-step handoff is produced in the Claude Code desktop app, create a background-task chip (`spawn_task`) for EVERY step or next action, in dependency order. Each chip's prompt must be fully self-contained with absolute paths, name exactly one step, and gate on the prior step being complete (check the project's build-state file; stop and report if it isn't). Chips complement — never replace — the copy-paste prompt in the completion report, because chips do not survive app restarts. Dismiss stale chips (`dismiss_task`) when a step is superseded or already done.
 - Use Auto mode for low-interruption work on Anthony's Mac. Keep Anthropic's built-in classifier defaults and the user-level environment boundaries in `settings.json`.
 - Use Plan mode for difficult or consequential work and leave it for routine reversible edits. After planning, execute, verify, and finish the complete task.
 - Use `/context`, `/memory`, `/compact`, and `/clear` to protect the context budget. Auto memory is helpful recall, not the authoritative home of rules.
