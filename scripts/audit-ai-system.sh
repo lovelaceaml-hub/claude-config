@@ -9,7 +9,9 @@ workspace="${AI_OS_WORKSPACE:-/Users/anthony/Projects}"
 codex_home="${AI_OS_CODEX_HOME:-/Users/anthony/.codex}"
 launch_agent="${AI_OS_LAUNCH_AGENT:-/Users/anthony/Library/LaunchAgents/com.anthony.ai-system-audit.plist}"
 global_skills="${AI_OS_GLOBAL_SKILLS_ROOT:-/Users/anthony/.agents/skills}"
+gemini_home="${AI_OS_GEMINI_HOME:-/Users/anthony/.gemini}"
 expected_codex="$config_root/policy/CODEX-AGENTS.generated.md"
+expected_agy="$config_root/policy/AGY-AGENTS.generated.md"
 failures=0
 warnings=0
 
@@ -82,13 +84,14 @@ contains "$config_root/CLAUDE.md" '@policy/SHARED-INSTRUCTIONS.md' 'Claude impor
 contains "$config_root/CLAUDE.md" '@policy/CLAUDE-ADAPTER.md' 'Claude imports only its native adapter'
 
 if "$config_root/scripts/render-adapters.sh" --check >/dev/null 2>&1; then
-  pass 'Generated Codex adapter matches its sources'
+  pass 'Generated Codex and Antigravity adapters match their sources'
 else
-  fail 'Generated Codex adapter matches its sources'
+  fail 'Generated Codex and Antigravity adapters match their sources'
 fi
 
 link_points_to "$codex_home/AGENTS.md" "$expected_codex" 'Codex global adapter link'
 link_points_to "$workspace/.agents/AGENTS.md" "$expected_codex" 'Workspace adapter link'
+link_points_to "$gemini_home/GEMINI.md" "$expected_agy" 'Antigravity global adapter link'
 
 if /usr/bin/python3 -m json.tool "$config_root/settings.json" >/dev/null 2>&1; then
   pass 'Claude settings JSON is valid'
@@ -196,6 +199,9 @@ for skill in "$skills_root"/*; do
   link_points_to "$global_skills/$name" "$skill" "Global Codex skill link: $name"
   if [ -d "$workspace/plaud-workflow/.agents/skills" ]; then
     link_points_to "$workspace/plaud-workflow/.agents/skills/$name" "$skill" "Plaud workspace skill link: $name"
+  fi
+  if [ "$name" = "steps" ]; then
+    link_points_to "$gemini_home/config/skills/$name" "$skill" "Antigravity skill link: $name"
   fi
 done
 

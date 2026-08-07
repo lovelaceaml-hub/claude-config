@@ -75,6 +75,6 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 
 ## Cross-runtime consistency
 
-- The canonical shared policy is this file. Claude and Codex use separate adapters because their native controls differ.
-- Shared custom skills live in `~/.claude/skills` and are symlinked into `/Users/anthony/Projects/.agents/skills` and other configured workspace skill folders.
+- The canonical shared policy is this file. Claude, Codex, and Antigravity (agy) each use a separate adapter (`CLAUDE-ADAPTER.md`, `CODEX-ADAPTER.md`, `AGY-ADAPTER.md`) because their native controls differ. `scripts/render-adapters.sh` flattens this file plus the Codex/Antigravity adapters into `CODEX-AGENTS.generated.md` and `AGY-AGENTS.generated.md` — Codex's `AGENTS.md` and Antigravity's `GEMINI.md` are symlinks to those generated files, so the ADHD reply rules and every other shared rule apply the same way in all three. Run the render script (or `audit-ai-system.sh`, which checks it) after editing this file or either adapter.
+- Shared custom skills live in `~/.claude/skills` and are symlinked into `/Users/anthony/Projects/.agents/skills`, `~/.gemini/config/skills`, and other configured workspace skill folders.
 - The Plaud MCP keeps its pinned Node path. Tool-specific settings remain in their native configuration files and are audited for drift rather than merged.

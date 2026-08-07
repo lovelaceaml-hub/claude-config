@@ -11,10 +11,11 @@ config="$fixture/claude"
 skills="$fixture/skills"
 workspace="$fixture/Projects"
 codex="$fixture/codex"
+gemini="$fixture/gemini"
 launch_agent="$fixture/com.anthony.ai-system-audit.plist"
 global_skills="$fixture/global-skills"
 
-mkdir -p "$config" "$skills" "$workspace/.agents/skills" "$workspace/plaud-workflow/.agents/skills" "$codex" "$global_skills"
+mkdir -p "$config" "$skills" "$workspace/.agents/skills" "$workspace/plaud-workflow/.agents/skills" "$codex" "$global_skills" "$gemini/config/skills"
 cp -R "$source_root/policy" "$config/policy"
 cp -R "$source_root/scripts" "$config/scripts"
 cp -R "$source_root/docs" "$config/docs"
@@ -23,13 +24,19 @@ cp "$source_root/CLAUDE.md" "$config/CLAUDE.md"
 cp "$source_root/settings.json" "$config/settings.json"
 cp "$source_root/launchd/com.anthony.ai-system-audit.plist" "$launch_agent"
 cp -R "$source_root/scripts/fixtures/example-skill" "$skills/example-skill"
+cp -R "$source_root/scripts/fixtures/example-skill" "$skills/steps"
 cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
 
 ln -s "$config/policy/CODEX-AGENTS.generated.md" "$codex/AGENTS.md"
 ln -s "$config/policy/CODEX-AGENTS.generated.md" "$workspace/.agents/AGENTS.md"
+ln -s "$config/policy/AGY-AGENTS.generated.md" "$gemini/GEMINI.md"
 ln -s "$skills/example-skill" "$workspace/.agents/skills/example-skill"
 ln -s "$skills/example-skill" "$workspace/plaud-workflow/.agents/skills/example-skill"
 ln -s "$skills/example-skill" "$global_skills/example-skill"
+ln -s "$skills/steps" "$workspace/.agents/skills/steps"
+ln -s "$skills/steps" "$workspace/plaud-workflow/.agents/skills/steps"
+ln -s "$skills/steps" "$global_skills/steps"
+ln -s "$skills/steps" "$gemini/config/skills/steps"
 
 for repo in "$config" "$skills" "$workspace"; do
   git -C "$repo" init -q
@@ -43,6 +50,7 @@ run_audit() {
   AI_OS_SKILLS_ROOT="$skills" \
   AI_OS_WORKSPACE="$workspace" \
   AI_OS_CODEX_HOME="$codex" \
+  AI_OS_GEMINI_HOME="$gemini" \
   AI_OS_LAUNCH_AGENT="$launch_agent" \
   AI_OS_GLOBAL_SKILLS_ROOT="$global_skills" \
   AI_OS_SKIP_REMOTE_CHECKS=1 \
@@ -58,6 +66,20 @@ if run_audit; then
   exit 1
 fi
 ln -s "$config/policy/CODEX-AGENTS.generated.md" "$workspace/.agents/AGENTS.md"
+
+unlink "$gemini/GEMINI.md"
+if run_audit; then
+  echo 'Audit failed to detect a broken Antigravity adapter link.' >&2
+  exit 1
+fi
+ln -s "$config/policy/AGY-AGENTS.generated.md" "$gemini/GEMINI.md"
+
+unlink "$gemini/config/skills/steps"
+if run_audit; then
+  echo 'Audit failed to detect a broken Antigravity steps skill link.' >&2
+  exit 1
+fi
+ln -s "$skills/steps" "$gemini/config/skills/steps"
 
 sed -i '' 's/hide_spawn_agent_metadata = false/hide_spawn_agent_metadata = true/' "$codex/config.toml"
 if run_audit; then
@@ -75,7 +97,14 @@ sed -i '' 's/tool_namespace = "collaboration"/tool_namespace = "agents"/' "$code
 
 sed -i '' '1s/^/fixture drift\n/' "$config/policy/CODEX-AGENTS.generated.md"
 if run_audit; then
-  echo 'Audit failed to detect a stale generated adapter.' >&2
+  echo 'Audit failed to detect a stale generated Codex adapter.' >&2
+  exit 1
+fi
+"$config/scripts/render-adapters.sh" >/dev/null
+
+sed -i '' '1s/^/fixture drift\n/' "$config/policy/AGY-AGENTS.generated.md"
+if run_audit; then
+  echo 'Audit failed to detect a stale generated Antigravity adapter.' >&2
   exit 1
 fi
 "$config/scripts/render-adapters.sh" >/dev/null
