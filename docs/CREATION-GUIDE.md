@@ -1,6 +1,6 @@
 # Creation Guide — how the AI operating system works
 
-Last verified: August 3, 2026
+Last verified: August 10, 2026
 
 ## Why this system exists
 
@@ -112,11 +112,30 @@ Codex retains its native project trust, sandbox, and approval system. Its live `
 
 The existing three-repository design remains:
 
-- `claude-config`: allow-listed operating-system files and selected Claude memory.
+- `claude-config`: allow-listed operating-system files. Claude auto-memory is
+  deliberately local and excluded from Git history.
 - `claude-skills`: canonical personal skills.
 - `projects-index`: the master list at `~/Projects/README.md`.
 
-The config repository still ignores everything by default. Only explicitly reviewed policy, configuration, templates, scripts, scheduler source, documentation, and selected memory are invited. Transcripts, tokens, caches, local settings, and private reports remain excluded.
+The config repository still ignores everything by default. Only explicitly
+reviewed policy, configuration, templates, scripts, scheduler source, and
+documentation are invited. Transcripts, auto-memory, tokens, caches, local
+settings, and private reports remain excluded. On August 10, 2026, the private
+repository history was rewritten to remove all earlier `projects/` memory
+objects. Clean post-rewrite encrypted recovery bundles and their verification
+record remain local; no rollback bundle containing the removed sensitive
+history is retained.
+
+## August 2026 streamlining pass
+
+The first full pruning pass kept the shared kernel and thin adapters, removed
+obsolete local memory/workflow/automation state behind verified recovery gates,
+separated current LV Zion instructions from its older authentication history,
+removed unused or redundant Codex and Anti-Gravity integrations, and rewrote the
+two private histories that contained retired memory or fixed-credential rules.
+
+The exact actions, holds, recovery locations, and private commit records are in
+[AI System Streamlining — Implementation Result](AI-SYSTEM-CLEANUP-RESULT-2026-08-10.md).
 
 ## Monthly audit
 
