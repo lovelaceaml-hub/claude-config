@@ -172,7 +172,26 @@ esac
 contains "$codex_config" '[features.multi_agent_v2]' 'Codex Multi-Agent V2 routing configuration is present'
 contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
 contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
-contains "$codex_config" '[projects."/Users/anthony/Projects"]' 'Codex trusts Anthony Projects'
+for trusted_project in \
+  "/Users/anthony/Projects/church-data-backup" \
+  "/Users/anthony/Projects/academy-quiz-app" \
+  "/Users/anthony/Projects/app-design-system" \
+  "/Users/anthony/Projects/watchman" \
+  "/Users/anthony/Projects/preaching"; do
+  contains "$codex_config" "[projects.\"$trusted_project\"]" "Codex trusts $trusted_project"
+done
+expected_trust_roots="$(printf '%s\n' \
+  "/Users/anthony/Projects/church-data-backup" \
+  "/Users/anthony/Projects/academy-quiz-app" \
+  "/Users/anthony/Projects/app-design-system" \
+  "/Users/anthony/Projects/watchman" \
+  "/Users/anthony/Projects/preaching" | sort)"
+actual_trust_roots="$(grep -E '^\[projects\.\".*\"\]$' "$codex_config" | sed -e 's/^\[projects\.\"//' -e 's/\"\]$//' | sort)"
+if [ "$actual_trust_roots" = "$expected_trust_roots" ]; then
+  pass 'Codex trust list is exactly the five approved project roots'
+else
+  fail 'Codex trust list is exactly the five approved project roots'
+fi
 contains "$codex_config" '/Users/anthony/.nvm/versions/node/v24.15.0/bin/node' 'Codex Plaud MCP uses the pinned Node runtime'
 contains "$codex_config" '@plaud-ai/mcp/dist/index.js' 'Codex Plaud MCP points to the expected server'
 
