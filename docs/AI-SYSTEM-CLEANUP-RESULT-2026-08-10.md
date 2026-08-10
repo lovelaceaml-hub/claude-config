@@ -60,7 +60,9 @@ Recovery copies are local, permission-restricted, and excluded from Git:
   on August 8; no evidence justified archiving it.
 
 LV Zion documentation is backed up on the non-production branch
-`codex/lv-zion-auth-doc-reconciliation` at commit `4b48dee`. It was deliberately
+`codex/lv-zion-auth-doc-reconciliation` at commit `6a9f529`. That branch also
+links Anti-Gravity's project instruction file to the same current `AGENTS.md`
+used by Claude and Codex. It was deliberately
 not merged into `main`, because `main` auto-deploys the live app.
 
 ## Plugin, MCP, and connector cleanup
@@ -119,7 +121,7 @@ Any credential still in use must be rotated as its own verified production task.
 - `study-room-scheduler`: credential-free docs, commit `3d932e5`
 - `personal-plaud`: scheduler ownership, commit `3c6f25f`
 - `plaud-workflow`: historical fencing, commit `1ccf635`
-- `preaching`: non-production documentation branch, commit `4b48dee`
+- `preaching`: non-production documentation branch, commit `6a9f529`
 
 The unrelated file
 `/Users/anthony/Projects/personal-plaud/scripts/export_optimumedicine_notes.py`
