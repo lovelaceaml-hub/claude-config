@@ -7,6 +7,5 @@
 - **Efforts:** low, medium, high — **no xhigh or max rung exists in Antigravity.** When a `steps` setup line calls for xhigh or max, translate it as: keep effort at high and step up to the frontier model instead of the balanced one, rather than looking for a higher effort setting.
 - **Where he changes it:** the model/effort picker in the Antigravity IDE's chat panel, or `agy --model <id> --effort <low|medium|high>` flags for the CLI.
 - **Sub-agents:** Antigravity supports spawning sub-agents natively (timeouts and auto-approval are tunable), but there are no named, tuned roles the way Codex has Sol/Terra/Luna. Treat any multi-agent fan-out in Antigravity the way Codex's full fan-out is treated — recommend it, let Anthony say yes, don't opt him in silently.
-- Prefer current project files and the in-app `antigravity_guide` builtin skill (`/help`-style reference for the IDE, CLI, and SDK) over memory for current product behavior.
-- For important changes, inspect the diff preview before accepting edits, run focused checks, and use a fresh reviewer with explicit requirements when the change is user-facing or important.
-- Keep external writes and production changes within the user's explicit request, same as the other two runtimes.
+- Use the in-app `antigravity_guide` builtin skill (`/help`-style reference for the IDE, CLI, and SDK) for current product behavior.
+- The Antigravity-native way to satisfy the shared verification rule: inspect the diff preview before accepting edits.

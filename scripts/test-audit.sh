@@ -41,9 +41,13 @@ ln -s "$skills/steps" "$workspace/.agents/skills/steps"
 ln -s "$skills/steps" "$workspace/plaud-workflow/.agents/skills/steps"
 ln -s "$skills/steps" "$global_skills/steps"
 ln -s "$skills/steps" "$gemini/config/skills/steps"
+ln -s "$skills/example-skill" "$gemini/config/skills/example-skill"
 ln -s "$skills/build-polished-apps" "$workspace/.agents/skills/build-polished-apps"
 ln -s "$skills/build-polished-apps" "$workspace/plaud-workflow/.agents/skills/build-polished-apps"
 ln -s "$skills/build-polished-apps" "$global_skills/build-polished-apps"
+ln -s "$skills/build-polished-apps" "$gemini/config/skills/build-polished-apps"
+home_agents="$fixture/AGENTS.md"
+ln -s "$config/policy/CODEX-AGENTS.generated.md" "$home_agents"
 
 for repo in "$config" "$skills" "$workspace"; do
   git -C "$repo" init -q
@@ -60,9 +64,24 @@ run_audit() {
   AI_OS_GEMINI_HOME="$gemini" \
   AI_OS_LAUNCH_AGENT="$launch_agent" \
   AI_OS_GLOBAL_SKILLS_ROOT="$global_skills" \
+  AI_OS_HOME_AGENTS="$home_agents" \
   AI_OS_SKIP_REMOTE_CHECKS=1 \
   AI_OS_SKIP_LAUNCHCTL=1 \
   "$config/scripts/audit-ai-system.sh" >/dev/null 2>&1
+}
+
+run_audit_output() {
+  AI_OS_CONFIG_ROOT="$config" \
+  AI_OS_SKILLS_ROOT="$skills" \
+  AI_OS_WORKSPACE="$workspace" \
+  AI_OS_CODEX_HOME="$codex" \
+  AI_OS_GEMINI_HOME="$gemini" \
+  AI_OS_LAUNCH_AGENT="$launch_agent" \
+  AI_OS_GLOBAL_SKILLS_ROOT="$global_skills" \
+  AI_OS_HOME_AGENTS="$home_agents" \
+  AI_OS_SKIP_REMOTE_CHECKS=1 \
+  AI_OS_SKIP_LAUNCHCTL=1 \
+  "$config/scripts/audit-ai-system.sh" 2>&1 || true
 }
 
 run_audit
@@ -87,6 +106,41 @@ if run_audit; then
   exit 1
 fi
 ln -s "$skills/steps" "$gemini/config/skills/steps"
+
+unlink "$gemini/config/skills/example-skill"
+if run_audit; then
+  echo 'Audit failed to detect a missing Antigravity skill link (non-steps skill).' >&2
+  exit 1
+fi
+ln -s "$skills/example-skill" "$gemini/config/skills/example-skill"
+
+unlink "$home_agents"
+printf 'stale standalone instructions\n' > "$home_agents"
+if run_audit; then
+  echo 'Audit failed to detect a stale real file at the home-directory AGENTS.md.' >&2
+  exit 1
+fi
+rm "$home_agents"
+ln -s "$config/policy/CODEX-AGENTS.generated.md" "$home_agents"
+
+# The copy also dirties the fixture repo (its own failure), so assert on the
+# audit's OUTPUT line, not just its exit code.
+cp -R "$source_root/scripts/fixtures/example-skill" "$workspace/.agents/skills/unmanaged-copy"
+if ! run_audit_output | grep -q 'Unmanaged skill copy'; then
+  echo 'Audit failed to warn about an unmanaged real-directory skill copy.' >&2
+  exit 1
+fi
+rm -rf "$workspace/.agents/skills/unmanaged-copy"
+
+rm -rf "$gemini/config/skills"
+if run_audit; then
+  echo 'Audit failed to detect a missing Antigravity skills directory.' >&2
+  exit 1
+fi
+mkdir -p "$gemini/config/skills"
+ln -s "$skills/steps" "$gemini/config/skills/steps"
+ln -s "$skills/example-skill" "$gemini/config/skills/example-skill"
+ln -s "$skills/build-polished-apps" "$gemini/config/skills/build-polished-apps"
 
 sed -i '' 's/hide_spawn_agent_metadata = false/hide_spawn_agent_metadata = true/' "$codex/config.toml"
 if run_audit; then

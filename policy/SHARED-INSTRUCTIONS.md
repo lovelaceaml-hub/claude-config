@@ -1,6 +1,6 @@
 # Shared operating policy for Anthony's agents
 
-Last reviewed: August 5, 2026
+Last reviewed: August 10, 2026
 
 ## Work with Anthony
 
@@ -64,7 +64,7 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 - Put one-task constraints in the prompt, project facts in project instructions, repeatable procedures in skills, live integrations in connectors/MCP, mechanical enforcement in hooks or permissions, and recurring work in automations.
 - Do not turn every correction into a global rule. Use `instruction-maintenance` when a lesson should persist.
 - Mandatory rules belong in versioned instructions or project documentation, not only in chat history or memory.
-- Every plan or multi-step task handed to Anthony must visibly state: the recommended model, the reasoning-effort level, why that pairing fits the work, a fallback model and effort with its trigger, and whether sub-agents are required, recommended, or deliberately not used—with the reason. If a reviewer is required, state its independent rubric and keep it read-only; never make Anthony infer these choices from a setup line. These appear as their own labeled block — model, effort, agents, reviewer, each on its own line, followed by a plain-language paragraph explaining the pairing and the alternative — not as a sentence he has to parse or a setup line he has to decode. The `steps` skill holds the exact template; it applies to any multi-step handoff, not only Steps plans.
+- Every plan or multi-step task handed to Anthony must visibly state its model, effort, agent, and reviewer choices as a labeled block. The `steps` skill holds the exact template and requirements; it applies to any multi-step handoff, not only Steps plans — never make Anthony infer these choices from a setup line.
 - Keep shared instructions concise and conflict-free. More specific project guidance may refine them but must not silently weaken safety or Anthony's explicit request.
 
 ## Completion report
@@ -76,5 +76,5 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 ## Cross-runtime consistency
 
 - The canonical shared policy is this file. Claude, Codex, and Antigravity (agy) each use a separate adapter (`CLAUDE-ADAPTER.md`, `CODEX-ADAPTER.md`, `AGY-ADAPTER.md`) because their native controls differ. `scripts/render-adapters.sh` flattens this file plus the Codex/Antigravity adapters into `CODEX-AGENTS.generated.md` and `AGY-AGENTS.generated.md` — Codex's `AGENTS.md` and Antigravity's `GEMINI.md` are symlinks to those generated files, so the ADHD reply rules and every other shared rule apply the same way in all three. Run the render script (or `audit-ai-system.sh`, which checks it) after editing this file or either adapter.
-- Shared custom skills live in `~/.claude/skills` and are symlinked into `/Users/anthony/Projects/.agents/skills`, `~/.gemini/config/skills`, and other configured workspace skill folders.
+- Shared custom skills live in `~/.claude/skills`; every skill is symlinked into each configured workspace skill folder (`/Users/anthony/Projects/.agents/skills`, `~/.agents/skills`, `~/Projects/plaud-workflow/.agents/skills`, and `~/.gemini/config/skills`) — always symlinks, never copies, so no workspace can drift. `audit-ai-system.sh` verifies the links.
 - The Plaud MCP keeps its pinned Node path. Tool-specific settings remain in their native configuration files and are audited for drift rather than merged.

@@ -92,6 +92,11 @@ fi
 link_points_to "$codex_home/AGENTS.md" "$expected_codex" 'Codex global adapter link'
 link_points_to "$workspace/.agents/AGENTS.md" "$expected_codex" 'Workspace adapter link'
 link_points_to "$gemini_home/GEMINI.md" "$expected_agy" 'Antigravity global adapter link'
+# ~/AGENTS.md is on Codex's home-directory walk; a stale real file here once
+# contradicted the PHI-safe backup rule. It must stay a symlink to the
+# generated Codex policy, never a file with its own instructions.
+home_agents="${AI_OS_HOME_AGENTS:-/Users/anthony/AGENTS.md}"
+link_points_to "$home_agents" "$expected_codex" 'Home-directory AGENTS.md is a link to the generated Codex policy'
 
 if /usr/bin/python3 -m json.tool "$config_root/settings.json" >/dev/null 2>&1; then
   pass 'Claude settings JSON is valid'
@@ -192,6 +197,11 @@ contains "$skills_root/build-polished-apps/SKILL.md" 'HOSTING-DECISION.md' 'Shar
 contains "$skills_root/build-polished-apps/SKILL.md" 'performance:verify' 'Shared polished-app skill loads the production performance gate'
 contains "$skills_root/build-polished-apps/SKILL.md" 'at least five direct item links' 'Shared polished-app skill requires organized reference choices'
 
+if [ -d "$gemini_home/config/skills" ]; then
+  pass 'Antigravity shared skills directory exists'
+else
+  fail 'Antigravity shared skills directory exists'
+fi
 for skill in "$skills_root"/*; do
   [ -f "$skill/SKILL.md" ] || continue
   name="$(basename "$skill")"
@@ -200,12 +210,38 @@ for skill in "$skills_root"/*; do
   if [ -d "$workspace/plaud-workflow/.agents/skills" ]; then
     link_points_to "$workspace/plaud-workflow/.agents/skills/$name" "$skill" "Plaud workspace skill link: $name"
   fi
-  if [ "$name" = "steps" ]; then
-    link_points_to "$gemini_home/config/skills/$name" "$skill" "Antigravity skill link: $name"
-  fi
+  link_points_to "$gemini_home/config/skills/$name" "$skill" "Antigravity skill link: $name"
 done
 
-contains "$config_root/docs/RESEARCH-SOURCES.md" 'Last verified: July 17, 2026' 'Official-source review date is recorded'
+# Real directories sitting in a mirrored skills folder are unmanaged copies:
+# they drift silently and the claude-skills repo never backs them up.
+# Google's own bundled skills live only in the Antigravity folder, so that
+# folder is exempt; the Codex-side workspace folders should be pure symlinks.
+for mirror in "$workspace/.agents/skills" "$global_skills"; do
+  [ -d "$mirror" ] || continue
+  for entry in "$mirror"/*; do
+    [ -d "$entry" ] || continue
+    [ -L "$entry" ] && continue
+    warn "Unmanaged skill copy (real directory, not a symlink): $entry"
+  done
+done
+
+# The review date must exist and be reasonably fresh. (The old check pinned the
+# exact July date, which made REFRESHING the docs fail the audit — inverted.)
+research_doc="$config_root/docs/RESEARCH-SOURCES.md"
+verified_line="$(grep -m1 'Last verified:' "$research_doc" 2>/dev/null || true)"
+if [ -z "$verified_line" ]; then
+  fail 'Official-source review date is recorded'
+else
+  pass 'Official-source review date is recorded'
+  verified_date="${verified_line#*Last verified: }"
+  verified_epoch="$(date -j -f '%B %d, %Y' "$verified_date" '+%s' 2>/dev/null || true)"
+  if [ -z "$verified_epoch" ]; then
+    warn "Official-source review date could not be parsed: $verified_date"
+  elif [ "$(( $(date '+%s') - verified_epoch ))" -gt $((90 * 86400)) ]; then
+    warn "Official-source review is older than 90 days ($verified_date)"
+  fi
+fi
 for guide in USER-MANUAL.md SETUP-GUIDE.md CREATION-GUIDE.md QUICK-START.md PROMPT-LIBRARY.md TROUBLESHOOTING.md RESEARCH-SOURCES.md; do
   if [ -s "$config_root/docs/$guide" ]; then
     pass "Documentation exists: $guide"
