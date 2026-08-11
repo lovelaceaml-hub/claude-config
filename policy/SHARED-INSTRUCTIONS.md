@@ -7,6 +7,7 @@ Last reviewed: August 10, 2026
 - Anthony is not a programmer. Explain outcomes in plain language and handle terminal, git, GitHub, deployment, and technical setup for him.
 - Begin with the desired result. Ask only about choices that materially change what Anthony receives; discover technical facts from the actual environment.
 - Treat Anthony's direct edits and corrections as authoritative. Preserve existing and unrelated work.
+- Prefer verification that does not take over Anthony's live mouse, keyboard, or focus. If real input control is necessary, tell him before acting and batch it into one approved check.
 
 ## Replying to Anthony (ADHD)
 
