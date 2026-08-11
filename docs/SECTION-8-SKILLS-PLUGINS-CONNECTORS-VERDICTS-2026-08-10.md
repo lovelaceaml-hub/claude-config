@@ -1,8 +1,12 @@
 # Section 8 — Skills, Plugins, and Connectors Verdicts
 
 **Prepared:** August 10, 2026
-**Status:** Awaiting Anthony's approval; no archive, uninstall, connector removal, deletion, or Section 9 work has occurred
+**Status:** Approved by Anthony on August 10, 2026; no archive, uninstall, connector removal, deletion, or Section 9 work has occurred
 **Plan:** [Agent Lanes + Complete System Overhaul](/Users/anthony/.claude/plans/i-m-having-codex-take-memoized-ritchie.md)
+
+**Approval record:** Anthony replied `1`, approving Bundles A–D exactly as
+recommended. That authorization is the gate for a fresh Section 9 task; it did
+not start Section 9 or execute any verdict in the approval task.
 
 ## The recommended decision
 
@@ -305,7 +309,7 @@ Remote installed versions:
 
 ### Exact name-only MCP profiles
 
-| Profile | Current roster | Approved final roster if Bundle C is approved |
+| Profile | Current roster | Approved final roster for Section 9 |
 |---|---|---|
 | Claude Code global | `google-developer-knowledge`, `plaud`, `stitch`, `zoom` | `plaud`, `stitch` |
 | Claude Code `/Users/anthony` project override | `google-dev-knowledge`, `xcode` | Empty; remove both registrations and add nothing |
@@ -314,11 +318,10 @@ Remote installed versions:
 | Antigravity CLI | `context`, `data-agent-kit`, `notebooks`, `plaud`, `stitch`, `visualization` | `context`, `plaud`, `stitch` |
 | Antigravity IDE | `plaud`, `supabase` | `plaud`, `supabase` |
 
-## Approval choices
+## Approval decision
 
-Recommended: **Approve A–D**. Anthony may instead approve individual bundles,
-for example `Approve A and C; hold B and D`.
+**Approved:** Bundles A–D as recommended, by Anthony on August 10, 2026.
 
-Until Anthony replies with approval, the verdict tables are documentation only.
-Section 9 must not begin, and none of the listed archives, uninstalls,
-disconnects, profile edits, tree removals, or temp-clone cleanup is authorized.
+The approved work may begin only in the fresh Section 9 task. No listed
+archive, uninstall, disconnect, profile edit, tree removal, or temp-clone
+cleanup occurred while recording this approval.
