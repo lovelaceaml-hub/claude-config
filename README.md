@@ -14,6 +14,7 @@
   - [Section 8 verdicts](docs/SECTION-8-SKILLS-PLUGINS-CONNECTORS-VERDICTS-2026-08-10.md) — approval table for skills, plugins, and connectors
   - [Section 9 result](docs/SECTION-9-SKILLS-UNIVERSALIZATION-RESULT-2026-08-10.md) — active skill roster, plugin/profile changes, rollback paths, and verification
   - [Section 10 result](docs/SECTION-10-MEMORY-AUDIT-RESULT-2026-08-10.md) — memory classifications, durable pointer migration, and privacy boundaries
+  - [Section 11 result](docs/SECTION-11-AUTOMATIONS-AUDIT-RESULT-2026-08-10.md) — live automation roster, maintenance recovery paths, and verification
   - [All documents →](docs/)
 
 ---
