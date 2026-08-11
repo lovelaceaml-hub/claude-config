@@ -11,6 +11,7 @@
   - [Setup Guide](docs/SETUP-GUIDE.md) — how to restore the full system
   - [Creation Guide](docs/CREATION-GUIDE.md) — how the system works
   - [Prompt Library](docs/PROMPT-LIBRARY.md) — ready-to-say requests
+  - [Section 8 verdicts](docs/SECTION-8-SKILLS-PLUGINS-CONNECTORS-VERDICTS-2026-08-10.md) — approval table for skills, plugins, and connectors
   - [All documents →](docs/)
 
 ---
