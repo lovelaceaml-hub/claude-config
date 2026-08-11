@@ -65,5 +65,8 @@ No Section 12 action was taken.
 - `watchman` main: `38978ea` — heartbeat retention, service identity checks, tests, and handoff
 - `church-data-backup` main: `2ebd5dc` — verified resilient offsite synchronization, tests, and handoff
 - `projects-index` main: `04e0818` — live automation roster and README link
+- `projects-index` main: `0c1aedc` — approved retirement state in the live roster
+- `claude-config` main: `f0b95c0` — initial Section 11 result record
+- `claude-config` main: `4275f55` — approved Plaud retirement and final result update
 
-All three commits were pushed to their existing private GitHub remotes, and each local `HEAD` matched `origin/main` after push.
+All listed commits were pushed to their existing private GitHub remotes, and each local `HEAD` matched `origin/main` after its push.
