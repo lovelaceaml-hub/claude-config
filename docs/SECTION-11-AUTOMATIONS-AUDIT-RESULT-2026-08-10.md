@@ -44,13 +44,21 @@ Church Data Backup now completes a verified offsite synchronization after creati
 - Sol's reviews found five material issues across the two repositories: silent-job evidence could expire, non-object service JSON could crash monitoring, one bad backup file could block later files, a Sunday promotion failure could skip synchronization, and a rotated private heartbeat archive could become an untracked Git file. Each finding received a focused correction and regression coverage. The archive was moved byte-for-byte outside Git before closeout.
 - Scoped diff checks passed. The pre-existing `/Users/anthony/Projects/docs/SPEC-united-prayers-zoom.md` change and the unrelated Automation repository work reserved for Section 12 were preserved and excluded from commits.
 
-## Anthony decisions recorded, not assumed
+## Anthony decisions recorded and executed
 
-1. `com.google.keystone.agent` and `com.google.keystone.xpcservice` are empty, unloaded legacy files. The current Google Updater is separate. Removal is recommended but was not authorized, so both remain.
-2. Claude `plaud-auto-pull` appears superseded by Personal Plaud and has no separate local registration. Its definition remains until Anthony chooses archival.
+1. `com.google.keystone.agent` and `com.google.keystone.xpcservice` were confirmed empty and unloaded. Anthony approved their retirement; both registration files were moved out of `Library/LaunchAgents` into the recoverable Section 11 archive. The current Google Updater is separate and unchanged.
+2. Claude `plaud-auto-pull` was confirmed superseded by Personal Plaud and not separately registered locally. Anthony approved archival; its definition was moved to the same recoverable archive. Personal Plaud's active workflow was not changed.
 3. Claude `daily-brief` remains defined, but local evidence alone cannot prove its cloud scheduler is firing. No registration was invented or removed.
 
-These decisions do not block Section 11 completion. No Section 12 action was taken.
+The three retired source artifacts were verified byte-for-byte after the move:
+
+| Recovery artifact | SHA-256 |
+|---|---|
+| `retired/com.google.keystone.agent.plist` | `97704a8960b4facceef54397a08fb5d0a456247c3627359215aa2a27df22656c` |
+| `retired/com.google.keystone.xpcservice.plist` | `97704a8960b4facceef54397a08fb5d0a456247c3627359215aa2a27df22656c` |
+| `retired/plaud-auto-pull/SKILL.md` | `7cf92a969372ae45a0b4f1d81017400aa9a3c5d6a6376d790c6be47c3552d061` |
+
+No Section 12 action was taken.
 
 ## Private backup commits
 
