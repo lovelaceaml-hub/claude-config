@@ -1,6 +1,6 @@
 # Section 9 — Skills refinement and universalization
 
-**Status:** Implementation and rollback work complete except for Anthony's explicit final connector confirmation; Outlook Email rollback proof was skipped by Anthony
+**Status:** Complete with Anthony's explicit Outlook Email rollback-proof exception and revised connector keep set; Section 10 has not begun
 **Plan:** [Agent Lanes + Complete System Overhaul](/Users/anthony/.claude/plans/i-m-having-codex-take-memoized-ritchie.md)
 **Approved scope:** Bundles A–D from [Section 8 verdicts](/Users/anthony/.claude/docs/SECTION-8-SKILLS-PLUGINS-CONNECTORS-VERDICTS-2026-08-10.md)
 **Lane:** Codex, gpt-5.6-sol · high; bounded production edits by tuned `executor_luna`; read-only mapping by `explorer`; first independent Sol review completed with five accepted findings
@@ -64,7 +64,7 @@ Completed local profiles:
 - Antigravity CLI: `context`, `plaud`, `stitch` only.
 - Antigravity IDE: `plaud`, `supabase` unchanged.
 
-**Pending Anthony's connector clicks:** at [Claude Settings → Connectors](https://claude.ai/settings/connectors), disconnect exactly Figma, Canva, Outlook Email, Google Calendar, and Remote Desktop Commander. Keep Browser/Chrome, Supabase, Plaud, Google Drive, Gmail, Vercel, Computer Use, and Sessions.
+Anthony revised the approved connector target during closeout and confirmed the final live state. Figma and Canva remain connected and are now explicit keep targets. Outlook Email, Google Calendar, and Remote Desktop Commander are disconnected. Browser/Chrome, Supabase, Plaud, Google Drive, Gmail, Vercel, Computer Use, and Sessions remain in the keep set.
 
 ## D — Duplicate tree and temp clones
 
@@ -89,7 +89,7 @@ Evidence already passed:
 - `app-design-system` system suites and 20/20 desktop/mobile UI checks;
 - the AI-system audit's Section 9 skill-link and generated-policy checks.
 
-The full audit still reports the protected pre-existing Codex trust-list regression, expected dirty repositories before Section 9 commits, the unrelated pre-existing Projects-index change, and sandbox-only privacy-check warnings. Those protected conditions were not changed. The first independent Sol review found five material issues: unique safeguards not fully migrated, broken retained Stitch cross-links, incomplete per-item rollback proof, provisional handoff documentation, and an accidental verification plan. The reusable safeguards now live in `project-lifecycle`; retained Stitch links use the active portable names and resolving paths; all locally reinstallable Claude/Codex removals passed one-item proof; this document and the Build log record the current state and approved Outlook exception; and the accidental plan was moved into the recoverable Section 9 Trash folder. A focused Sol pass identified one remaining missing metadata example; after its byte-identical restoration and uploader-path repair, the narrow Sol validation reported `P2 closed.` A final Sol state review then caught Antigravity's runtime-regenerated legacy tree and MCP entries plus stale Figma live-cache wording; those generated-state regressions and documentation were corrected before closeout.
+The post-push audit reports two protected pre-existing failures and zero warnings: Codex's trust list contains roots beyond the five previously approved entries, and Anthony's unrelated Projects-index edit remains uncommitted. Every Section 9 skill-link, generated-policy, clean-tree, and private-repository check passes. The first independent Sol review found five material issues: unique safeguards not fully migrated, broken retained Stitch cross-links, incomplete per-item rollback proof, provisional handoff documentation, and an accidental verification plan. The reusable safeguards now live in `project-lifecycle`; retained Stitch links use the active portable names and resolving paths; all locally reinstallable Claude/Codex removals passed one-item proof; this document and the Build log record the completed state and approved Outlook exception; and the accidental plan was moved into the recoverable Section 9 Trash folder. A focused Sol pass identified one remaining missing metadata example; after its byte-identical restoration and uploader-path repair, the narrow Sol validation reported `P2 closed.` A final Sol state review then caught Antigravity's runtime-regenerated legacy tree and MCP entries plus stale Figma live-cache wording; those generated-state regressions and documentation were corrected, and Sol's re-review closed all three findings.
 
 ## Private backup commits
 
@@ -100,6 +100,8 @@ The full audit still reports the protected pre-existing Codex trust-list regress
 - `docs-scout` `main`: `04bd9b8`
 - `preaching` isolated non-deploy branch `codex/section9-skill-reference`: `0528ddd`; Anthony's unrelated live-app worktree and six unpushed commits were not touched or pushed
 
-Every listed repository is private, and each listed local commit matches its remote branch head. The `claude-config` completion commit remains before closeout.
+Every listed repository is private, and each listed local commit matches its remote branch head.
+
+The private `claude-config` implementation commit is `001e346` on `main`; its local and remote heads matched after push. The connector decision and final Section 9 completion status are recorded by this document's containing follow-up commit.
 
 No credentials or connector data were read into this document. Section 10 has not begun.
