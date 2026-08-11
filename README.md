@@ -15,6 +15,7 @@
   - [Section 9 result](docs/SECTION-9-SKILLS-UNIVERSALIZATION-RESULT-2026-08-10.md) — active skill roster, plugin/profile changes, rollback paths, and verification
   - [Section 10 result](docs/SECTION-10-MEMORY-AUDIT-RESULT-2026-08-10.md) — memory classifications, durable pointer migration, and privacy boundaries
   - [Section 11 result](docs/SECTION-11-AUTOMATIONS-AUDIT-RESULT-2026-08-10.md) — live automation roster, maintenance recovery paths, and verification
+  - [Section 12 storage result](docs/SECTION-12-STORAGE-OVERHAUL-RESULT-2026-08-11.md) — verified Drive moves, recovery manifests, protected local boundaries, and deferred cleanup · [Storage mount](</Users/anthony/Library/CloudStorage/GoogleDrive-lovelace.aml@gmail.com/My Drive/Anthony Mac Storage>) · [Drive folder](https://drive.google.com/drive/folders/1rwJkIJ6hn8zNxh5DsYloB4DNFfuHGTz1)
   - [All documents →](docs/)
 
 ---

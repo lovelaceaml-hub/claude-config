@@ -1,6 +1,6 @@
 # Creation Guide — how the AI operating system works
 
-Last verified: August 10, 2026
+Last verified: August 11, 2026
 
 ## Why this system exists
 
@@ -49,9 +49,15 @@ account `lovelace.aml@gmail.com` through the mounted root recorded in
 dependencies, live databases, credentials, and app state local for reliability;
 their README and affected guides link both the exact mounted storage path and
 the observed Google Drive folder URL whenever the project uses Drive outputs.
-The file-by-file migration tool and recovery manifest live in
-`/Users/anthony/Projects/docs/storage_migrate.py` and
-`/Users/anthony/Library/Application Support/Anthony/storage-migration/manifest-2026-08-03.tsv`.
+The file-by-file migration tool lives in
+`/Users/anthony/Projects/docs/storage_migrate.py`. The historical broad
+migration manifest is
+`/Users/anthony/Library/Application Support/Anthony/storage-migration/manifest-2026-08-03.tsv`;
+the verified Section 12 move uses
+`/Users/anthony/Library/CloudStorage/GoogleDrive-lovelace.aml@gmail.com/My Drive/Anthony Mac Storage/Backups/Section 12 Storage Move Manifest 2026-08-11.json`.
+The observed [Anthony Mac Storage Drive folder](https://drive.google.com/drive/folders/1rwJkIJ6hn8zNxh5DsYloB4DNFfuHGTz1)
+and current path map are recorded in
+`/Users/anthony/Projects/docs/STORAGE-PATHS.json`.
 
 The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, agent-lane boundaries, owned-project backup and slim documentation, verification, preservation of work, durable-guidance routing, provenance, and completion reporting. Verification avoids taking over Anthony's live mouse, keyboard, or focus unless he is warned first and approves one batched check. Codex is the default implementation lane; Claude implements by assignment; Antigravity is the backup. A plan and its Build log carry state across deliberate section-boundary switches.
 
