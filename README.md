@@ -1,8 +1,8 @@
-# Anthony AI Operating System — Claude + Codex
+# Anthony AI Operating System — Claude + Codex + Antigravity
 
 ## Quick links
 
-- **Website:** none — this is the configuration and handbook that runs Claude and Codex on this Mac
+- **Website:** none — this is the configuration and handbook that runs Claude, Codex, and Antigravity on this Mac
 - **Status:** Live
 - **Backs up to:** [claude-config](https://github.com/lovelaceaml-hub/claude-config) (the operating system), [claude-skills](https://github.com/lovelaceaml-hub/claude-skills) (shared skills), and [projects-index](https://github.com/lovelaceaml-hub/projects-index) (the project list)
 - **Docs:**
@@ -12,6 +12,7 @@
   - [Creation Guide](docs/CREATION-GUIDE.md) — how the system works
   - [Prompt Library](docs/PROMPT-LIBRARY.md) — ready-to-say requests
   - [Section 8 verdicts](docs/SECTION-8-SKILLS-PLUGINS-CONNECTORS-VERDICTS-2026-08-10.md) — approval table for skills, plugins, and connectors
+  - [Section 9 result](docs/SECTION-9-SKILLS-UNIVERSALIZATION-RESULT-2026-08-10.md) — active skill roster, plugin/profile changes, rollback paths, and verification
   - [All documents →](docs/)
 
 ---
@@ -19,7 +20,7 @@
 ## What this is
 
 This private repository is the versioned source of truth for the way Claude and
-Codex work for Anthony. It contains one small shared policy, separate native
+Codex, and Antigravity work for Anthony. It contains one small shared policy, separate native
 adapters for each tool, reusable skills, plain-language guides, prompt templates,
 and a read-only monthly health check.
 
@@ -27,6 +28,7 @@ The live tools stay separate:
 
 - Claude loads `CLAUDE.md`, Claude settings, memory, and Claude-specific behavior.
 - Codex loads a generated `AGENTS.md` adapter and keeps its own `config.toml`.
+- Antigravity loads the generated `GEMINI.md` adapter and keeps its own runtime configuration.
 - Shared multi-step workflows live in `~/.claude/skills`, backed up separately in
   the private `claude-skills` repository and symlinked into the workspace.
 

@@ -23,18 +23,9 @@
     "refreshInterval": 60
   },
   "enabledPlugins": {
-    "andrej-karpathy-skills@karpathy-skills": true,
-    "claude-md-management@claude-plugins-official": true,
     "claude-security@claude-plugins-official": true,
-    "code-review@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true,
     "skill-creator@claude-plugins-official": true,
-    "supabase@supabase-community-supabase-plugin": true,
-    "stitch-build@google-labs-code-stitch-skills": true,
-    "stitch-design@google-labs-code-stitch-skills": true,
-    "stitch-utilities@google-labs-code-stitch-skills": true,
-    "dak@data-agent-kit-starter-pack-marketplace": false,
-    "data-agent-kit-starter-pack@claude-plugins-official": false
+    "supabase@supabase-community-supabase-plugin": true
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {

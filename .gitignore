@@ -44,6 +44,9 @@
 # The Plaud auto-pull task definition.
 !/scheduled-tasks/
 
+# Stable alias to the versioned archive inside the separate claude-skills repo.
+!/skills-archive
+
 # =============================================================================
 # DELIBERATELY LEFT OUT -- do not "fix" these by inviting them in:
 #

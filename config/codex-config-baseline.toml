@@ -15,4 +15,6 @@ tool_namespace = "agents"
 # - The Plaud MCP points to the @plaud-ai/mcp script inside plaud-workflow.
 # - Sol remains the lead model; Multi-Agent V2 exposes model routing so instructions can select Terra or Luna for each sub-agent.
 # - Documents, PDF, spreadsheets, presentations, browser, Chrome, and computer-use plugins remain enabled when installed.
+# - Visualize and template-creator remain enabled when installed.
+# - Andrej Karpathy skills, Sites, the three Stitch plugin bundles, and plugins-cli Supabase stay absent; Anthony's shared skills, established hosting paths, and retained remote Supabase are canonical.
 # - Codex's native sandbox and approval policy remain managed by the active surface; do not copy Claude permission settings here.
