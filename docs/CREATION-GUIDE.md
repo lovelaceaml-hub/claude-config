@@ -25,11 +25,18 @@ The Claude and Codex researchers then reviewed each other's recommendations. Loc
 ```text
 policy/SHARED-INSTRUCTIONS.md
         ├── imported by CLAUDE.md + policy/CLAUDE-ADAPTER.md
-        └── rendered into CODEX-AGENTS.generated.md + policy/CODEX-ADAPTER.md
+        ├── rendered into CODEX-AGENTS.generated.md + policy/CODEX-ADAPTER.md
+        └── rendered into AGY-AGENTS.generated.md + policy/AGY-ADAPTER.md
 
 ~/.claude/skills/                 canonical shared skill repository
         ├── ~/Projects/.agents/skills/          symlinks
         └── project customization folders       symlinks
+
+Each owned repository:
+        AGENTS.md                 canonical project contract
+        CLAUDE.md                 contains only @AGENTS.md
+        docs/HANDOFF.md           current state and next work
+        docs/PLAN-*.md            numbered plan plus Build log
 
 Native settings stay separate:
         ~/.claude/settings.json
@@ -46,7 +53,7 @@ The file-by-file migration tool and recovery manifest live in
 `/Users/anthony/Projects/docs/storage_migrate.py` and
 `/Users/anthony/Library/Application Support/Anthony/storage-migration/manifest-2026-08-03.tsv`.
 
-The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, owned-project backup and documentation, verification, preservation of work, durable-guidance routing, and completion reporting.
+The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, agent-lane boundaries, owned-project backup and slim documentation, verification, preservation of work, durable-guidance routing, provenance, and completion reporting. Codex is the default implementation lane; Claude implements by assignment; Antigravity is the backup. A plan and its Build log carry state across deliberate section-boundary switches.
 
 For new apps and future redesigns, it also carries one concise completion rule: the agent interviews Anthony in short groups, shows relevant references and assets, supplies a complete clickable phone/desktop model, records the hosting decision, freezes the approved direction, and blocks completion until the real production build passes fidelity, accessibility, function, and performance checks. The detailed process and free Playwright-based packages live in the shared `build-polished-apps` skill so they load only for interface work.
 
@@ -61,7 +68,7 @@ Claude and Codex adapters contain product-specific behavior. This avoids pretend
 Always-loaded instructions consume context on every task, including tasks where the procedure is irrelevant. The four shared skills hold detailed work only when needed:
 
 - `deep-agentic-research`: independent lanes, primary evidence, disagreement reconciliation, and cross-review.
-- `project-lifecycle`: project intake, private backup, standard documentation, and master-index maintenance.
+- `project-lifecycle`: project intake, the canonical per-repository contract, private backup, slim documentation, and master-index maintenance.
 - `finish-and-verify`: evidence, real-user validation, review, documentation, GitHub backup, and handoff.
 - `instruction-maintenance`: choosing the smallest durable surface for a correction.
 
@@ -92,17 +99,17 @@ Agents may not refresh references from a weaker implementation merely to make a 
 
 Parallel agents are valuable for independent research, large read-heavy exploration, or reviewers with different rubrics. They are not automatically better for linear work. Only one writer should own overlapping files.
 
-## Codex model routing
+## Codex model routing and review
 
-Codex keeps `gpt-5.6-sol` as the lead model. The installed desktop build cannot parse the newer documented `agents.default_subagent_model` setting, so its live `[features.multi_agent_v2]` configuration instead exposes per-sub-agent model routing. The Codex adapter then directs substantial parallel work that needs stronger reasoning or tool use to `gpt-5.6-terra` and clear, repeatable work to `gpt-5.6-luna`.
+Codex keeps `gpt-5.6-sol` as the lead and controller. Bounded production capsules go to the tuned `executor_luna` role; Terra at high effort is the explicit reported fallback when that role is unavailable. Required Sol reviews use Codex's native `/review`; sections marked `Sol + Opus` also invoke read-only Opus through `claude -p`, with a complete copy-paste brief and a pending-review record if the cross-runtime call fails.
 
-This creates a deliberate blend: Sol owns ambiguous decisions and synthesis, Terra handles meaningful independent work, and Luna handles clear, repeatable, high-volume tasks. Fresh spawned agents must use an explicit model override; full-history forks inherit the parent model. Because a running task cannot reload its launcher schema, Luna availability must be confirmed in a fresh task after restart; Terra is the safe fallback when Luna is absent. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
+This creates a deliberate blend: Sol owns decisions, synthesis, and orchestration; Luna executes clear bounded production work; Terra is the named fallback. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
 
 ## Permission decision
 
-The previous Claude setting used `bypassPermissions`. Anthropic's current documentation says that mode is intended for isolated containers or virtual machines, not an everyday host Mac.
+Claude Code host settings use Auto mode. It performs routine in-project work with few prompts while a separate classifier reviews shell, network, destructive, and external actions. The configuration keeps Anthropic's built-in `$defaults`, adds Anthony's private GitHub organization and workspace as trusted context, and records explicit soft boundaries.
 
-Claude now defaults to Auto mode. It performs routine in-project work with few prompts while a separate classifier reviews shell, network, destructive, and external actions. The configuration keeps Anthropic's built-in `$defaults`, adds Anthony's private GitHub organization and workspace as trusted context, and records explicit soft boundaries.
+Claude Desktop is a separate accepted trade: Anthony chose project-scoped `bypassPermissions` dispatch and `allowAllBrowserActions` on August 10, 2026. Those controls reduce prompts but do not expand task authority, protected paths, confirmation requirements, or the permitted project root, and agents must not copy them to new roots automatically.
 
 The user request remains the source of authority. A precise request can authorize a normally sensitive action; vague cleanup language cannot. Denials should be reviewed or clarified, never tunneled around.
 

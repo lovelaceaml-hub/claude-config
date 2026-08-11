@@ -1,6 +1,7 @@
 # Antigravity (agy) adapter
 
 - Antigravity loads the generated global `GEMINI.md` (a symlink to `AGY-AGENTS.generated.md`, assembled from the shared policy and this adapter) in both the Antigravity IDE and the `agy` CLI. Keep native settings in `~/.gemini/settings.json` and `~/.gemini/config/config.json`.
+- Antigravity is the backup implementation runtime. Use it only when Anthony or the approved plan assigns that lane; it never takes over an active Claude or Codex section implicitly.
 - **Planning phase is native — nothing to build.** Type `/plan` in the chat (replaces the old `/planning`), or cycle modes with `Shift+Tab`, to switch from Accept-Edits into Plan mode before touching files. The `agy` CLI takes the same thing as a launch flag: `agy --mode plan`.
 - Custom skills become slash commands by placing a `SKILL.md`-bearing directory under `~/.gemini/config/skills/<name>/` (the shared configuration directory both the IDE and CLI read — a legacy `~/.gemini/skills/` also exists and is mirrored for safety, but `~/.gemini/config/skills/` is the current canonical location). No manifest entry is required for a hand-placed skill.
 - **Tiers** (from `agy models`, checked 2026-08-07): frontier = **gemini-3.1-pro-high** (fallback: **claude-opus-4-6-thinking** — full Claude frontier reasoning is available inside Antigravity too) · balanced = **gemini-3.6-flash-high** · fast = **gemini-3.6-flash-low**. Also reachable: gemini-3.5-flash-*, claude-sonnet-4-6 (thinking), gpt-oss-120b-medium.

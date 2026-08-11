@@ -65,7 +65,7 @@ Run:
     claude auto-mode config
     claude auto-mode critique
 
-If Auto mode is unavailable, use `acceptEdits` until the account or model requirement is corrected. Do not restore unrestricted `bypassPermissions` on the normal Mac.
+If Auto mode is unavailable in Claude Code, use `acceptEdits` until the account or model requirement is corrected. Do not add unrestricted bypass to Claude Code host settings. Claude Desktop's separate project-scoped bypass and all-browser-actions settings are an accepted Anthony-approved trade and must not be extended to new roots automatically.
 
 `settings.local.json` is deliberately not restored because it may contain secrets and machine-specific approvals.
 

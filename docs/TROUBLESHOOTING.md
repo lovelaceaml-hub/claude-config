@@ -15,7 +15,7 @@ This restores Claude access without changing the operating-system files.
 2. Run `claude --version`; Auto mode requires Claude Code 2.1.83 or later.
 3. Run `claude auto-mode config`.
 4. Start a new Claude session. Existing sessions may retain their starting mode.
-5. If Auto mode is unavailable, confirm the plan, provider, and model requirements in Anthropic's current permission-mode documentation. Use `acceptEdits` temporarily; do not return to unrestricted bypass on the host Mac.
+5. If Auto mode is unavailable in Claude Code, confirm the plan, provider, and model requirements in Anthropic's current permission-mode documentation. Use `acceptEdits` temporarily; do not add unrestricted bypass to Claude Code host settings. Claude Desktop's separate project-scoped bypass and all-browser-actions settings are the accepted exception.
 
 ## Claude asks too many questions
 

@@ -82,6 +82,21 @@ printf 'Run: %s\n\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')"
 
 contains "$config_root/CLAUDE.md" '@policy/SHARED-INSTRUCTIONS.md' 'Claude imports the shared policy'
 contains "$config_root/CLAUDE.md" '@policy/CLAUDE-ADAPTER.md' 'Claude imports only its native adapter'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" '## Agent lanes' 'Shared policy declares agent lanes'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Codex is the default' 'Shared policy defaults implementation to Codex'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'docs/HANDOFF.md' 'Shared policy uses the slim project documentation contract'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Implemented-by: <runtime/model>' 'Shared policy requires provenance trailers'
+contains "$config_root/policy/CODEX-ADAPTER.md" 'read the closest project `AGENTS.md`' 'Codex reads the repository contract on entry'
+contains "$config_root/policy/CODEX-ADAPTER.md" 'tuned `executor_luna` role' 'Codex routes bounded implementation to executor_luna'
+contains "$config_root/policy/CODEX-ADAPTER.md" "native \`/review\`" 'Codex uses native review'
+contains "$config_root/policy/CODEX-ADAPTER.md" 'claude -p --model opus' 'Codex adapter defines the Opus review bridge'
+contains "$config_root/policy/CLAUDE-ADAPTER.md" 'handoff defaults to the Codex lane' 'Claude hands implementation to Codex by default'
+contains "$config_root/policy/CLAUDE-ADAPTER.md" 'project-scoped `bypassPermissions`' 'Claude adapter records the accepted Desktop permission trade'
+contains "$config_root/policy/CLAUDE-ADAPTER.md" 'ADHD `SessionStart` hook remains deferred' 'Claude adapter keeps the ADHD hook deferred'
+contains "$config_root/policy/AGY-ADAPTER.md" 'backup implementation runtime' 'Antigravity is explicitly the backup runtime'
+contains "$skills_root/project-lifecycle/SKILL.md" '## Keep one per-repository contract' 'Project lifecycle defines the repository contract'
+contains "$skills_root/project-lifecycle/SKILL.md" 'contains exactly `@AGENTS.md`' 'Project lifecycle keeps Claude instructions as a thin import'
+contains "$skills_root/project-lifecycle/SKILL.md" 'a numbered plan with a `## Build log`' 'Project lifecycle requires plan provenance'
 
 if "$config_root/scripts/render-adapters.sh" --check >/dev/null 2>&1; then
   pass 'Generated Codex and Antigravity adapters match their sources'

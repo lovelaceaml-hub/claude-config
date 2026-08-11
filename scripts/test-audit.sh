@@ -26,6 +26,7 @@ cp "$source_root/launchd/com.anthony.ai-system-audit.plist" "$launch_agent"
 cp -R "$source_root/scripts/fixtures/example-skill" "$skills/example-skill"
 cp -R "$source_root/scripts/fixtures/example-skill" "$skills/steps"
 cp -R "$source_root/scripts/fixtures/build-polished-apps-skill" "$skills/build-polished-apps"
+cp -R "$source_root/skills/project-lifecycle" "$skills/project-lifecycle"
 cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
 cp "$source_root/scripts/fixtures/codex-agents/executor_luna.toml" "$codex/agents/executor_luna.toml"
 cp "$source_root/scripts/fixtures/codex-agents/planner_sol.toml" "$codex/agents/planner_sol.toml"
@@ -46,6 +47,10 @@ ln -s "$skills/build-polished-apps" "$workspace/.agents/skills/build-polished-ap
 ln -s "$skills/build-polished-apps" "$workspace/plaud-workflow/.agents/skills/build-polished-apps"
 ln -s "$skills/build-polished-apps" "$global_skills/build-polished-apps"
 ln -s "$skills/build-polished-apps" "$gemini/config/skills/build-polished-apps"
+ln -s "$skills/project-lifecycle" "$workspace/.agents/skills/project-lifecycle"
+ln -s "$skills/project-lifecycle" "$workspace/plaud-workflow/.agents/skills/project-lifecycle"
+ln -s "$skills/project-lifecycle" "$global_skills/project-lifecycle"
+ln -s "$skills/project-lifecycle" "$gemini/config/skills/project-lifecycle"
 home_agents="$fixture/AGENTS.md"
 ln -s "$config/policy/CODEX-AGENTS.generated.md" "$home_agents"
 
@@ -84,7 +89,11 @@ run_audit_output() {
   "$config/scripts/audit-ai-system.sh" 2>&1 || true
 }
 
-run_audit
+if ! run_audit; then
+  echo 'Healthy audit fixture failed:' >&2
+  run_audit_output >&2
+  exit 1
+fi
 
 unlink "$workspace/.agents/AGENTS.md"
 if run_audit; then
@@ -141,6 +150,7 @@ mkdir -p "$gemini/config/skills"
 ln -s "$skills/steps" "$gemini/config/skills/steps"
 ln -s "$skills/example-skill" "$gemini/config/skills/example-skill"
 ln -s "$skills/build-polished-apps" "$gemini/config/skills/build-polished-apps"
+ln -s "$skills/project-lifecycle" "$gemini/config/skills/project-lifecycle"
 
 sed -i '' 's/hide_spawn_agent_metadata = false/hide_spawn_agent_metadata = true/' "$codex/config.toml"
 if run_audit; then

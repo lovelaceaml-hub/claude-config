@@ -4,7 +4,19 @@ model = "gpt-5.6-sol"
 hide_spawn_agent_metadata = false
 tool_namespace = "agents"
 
-[projects."/Users/anthony/Projects"]
+[projects."/Users/anthony/Projects/church-data-backup"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/academy-quiz-app"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/app-design-system"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/watchman"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/preaching"]
 trust_level = "trusted"
 
 [mcp_servers.plaud]

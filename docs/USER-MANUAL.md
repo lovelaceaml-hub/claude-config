@@ -60,7 +60,7 @@ In Codex, use Plan mode. In Claude Code, say `/plan` or switch to Plan mode. Aft
 
 ## How Auto mode works
 
-Claude now uses Auto mode instead of unrestricted bypass. Routine work inside the project proceeds without asking you to interpret technical commands. A separate safety classifier checks actions that are destructive, irreversible, external, or outside your request.
+Claude Code uses Auto mode. Routine work inside the project proceeds without asking you to interpret technical commands, while a separate safety classifier checks actions that are destructive, irreversible, external, or outside your request. Claude Desktop separately keeps the project-scoped bypass and all-browser-actions controls Anthony accepted on August 10, 2026; those controls reduce prompts but do not grant authority beyond the request.
 
 The important rule is simple: your request defines the authority. If you ask to update and deploy a specific app, the agent may do the routine steps needed for that task. It may not use that request as permission to message unrelated people, publish private material, change credentials, spend money, delete unrelated data, or alter another production system.
 
