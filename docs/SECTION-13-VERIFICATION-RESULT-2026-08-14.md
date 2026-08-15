@@ -107,7 +107,17 @@ Section 13 remains incomplete until all of the following are true or Anthony exp
 1. A real local Watchman dry run is all-green without changing or committing unrelated work.
 2. The 45 protected history/transcript files with credential-shaped candidates are classified under explicit authority, and any real exposed credentials are rotated and the plaintext copies remediated without printing values.
 3. Anthony decides whether to move this Git-ignored canonical plan into reviewed `docs/` so the Build log itself is backed up.
-4. The explicitly staged Section 13 commit is pushed privately and remote containment is verified.
+
+## Private checkpoint backup
+
+The eight explicitly reviewed Section 13 files were committed as `43917cf`
+(`Record Section 13 verification checkpoint`) with the required implementation
+and review trailer. `backup.sh --push-only` pushed that commit to the private
+`lovelaceaml-hub/claude-config` `main` branch without staging or committing the
+dirty `claude-skills` or `projects-index` files. The post-push audit passed every
+policy, generated-file, role, trust, symlink, documentation, clean-tree, and
+private-repository assertion for `claude-config`; its only two failures are the
+preserved unrelated dirty trees in `claude-skills` and `projects-index`.
 
 The canonical plan and Build log are also Git-ignored under
 `/Users/anthony/.claude/plans/`. Opus recommended moving this one approved plan
