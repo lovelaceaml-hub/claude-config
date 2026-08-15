@@ -185,7 +185,7 @@ Setup: frontier · high (fallback: balanced · high) · Lane: **Codex (Anthony's
   Codex: gpt-5.6-sol · high (fallback: gpt-5.6-terra · high)
   Claude (only if Anthony later switches): Opus 5 · high (fallback: Sonnet 5 · high)
   Antigravity (only if Anthony later switches): gemini-3.1-pro-high · high (fallback: gemini-3.6-flash-high · high)
-Agents: fresh read-only `reviewer_terra` plus read-only Opus; rubric: cross-file consistency, no contradictions, generated files match sources, lane mechanics both directions, no orphaned references to archived skills/moved memories/moved files, credential fixes hold — no plaintext keys anywhere
+Agents: fresh read-only `reviewer_terra` plus read-only Opus; rubric: cross-file consistency, no contradictions, generated files match sources, lane mechanics both directions, no orphaned references to archived skills/moved memories/moved files, credential fixes hold — no plaintext keys anywhere within Anthony's approved acceptance boundary
 
 1. Live checks: `codex exec` round-trip; `claude -p` one-liner; symlink integrity; regenerated `AGENTS.md`/`GEMINI.md`; church backup green for 2 consecutive nights; Watchman has zero false positives under Anthony's approved acceptance meaning (genuine owner-project findings may remain); spot SHA-256 on moved files; grep active configs for plaintext keys → none; classify protected local history separately without exposing values.
 2. Independent reviewer over the full diff; Codex read-back (Sol reads regenerated AGENTS.md + steps skill, confirms role).
@@ -753,7 +753,46 @@ Agents: none — listing and re-annotating the plans is bounded, mechanical work
   incomplete solely because 14 likely real historical credentials still need
   separately authorized rotation/revocation and protected-history remediation.
   Section 14 has not begun.
+- **2026-08-14 — Section 13 credential remediation executed; final review and backup pending.**
+  Anthony selected option 1, authorizing a separate provider-rotation and exact
+  protected-history remediation pass. Actual lane/model remained Codex,
+  gpt-5.6-sol · high. Provider and dependency checks narrowed the 14 historical
+  candidates to three live Gemini secrets, one live Zoom client secret, one
+  inactive OpenAI-shaped value, and nine public/provider identifiers. Anthony
+  confirmed `lovelace.aml@gmail.com` as the permanent Google owner. A new
+  Generative Language-restricted key under that account now powers the
+  `google-api` Keychain dependency and passes HTTP 200; all three exposed
+  Gemini values return HTTP 400 and their two old-owner projects contain no
+  active keys. Zoom regenerated only its client secret, preserved its two
+  identifiers, passed OAuth token issuance and the read-only reporting users
+  request, and rejects the old secret with HTTP 400. The inactive OpenAI-shaped
+  value returned HTTP 401 and had no live dependency, so no replacement was
+  created. Before rewrite, the 22 protected originals were streamed into an
+  encrypted Git-excluded local recovery archive with its random passphrase only
+  in Keychain. Exact replacement changed 61 occurrences; the encrypted verifier
+  recovered all 14 fingerprints in memory, 21 JSONL files validate, the live
+  exact mapper returns zero records, and active configurations remain clear.
+  Deviations: AI Studio rejected one browser create attempt; a temporary key
+  was then created under the old Google account before Anthony's ownership
+  clarification, appeared in local agent tool output, and was immediately
+  provider-revoked without becoming the retained dependency. APFS snapshots,
+  SSD wear-leveling, and external backups cannot be proven erased; the recovery
+  archive intentionally preserves encrypted originals locally. Fresh
+  post-remediation Terra found one material boundary issue: the revoked
+  temporary Google key remains in this active Codex task's application-managed
+  transcript, outside the authorized 22-file Claude-history rewrite. Provider
+  revocation removes its authority but does not satisfy the plan's literal “no
+  plaintext keys anywhere” wording. Rewriting an actively open task could
+  corrupt it. Anthony explicitly accepted this revoked, local-only active-task
+  copy as a documented limitation and narrowed the Section 13 acceptance to
+  that boundary. Opus corrected the related 22-file/21-JSONL wording and four
+  other documentation inconsistencies. Sol's post-remediation read-back of the
+  complete generated AGENTS policy and Steps skill passed with no role, lane,
+  review, or handoff contradiction. The focused authenticated Opus recheck then
+  passed all five corrections with no material findings. Narrow
+  commit/push-only backup and remote verification remain. Section 14 has not
+  begun.
 
 ## Verification summary
 
-Section 13 proves the system mechanics: cross-CLI calls live, church backups green two nights running, active configurations free of matching plaintext keys, symlinks/generated files verified, no orphaned references, independent review + Sol read-back. Historical plaintext credentials in protected local Claude state remain the final Section 13 gate. True workflow acceptance = the first real plan after this ships: routes to Codex, survives one deliberate lane switch, exercises both review tiers, and its design phase runs directions→prototype.
+Section 13 proves the system mechanics: cross-CLI calls live, church backups green four nights running, active configurations free of matching plaintext keys, symlinks/generated files verified, no orphaned references, independent review + Sol read-back. The separately authorized provider and 22-file Claude-history remediation leaves zero exact matches in that boundary. Anthony accepted one revoked, local-only active Codex task transcript copy as a documented limitation; final reviews pass and private backup remains. True workflow acceptance = the first real plan after this ships: routes to Codex, survives one deliberate lane switch, exercises both review tiers, and its design phase runs directions→prototype.

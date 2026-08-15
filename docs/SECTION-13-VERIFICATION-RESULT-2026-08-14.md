@@ -6,9 +6,16 @@
 
 **Controller:** gpt-5.6-sol · high
 
-**Review:** fresh read-only Terra and authenticated read-only Opus complete; all findings are corrected or explicitly held as Anthony decisions
+**Review:** fresh post-remediation Terra passed within Anthony's accepted
+active-task boundary; authenticated read-only Opus passed the security/recovery
+work, its five documentation findings were corrected, and the focused recheck
+passed with no material findings
 
-**Status:** Anthony's three closeout decisions are applied. Section 13 remains incomplete only because likely real plaintext credentials remain in protected local Claude history; Section 14 has not started.
+**Status:** Anthony's three closeout decisions, separately authorized
+credential remediation, and active-Codex-task boundary decision are applied.
+Provider, Keychain, active-configuration, and the authorized 22-file
+Claude-history checks and final reviews pass. Private backup remains; Section
+14 has not started.
 
 ## Section 12 gate
 
@@ -34,7 +41,7 @@ The Section 12 gate passed from live files and Git before Section 13 work began.
 | Watchman | Passed Anthony's approved acceptance meaning: the real local dry run had zero false positives. A focused recheck confirmed the disputed Docs Scout daily finding is genuine: the latest record is `2026-08-14 08:24:46`, fresh but `ok:false`; its LaunchAgent ran and exited 0, while Docs Scout's own contract intentionally uses `ok:false` for a degraded dependency or output even when the wrapper exits cleanly. The other genuine findings are Academy sync failure, WAPLE exit 127, Academy LaunchAgent exit 1, and five unrelated dirty projects. All remain routed to their owning projects and are not Section 13 defects. |
 | Moved-file integrity | The full 754-file Section 12 re-hash passed, exceeding the planned spot check. |
 | Active configuration secret scan | Five active configuration files—Codex, Gemini, Claude Desktop, Claude shared settings, and protected local settings—contained zero credential-shaped values for the approved patterns. Stitch uses the Keychain wrapper in Codex and Gemini; Claude Desktop contains no matching plaintext value. |
-| Broader plaintext scan and classification | Anthony authorized read-only classification. The live history/tool-result set now contains 48 file-category alerts across 47 protected files. Fourteen distinct likely real values—ten Google-shaped, one OpenAI-shaped, and three Zoom values—occur across 22 files. The other candidates are synthetic/reference text, opaque-data coincidences, word-boundary false positives, or private-key headers without a complete PEM body. No value or transcript text was printed, copied, or changed. All candidates are local-only and Git-excluded, so there is no repository or `backup.sh` path; historical plaintext risk remains on this Mac. Full value-free evidence is in [the credential classification](SECTION-13-CREDENTIAL-CLASSIFICATION-2026-08-14.md). |
+| Broader plaintext scan, classification, and remediation | Anthony first authorized read-only classification, then separately authorized option 1 remediation. Provider and dependency checks narrowed the 14-value set to three live Gemini secrets, one live Zoom client secret, one inactive OpenAI-shaped value, and nine public/provider identifiers. The four live secrets were replaced or revoked. An exact-byte rewrite replaced 61 occurrences across 22 protected files after an encrypted local recovery archive was created. The live value-aware mapper now returns zero records; active configurations remain clear. Remaining broad-pattern results are documented false positives, synthetic/reference text, incomplete private-key headers, or placeholders. Full value-free evidence is in [the credential classification](SECTION-13-CREDENTIAL-CLASSIFICATION-2026-08-14.md) and [remediation record](SECTION-13-CREDENTIAL-REMEDIATION-2026-08-14.md). |
 | Codex trust boundary | The live picker had re-added 25 broad, sensitive, and session-specific trusted roots. Section 13 removed only those exact additions. TOML parsing passes and the trust roster is again exactly the five approved project roots. |
 | Backup safety | The ordinary command was tested against the three current dirty repositories: it exited 1, staged nothing, and left all three indexes clean. An isolated two-commit fixture proved the outbound scanner blocks a synthetic credential shape introduced in commit A even after commit B removes it from the final file. |
 | System audit | After the trust correction, every policy, generated-file, role, trust, symlink, and documentation assertion passes. The remaining audit failures are the expected Section 13 `claude-config` working change plus unrelated pre-existing changes in `claude-skills` and `projects-index`. |
@@ -49,7 +56,12 @@ Sol read the complete generated `/Users/anthony/AGENTS.md` and the complete `/Us
 - Every section carries the execution envelope, one-question ambiguity stop, exact verification, review tier, Build-log evidence, and narrow commit/push handoff.
 - Sol review is required for every section; read-only Opus is additional for user-facing, irreversible, security-sensitive, or real-people-data work.
 
-The files are internally consistent. The plan's end-to-end “true acceptance” remains future evidence: this overhaul has exercised Claude-to-Codex routing and both review systems, but it has not exercised a later Codex-to-Claude implementation-lane switch after the rebuilt workflow shipped.
+The files are internally consistent. Sol repeated this complete read-back after
+credential remediation and the reviewer corrections; the role, lane, review,
+and handoff contract still passes. The plan's end-to-end “true acceptance”
+remains future evidence: this overhaul has exercised Claude-to-Codex routing and
+both review systems, but it has not exercised a later Codex-to-Claude
+implementation-lane switch after the rebuilt workflow shipped.
 
 ## Fresh Terra findings and reconciliation
 
@@ -106,7 +118,7 @@ zero-false-positive interpretation directly. Opus also confirmed zero stale
 plan references, zero credential shapes in the Git-visible diff, the protected
 storage exclusions, Section 14 untouched, and unrelated work preserved.
 
-## Backup safety and remaining gates
+## Backup safety and remaining work
 
 The ordinary no-argument backup command was run only as a fail-closed test; it
 correctly refused all three dirty repositories and staged nothing. After the
@@ -114,11 +126,37 @@ exact Section 13 files are committed explicitly, only `backup.sh --push-only`
 may be used for this checkpoint; it will leave unrelated changes unstaged, scan
 outbound commit contents, and name repositories whose work remains local.
 
-Section 13 has one remaining gate: the 14 likely real historical credential
-values must be rotated or revoked and their plaintext copies remediated without
-printing values. Anthony authorized classification only, not provider changes
-or protected-history rewrites, so this is correctly stopped for separate
-authority.
+Anthony later selected option 1 and authorized the separate provider and
+22-file protected Claude-history remediation pass. That bounded gate passes:
+the live Gemini and Zoom secrets were replaced or revoked, their dependents
+work with the new Keychain values, the old provider values fail, and the exact
+Claude-history mapper returns zero records. Fresh Terra correctly found that
+the plan's broader literal wording still fails because one revoked temporary
+Google key remains in this active Codex task's application-managed transcript.
+Changing that active file could corrupt the open task and was outside the
+authorized 22-file rewrite. Anthony explicitly accepted this revoked,
+local-only active-task copy as a documented limitation. Fresh Terra and the
+focused Opus recheck now pass; the narrow commit, push-only backup, and remote
+verification remain.
+
+## Authorized credential remediation
+
+The canonical Google dependency now uses a Generative Language-restricted key
+owned by `lovelace.aml@gmail.com`; its live models request returns HTTP 200.
+The three exposed historical Gemini keys return HTTP 400 and their two old-owner
+projects list no active keys. Zoom regenerated only its client secret, preserved
+the Account ID and Client ID, passed OAuth token issuance and the read-only
+reporting users request, and rejected the old secret with HTTP 400. The inactive
+OpenAI-shaped value returned HTTP 401 and had no live Keychain dependency, so no
+replacement was created.
+
+Before exact history replacement, the 22 originals were streamed into an
+AES-256-CBC/PBKDF2 encrypted archive under the Git-ignored local recovery
+boundary. Its random passphrase is stored only in Keychain. The encrypted
+verifier recovered all 14 fingerprints in memory; the rewritten set contains
+61 redaction markers, 21 valid JSONL files, and zero residual exact
+occurrences. See [the remediation record](SECTION-13-CREDENTIAL-REMEDIATION-2026-08-14.md)
+for recovery details, deviations, and storage-erasure limitations.
 
 ## Private checkpoint backup
 
@@ -143,4 +181,14 @@ verified at `ecd74663ebd485bb2c4bd93b3d81a8c38072550b`. The post-push audit
 passes every `claude-config` assertion; its only failures are the preserved
 unrelated dirty `claude-skills` and `projects-index` repositories.
 
-No Section 14 inventory, annotation, file change, or migration has begun.
+The credential-remediation documentation checkpoint is not yet committed or
+pushed. A fresh Terra review found the active Codex-task boundary above;
+Anthony accepted it as a documented limitation. The full authenticated Opus
+pass confirmed the security and recovery work, then reported five documentation
+inconsistencies. All five are corrected: the acceptance boundary is explicit in
+the rubric, the review header is current, the post-remediation Sol read-back is
+recorded consistently, the classification headline distinguishes checkpoint
+candidates from provider-aware outcomes, and the plan summary says four backup
+nights. The focused Opus recheck passed with no material findings; final backup
+remains. No Section 14 inventory, annotation, file change, or migration has
+begun.
