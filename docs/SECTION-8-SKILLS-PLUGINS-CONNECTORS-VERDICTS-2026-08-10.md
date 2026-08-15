@@ -2,7 +2,7 @@
 
 **Prepared:** August 10, 2026
 **Status:** Approved by Anthony on August 10, 2026; no archive, uninstall, connector removal, deletion, or Section 9 work has occurred
-**Plan:** [Agent Lanes + Complete System Overhaul](/Users/anthony/.claude/plans/i-m-having-codex-take-memoized-ritchie.md)
+**Plan:** [Agent Lanes + Complete System Overhaul](/Users/anthony/.claude/docs/PLAN-agent-lanes-overhaul.md)
 
 **Approval record:** Anthony replied `1`, approving Bundles A–D exactly as
 recommended. That authorization is the gate for a fresh Section 9 task; it did

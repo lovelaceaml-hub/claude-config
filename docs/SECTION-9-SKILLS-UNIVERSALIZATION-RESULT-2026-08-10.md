@@ -1,7 +1,7 @@
 # Section 9 — Skills refinement and universalization
 
 **Status:** Complete with Anthony's explicit Outlook Email rollback-proof exception and revised connector keep set; Section 10 has not begun
-**Plan:** [Agent Lanes + Complete System Overhaul](/Users/anthony/.claude/plans/i-m-having-codex-take-memoized-ritchie.md)
+**Plan:** [Agent Lanes + Complete System Overhaul](/Users/anthony/.claude/docs/PLAN-agent-lanes-overhaul.md)
 **Approved scope:** Bundles A–D from [Section 8 verdicts](/Users/anthony/.claude/docs/SECTION-8-SKILLS-PLUGINS-CONNECTORS-VERDICTS-2026-08-10.md)
 **Lane:** Codex, gpt-5.6-sol · high; bounded production edits by tuned `executor_luna`; read-only mapping by `explorer`; first independent Sol review completed with five accepted findings
 

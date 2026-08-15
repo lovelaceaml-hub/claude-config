@@ -16,7 +16,9 @@
   - [Section 10 result](docs/SECTION-10-MEMORY-AUDIT-RESULT-2026-08-10.md) — memory classifications, durable pointer migration, and privacy boundaries
   - [Section 11 result](docs/SECTION-11-AUTOMATIONS-AUDIT-RESULT-2026-08-10.md) — live automation roster, maintenance recovery paths, and verification
   - [Section 12 storage result](docs/SECTION-12-STORAGE-OVERHAUL-RESULT-2026-08-11.md) — verified Drive moves, recovery manifests, protected local boundaries, and deferred cleanup · [Storage mount](</Users/anthony/Library/CloudStorage/GoogleDrive-lovelace.aml@gmail.com/My Drive/Anthony Mac Storage>) · [Drive folder](https://drive.google.com/drive/folders/1rwJkIJ6hn8zNxh5DsYloB4DNFfuHGTz1)
+  - [Active overhaul plan](docs/PLAN-agent-lanes-overhaul.md) — canonical Build log and section handoffs
   - [Section 13 verification](docs/SECTION-13-VERIFICATION-RESULT-2026-08-14.md) — live checks, independent review, open gates, and backup evidence
+  - [Protected credential classification](docs/SECTION-13-CREDENTIAL-CLASSIFICATION-2026-08-14.md) — value-free evidence for local Claude history candidates
   - [All documents →](docs/)
 
 ---

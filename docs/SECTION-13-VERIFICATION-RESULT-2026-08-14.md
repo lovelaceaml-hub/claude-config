@@ -8,7 +8,7 @@
 
 **Review:** fresh read-only Terra and authenticated read-only Opus complete; all findings are corrected or explicitly held as Anthony decisions
 
-**Status:** Verification checkpoint recorded. Section 13 is not complete and Section 14 has not started.
+**Status:** Anthony's three closeout decisions are applied. Section 13 remains incomplete only because likely real plaintext credentials remain in protected local Claude history; Section 14 has not started.
 
 ## Section 12 gate
 
@@ -31,10 +31,10 @@ The Section 12 gate passed from live files and Git before Section 13 work began.
 | Memory pointers | The live scan found two stale paths caused by later folder changes. They now point to the current WAPLE Creation Guide and project-owned Preaching Curriculum master handoff. The re-scan found 81 absolute references and zero missing targets. |
 | Church backup history | Heartbeats show successful `7/7 sources backed up` nightly runs on August 11, 12, 13, and 14—four consecutive nights. |
 | Church backup current behavior | Tests passed 9/9. One complete live dry run reached all seven sources and exited 0. Two accidentally duplicated dry-run processes were interrupted after the first full pass; they made no writes. |
-| Watchman | A real local dry run removed every sandbox-only localhost warning, so those were verification artifacts. The report still contains five genuine current-state findings: Academy sync failure, Docs Scout daily degraded heartbeat, WAPLE exit 127, Academy LaunchAgent exit 1, and five unrelated dirty projects. It is therefore not all-green. |
+| Watchman | Passed Anthony's approved acceptance meaning: the real local dry run had zero false positives. A focused recheck confirmed the disputed Docs Scout daily finding is genuine: the latest record is `2026-08-14 08:24:46`, fresh but `ok:false`; its LaunchAgent ran and exited 0, while Docs Scout's own contract intentionally uses `ok:false` for a degraded dependency or output even when the wrapper exits cleanly. The other genuine findings are Academy sync failure, WAPLE exit 127, Academy LaunchAgent exit 1, and five unrelated dirty projects. All remain routed to their owning projects and are not Section 13 defects. |
 | Moved-file integrity | The full 754-file Section 12 re-hash passed, exceeding the planned spot check. |
 | Active configuration secret scan | Five active configuration files—Codex, Gemini, Claude Desktop, Claude shared settings, and protected local settings—contained zero credential-shaped values for the approved patterns. Stitch uses the Keychain wrapper in Codex and Gemini; Claude Desktop contains no matching plaintext value. |
-| Broader plaintext scan | A broader read-only scan of 3,256 current AI-system files found 46 credential-shaped candidates across 45 protected local Claude history/transcript files: 23 Google-shaped, 18 OpenAI-shaped, four private-key markers, and one Zoom assignment. No values were printed or copied. They may include quoted examples or historical values, but classification would require reading protected transcript context or credentials and no deletion, move, or rewrite was authorized. All 45 files are local-only and Git-excluded, so they present no path into the private repository or `backup.sh`; the residual risk is on this Mac. The literal “no plaintext keys anywhere” gate therefore remains unproved. |
+| Broader plaintext scan and classification | Anthony authorized read-only classification. The live history/tool-result set now contains 48 file-category alerts across 47 protected files. Fourteen distinct likely real values—ten Google-shaped, one OpenAI-shaped, and three Zoom values—occur across 22 files. The other candidates are synthetic/reference text, opaque-data coincidences, word-boundary false positives, or private-key headers without a complete PEM body. No value or transcript text was printed, copied, or changed. All candidates are local-only and Git-excluded, so there is no repository or `backup.sh` path; historical plaintext risk remains on this Mac. Full value-free evidence is in [the credential classification](SECTION-13-CREDENTIAL-CLASSIFICATION-2026-08-14.md). |
 | Codex trust boundary | The live picker had re-added 25 broad, sensitive, and session-specific trusted roots. Section 13 removed only those exact additions. TOML parsing passes and the trust roster is again exactly the five approved project roots. |
 | Backup safety | The ordinary command was tested against the three current dirty repositories: it exited 1, staged nothing, and left all three indexes clean. An isolated two-commit fixture proved the outbound scanner blocks a synthetic credential shape introduced in commit A even after commit B removes it from the final file. |
 | System audit | After the trust correction, every policy, generated-file, role, trust, symlink, and documentation assertion passes. The remaining audit failures are the expected Section 13 `claude-config` working change plus unrelated pre-existing changes in `claude-skills` and `projects-index`. |
@@ -57,7 +57,7 @@ Terra reported four material findings.
 
 1. **Unsafe blanket backup — accepted and corrected.** The existing `/Users/anthony/.claude/backup.sh` used `git add -A`, which would have staged Anthony's protected project spec and daily briefs. The script no longer stages or commits any file in either mode. Its default fails closed on a dirty repository; `--push-only` pushes already reviewed commits while naming work that remains local.
 2. **Expanded Codex trust list — accepted and corrected.** The live file is back to exactly the five approved roots and the focused audit assertion passes.
-3. **Watchman not all-green — accepted and still open.** The five real findings cannot be cleared without changing unrelated projects or live automations outside Section 13 authority.
+3. **Watchman wording — resolved by Anthony.** Anthony selected the zero-false-positive interpretation. That check passes; the five genuine findings remain with their owning projects and do not expand Section 13 authority.
 4. **Earlier Section 12 deferrals — accepted as a limitation, not silently reclassified.** Documents/Codex classification, caches/worktrees/logs, parked branches, and other explicitly deferred items remain untouched. Section 13 does not claim that those Section 12 choices were completed.
 
 ## Read-only Opus findings and reconciliation
@@ -66,17 +66,17 @@ The first authenticated Opus review ran only inside the trusted
 `/Users/anthony/.claude` repository after a broader local-directory request was
 rejected as unnecessary exposure. It found six material issues.
 
-1. **Canonical plan is Git-ignored — accepted, decision pending.** Moving the
-   plan into `docs/` would make the Build log durable but change every handoff
-   path. No move or duplicate source of truth was created without Anthony.
+1. **Canonical plan was Git-ignored — resolved.** Anthony approved moving the
+   one canonical plan to `docs/`. It now lives at
+   `/Users/anthony/.claude/docs/PLAN-agent-lanes-overhaul.md`; the old source is
+   absent and every known live result-document reference uses the new path.
 2. **Push-only could give a false all-safe summary — corrected.** The closing
    message now distinguishes uploaded reviewed commits from named repositories
    that still contain Mac-only work.
 3. **Section 12 Opus provenance caveat was only in the plan — corrected.** The
    committed Section 12 result now carries the same caveat.
-4. **“Watchman all-green” is ambiguous — accepted, decision pending.** The
-   zero-false-positive interpretation passes; the literal zero-findings
-   interpretation does not.
+4. **“Watchman all-green” ambiguity — resolved.** Anthony selected zero false
+   positives; the live check passes under that contract.
 5. **Transcript-candidate risk lacked its storage boundary — corrected.** The
    result now states those files are local-only and Git-excluded.
 6. **Push-only was absent from user-facing guides — corrected.** README, User
@@ -92,7 +92,19 @@ then removed in later unpushed history.
 Its final pass also caught that `.gitignore` incorrectly grouped canonical
 plans with scratch data “rebuilt automatically.” The comment now states that
 plans are local-only, not rebuildable, and must be moved individually into
-reviewed docs before relying on Git backup. The plan itself was not moved.
+reviewed docs before relying on Git backup. Anthony later authorized this one
+plan's move; no other plan was touched.
+
+The closeout Opus review found four items. The canonical-plan durability item
+is resolved by the narrow closeout commit and private push recorded in the
+plan's post-push Build-log entry. The disputed
+Docs Scout Watchman item was rechecked against the live heartbeat, LaunchAgent,
+and Docs Scout's documented `ok:false` contract and is a genuine degradation,
+not a false positive. The classification now states the one-file overlap behind
+its 22-file union. The Section 13 live-check wording now records Anthony's
+zero-false-positive interpretation directly. Opus also confirmed zero stale
+plan references, zero credential shapes in the Git-visible diff, the protected
+storage exclusions, Section 14 untouched, and unrelated work preserved.
 
 ## Backup safety and remaining gates
 
@@ -102,11 +114,11 @@ exact Section 13 files are committed explicitly, only `backup.sh --push-only`
 may be used for this checkpoint; it will leave unrelated changes unstaged, scan
 outbound commit contents, and name repositories whose work remains local.
 
-Section 13 remains incomplete until all of the following are true or Anthony explicitly narrows the acceptance contract:
-
-1. A real local Watchman dry run is all-green without changing or committing unrelated work.
-2. The 45 protected history/transcript files with credential-shaped candidates are classified under explicit authority, and any real exposed credentials are rotated and the plaintext copies remediated without printing values.
-3. Anthony decides whether to move this Git-ignored canonical plan into reviewed `docs/` so the Build log itself is backed up.
+Section 13 has one remaining gate: the 14 likely real historical credential
+values must be rotated or revoked and their plaintext copies remediated without
+printing values. Anthony authorized classification only, not provider changes
+or protected-history rewrites, so this is correctly stopped for separate
+authority.
 
 ## Private checkpoint backup
 
@@ -119,11 +131,9 @@ policy, generated-file, role, trust, symlink, documentation, clean-tree, and
 private-repository assertion for `claude-config`; its only two failures are the
 preserved unrelated dirty trees in `claude-skills` and `projects-index`.
 
-The canonical plan and Build log are also Git-ignored under
-`/Users/anthony/.claude/plans/`. Opus recommended moving this one approved plan
-to `/Users/anthony/.claude/docs/PLAN-agent-lanes-overhaul.md` so its provenance
-is backed up. Moving the canonical file would change every handoff path and was
-not authorized by Section 13, so that remains an Anthony decision rather than a
-silent scope expansion.
+Anthony approved the durable-plan recommendation. The canonical plan and Build
+log now live at `/Users/anthony/.claude/docs/PLAN-agent-lanes-overhaul.md`; the
+Git-ignored source path is absent. Only the three verified result-document
+references and the README quick links changed with it.
 
 No Section 14 inventory, annotation, file change, or migration has begun.
