@@ -792,7 +792,23 @@ Agents: none — listing and re-annotating the plans is bounded, mechanical work
   passed all five corrections with no material findings. Narrow
   commit/push-only backup and remote verification remain. Section 14 has not
   begun.
+- **2026-08-14 — Section 13 credential remediation reviewed, privately backed up, and closed.**
+  Fresh post-remediation Terra passed within Anthony's explicitly accepted
+  active-task boundary. Authenticated read-only Opus confirmed the security and
+  recovery work, reported five documentation inconsistencies, and passed the
+  focused correction recheck with no material findings. Sol's complete
+  post-remediation read-back of generated AGENTS and the Steps skill passed.
+  The exact five-file documentation payload was committed as `9ba21b1` with the
+  required implementation/review trailer and pushed using the inspected
+  `backup.sh --push-only` path. Local `HEAD` and private `origin/main` both
+  verified at `9ba21b180643f6f3f6527c46b6dc161c3fbef6a8`. The post-push
+  audit passes every `claude-config` assertion; its only two failures are the
+  preserved unrelated dirty `claude-skills` and `projects-index` trees. The
+  accepted revoked active-task transcript copy, encrypted local recovery
+  boundary, APFS/SSD/external-backup erasure limitation, and future true
+  lane-switch evidence remain explicit. Section 13 is complete within Anthony's
+  approved acceptance boundary. Section 14 has not begun.
 
 ## Verification summary
 
-Section 13 proves the system mechanics: cross-CLI calls live, church backups green four nights running, active configurations free of matching plaintext keys, symlinks/generated files verified, no orphaned references, independent review + Sol read-back. The separately authorized provider and 22-file Claude-history remediation leaves zero exact matches in that boundary. Anthony accepted one revoked, local-only active Codex task transcript copy as a documented limitation; final reviews pass and private backup remains. True workflow acceptance = the first real plan after this ships: routes to Codex, survives one deliberate lane switch, exercises both review tiers, and its design phase runs directions→prototype.
+Section 13 proves the system mechanics: cross-CLI calls live, church backups green four nights running, active configurations free of matching plaintext keys, symlinks/generated files verified, no orphaned references, independent review + Sol read-back. The separately authorized provider and 22-file Claude-history remediation leaves zero exact matches in that boundary. Anthony accepted one revoked, local-only active Codex task transcript copy as a documented limitation; final reviews and private backup pass. True workflow acceptance = the first real plan after this ships: routes to Codex, survives one deliberate lane switch, exercises both review tiers, and its design phase runs directions→prototype.

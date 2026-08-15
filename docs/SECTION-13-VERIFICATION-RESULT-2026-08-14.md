@@ -14,8 +14,8 @@ passed with no material findings
 **Status:** Anthony's three closeout decisions, separately authorized
 credential remediation, and active-Codex-task boundary decision are applied.
 Provider, Keychain, active-configuration, and the authorized 22-file
-Claude-history checks and final reviews pass. Private backup remains; Section
-14 has not started.
+Claude-history checks, final reviews, and private backup pass. Section 13 is
+complete within Anthony's accepted boundary; Section 14 has not started.
 
 ## Section 12 gate
 
@@ -181,14 +181,21 @@ verified at `ecd74663ebd485bb2c4bd93b3d81a8c38072550b`. The post-push audit
 passes every `claude-config` assertion; its only failures are the preserved
 unrelated dirty `claude-skills` and `projects-index` repositories.
 
-The credential-remediation documentation checkpoint is not yet committed or
-pushed. A fresh Terra review found the active Codex-task boundary above;
+The credential-remediation documentation checkpoint was committed and pushed.
+A fresh Terra review found the active Codex-task boundary above;
 Anthony accepted it as a documented limitation. The full authenticated Opus
 pass confirmed the security and recovery work, then reported five documentation
 inconsistencies. All five are corrected: the acceptance boundary is explicit in
 the rubric, the review header is current, the post-remediation Sol read-back is
 recorded consistently, the classification headline distinguishes checkpoint
 candidates from provider-aware outcomes, and the plan summary says four backup
-nights. The focused Opus recheck passed with no material findings; final backup
-remains. No Section 14 inventory, annotation, file change, or migration has
+nights. The focused Opus recheck passed with no material findings. The exact
+five-file payload was committed as `9ba21b1` with the required implementation
+and review trailer. The inspected `backup.sh --push-only` path pushed it to the
+private `lovelaceaml-hub/claude-config` `main`; local `HEAD` and `origin/main`
+both verified at `9ba21b180643f6f3f6527c46b6dc161c3fbef6a8`. The post-push
+audit passes every `claude-config` assertion, including the exact five approved
+Codex trust roots and private repository visibility. Its only two failures are
+Anthony's preserved unrelated dirty `claude-skills` and `projects-index`
+trees. No Section 14 inventory, annotation, file change, or migration has
 begun.

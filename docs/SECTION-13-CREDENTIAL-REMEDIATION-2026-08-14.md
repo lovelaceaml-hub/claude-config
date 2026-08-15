@@ -9,8 +9,8 @@ out of scope.
 **Status:** Provider rotation and the authorized 22-file Claude-history rewrite
 are complete. Anthony accepted the revoked, local-only active Codex task
 transcript copy as a documented boundary rather than risk corrupting the open
-task. Fresh Terra and authenticated read-only Opus now pass within that
-accepted boundary. Private Git backup remains.
+task. Fresh Terra and authenticated read-only Opus pass within that accepted
+boundary. The reviewed checkpoint is privately backed up.
 
 ## Live classification correction
 
@@ -128,4 +128,4 @@ Claude-history blocker. Anthony explicitly narrowed the literal
 no-plaintext-anywhere acceptance to allow this one revoked, local-only,
 app-managed active-task copy because changing it while open risks task
 corruption. Fresh Terra and authenticated read-only Opus pass within that
-boundary. Private Git backup remains.
+boundary. Reviewed commit `9ba21b1` is contained in private `origin/main`.
