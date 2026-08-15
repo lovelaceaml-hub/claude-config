@@ -69,6 +69,11 @@ passed. It changed nothing: no file was edited, committed, pushed, moved, or
 deleted. Every check below was recomputed from the actual files rather than
 read from the earlier report.
 
+Provenance note: the Codex shell that recorded this closeout was logged out of
+Claude and therefore did not launch a second rerun. It relied on the attached
+2026-08-14 Opus transcript as the review evidence; Section 13 later proved the
+Claude CLI was authenticated again with a separate read-only round-trip.
+
 - **All 754 copied items re-hashed.** The 752 Hymns files, the diagnostics zip,
   and the moved PDF each matched the manifest byte count and SHA-256. No
   mismatch, no missing file, and no extra file on the destination side. The

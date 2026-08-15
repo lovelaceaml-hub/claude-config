@@ -47,6 +47,20 @@ Compare the stable facts in `~/.claude/config/codex-config-baseline.toml` with t
 
 The work is still saved on the Mac. Re-authenticate the GitHub CLI as `lovelaceaml-hub`, then run `~/.claude/backup.sh` again. Never change a repository to public to work around an authentication problem.
 
+If unrelated local files must remain untouched and the intended work is already
+committed, run `~/.claude/backup.sh --push-only`. Read its final line carefully:
+it distinguishes uploaded reviewed commits from local changes that are still not
+backed up.
+
+The backup script never stages files itself. If it stops because a repository is
+dirty, ask an agent to separate and commit only the intended files; do not use a
+blanket Git add to make the warning disappear.
+
+If the script refuses a push because a committed file looks credential-shaped,
+do not print the value. Ask an agent to identify the exact file safely, remove
+the value from the commit, and rotate a real exposed credential through its
+provider or Keychain workflow.
+
 ## Monthly audit reports dirty repositories
 
 Ask an agent to inspect the named repository. Dirty means files have changed without a recorded commit; it does not automatically mean anything is broken. Preserve user changes, separate unrelated work, verify the intended changes, and back them up with a clear commit.

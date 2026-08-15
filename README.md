@@ -16,6 +16,7 @@
   - [Section 10 result](docs/SECTION-10-MEMORY-AUDIT-RESULT-2026-08-10.md) — memory classifications, durable pointer migration, and privacy boundaries
   - [Section 11 result](docs/SECTION-11-AUTOMATIONS-AUDIT-RESULT-2026-08-10.md) — live automation roster, maintenance recovery paths, and verification
   - [Section 12 storage result](docs/SECTION-12-STORAGE-OVERHAUL-RESULT-2026-08-11.md) — verified Drive moves, recovery manifests, protected local boundaries, and deferred cleanup · [Storage mount](</Users/anthony/Library/CloudStorage/GoogleDrive-lovelace.aml@gmail.com/My Drive/Anthony Mac Storage>) · [Drive folder](https://drive.google.com/drive/folders/1rwJkIJ6hn8zNxh5DsYloB4DNFfuHGTz1)
+  - [Section 13 verification](docs/SECTION-13-VERIFICATION-RESULT-2026-08-14.md) — live checks, independent review, open gates, and backup evidence
   - [All documents →](docs/)
 
 ---
@@ -40,17 +41,24 @@ the other while keeping Anthony's actual working preferences consistent.
 
 ## Backing up and checking it
 
-To save the operating system, shared skills, and project index, open Terminal
-and paste:
+To check the three repositories and push commits that an agent already reviewed,
+open Terminal and paste:
 
     ~/.claude/backup.sh
 
-The command also runs the read-only system audit after the backup. A monthly Mac
+The ordinary command never stages or commits files; it stops on a dirty
+repository so an agent can review the exact scope. If reviewed commits are ready
+but unrelated files must remain local, the agent can use
+`~/.claude/backup.sh --push-only`. That mode pushes the commits and reports every
+repository that still has Mac-only changes. Both modes scan every changed file
+version in outbound commit history for credential-shaped content before
+pushing. The command also runs
+the read-only system audit after the backup. A monthly Mac
 job runs the same audit automatically and only asks for attention when something
 has drifted.
 
 ## Private information stays out
 
-Conversation transcripts, tokens, caches, and `settings.local.json` remain
+Conversation transcripts, tokens, caches, plans, and `settings.local.json` remain
 excluded. The repository uses an allow-list, so a newly created Claude file is
 private by default until it is deliberately reviewed and invited into backup.

@@ -63,6 +63,10 @@
 #                        Records of what was typed and run. Private, and of
 #                        no use on a new Mac.
 #   plugins/             Third-party code. Reinstalls itself from settings.json.
-#   cache/, telemetry/, debug/, backups/, tasks/, plans/
+#   cache/, telemetry/, debug/, backups/, tasks/
 #                        Scratch and logs. Rebuilt automatically.
+#   plans/               Canonical cross-project working plans are currently
+#                        local-only and are NOT rebuilt automatically. Move an
+#                        approved plan into reviewed docs before relying on Git
+#                        backup; do not invite the whole plans folder.
 # =============================================================================

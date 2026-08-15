@@ -97,6 +97,15 @@ Run:
     ~/.claude/scripts/audit-ai-system.sh
     ~/.claude/backup.sh
 
+Use `~/.claude/backup.sh --push-only` only when an agent has already created a
+reviewed narrow commit. It pushes existing commits without staging or committing
+any other local changes, and reports which repositories still have Mac-only work.
+Without that flag, the script fails closed when any repository is dirty and asks
+an agent to review and commit exact files first.
+Both modes scan every changed file version in outbound commit history for
+credential-shaped content before they push, including values removed by a later
+local commit.
+
 Start a fresh Claude session and check `/context` or `/memory`. It should load the shared policy and Claude adapter once.
 
 Start a fresh Codex task inside `~/Projects`. It should load the generated shared policy plus the Codex adapter and discover the shared skills.

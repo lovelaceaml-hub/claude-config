@@ -109,7 +109,18 @@ Ask either agent to “back up my AI operating system,” or run:
 
     ~/.claude/backup.sh
 
-The command saves the operating system, shared skills, and master project index to three private GitHub repositories and runs the health check afterward.
+The command pushes reviewed commits from the operating system, shared skills,
+and master project index to three private GitHub repositories, then runs the
+health check. It never stages or commits files automatically; a dirty repository
+stops so an agent can review the exact scope first.
+
+If an agent has already made a narrow reviewed commit while other files are
+still being worked on, it uses `~/.claude/backup.sh --push-only`. That mode
+pushes existing commits only. It does not stage or commit the other files, and
+its closing message says when local changes are still not backed up. Before any
+push, the script scans every changed file version in outbound commit history
+for credential-shaped content and refuses the push if one is found—even when a
+later local commit removed that value again.
 
 ## What to read next
 
