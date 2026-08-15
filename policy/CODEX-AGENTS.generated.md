@@ -39,7 +39,7 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 
 ## Agent lanes
 
-- Every plan declares exactly one implementation lane. Codex is the default; Claude runs implementation only when Anthony or the plan assigns it; Antigravity is the backup runtime.
+- Every plan declares exactly one implementation lane. Codex is the default; Claude runs implementation only when Anthony or the plan assigns it; Antigravity is the backup runtime. A Claude chat that dispatches Codex's executor through the `codex-dispatch` skill counts as the Codex lane — Claude is coordinating, not implementing.
 - One runtime works on a project at a time. Anthony may switch lanes only at a section boundary, and the switch is recorded in the plan's Build log before implementation resumes.
 - The plan and its Build log are the cross-runtime handoff. Setup lines and execution envelopes follow the `steps` skill.
 - If an executor finds an ambiguity that would materially change the result, stop, ask Anthony one question, and record the answer in the Build log.
