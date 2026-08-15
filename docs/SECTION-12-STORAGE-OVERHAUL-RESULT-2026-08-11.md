@@ -3,7 +3,10 @@
 **Date:** 2026-08-11
 **Lane:** Codex
 **Controller:** Sol
-**Review:** Native Sol review passed; the required read-only Opus rerun is pending because Claude Code is currently logged out. Section 13 has not started.
+**Review:** Native Sol review passed. The required read-only Opus rerun completed
+on 2026-08-14 and passed with no corrections; its evidence is recorded under
+[Independent re-verification](#independent-re-verification-2026-08-14) below.
+Section 13 has not started.
 
 **Storage:** [Mounted Anthony Mac Storage](</Users/anthony/Library/CloudStorage/GoogleDrive-lovelace.aml@gmail.com/My Drive/Anthony Mac Storage>) · [Google Drive folder](https://drive.google.com/drive/folders/1rwJkIJ6hn8zNxh5DsYloB4DNFfuHGTz1)
 
@@ -58,3 +61,44 @@ Codex worktrees, `logs_2.sqlite`, parked branches, the-room-teamtest, and
 untracked Automation runtime artifacts were not deleted or altered in this
 move. Their separate approvals and branch decisions remain Section 12 work;
 Section 13 has not begun.
+
+## Independent re-verification (2026-08-14)
+
+The required read-only Opus review ran on 2026-08-14 through `claude -p` and
+passed. It changed nothing: no file was edited, committed, pushed, moved, or
+deleted. Every check below was recomputed from the actual files rather than
+read from the earlier report.
+
+- **All 754 copied items re-hashed.** The 752 Hymns files, the diagnostics zip,
+  and the moved PDF each matched the manifest byte count and SHA-256. No
+  mismatch, no missing file, and no extra file on the destination side. The
+  Hymns folder totals 2,739,798,635 bytes across 752 files in 10 subfolders,
+  equal to the manifest total.
+- **Classifications confirmed by inspection.** The Hymns inventory is exactly
+  452 `.mp3` plus 298 `.m4a` — the recorded 750 audio files — plus `.DS_Store`
+  and `READ ME FIRST.txt`. Entries are unique and every entry carries a hash.
+  The zip and PDF classifications match across this result, the rollback
+  manifest, and `STORAGE-PATHS.json`.
+- **Sources absent.** All three Desktop sources are gone; the remaining Desktop
+  contents are unrelated.
+- **Manifests byte-identical.** The local rollback manifest and the Drive
+  recovery manifest are both 168,563 bytes and both hash to
+  `b99b72c36290111273294db66449438eeedc47274a752c5b760af3bf05ba60e3`, the value
+  recorded above.
+- **Protected earlier local version untouched.**
+  `/Users/anthony/Documents/Personal/EVIDENCE BOOK 1.pdf` is still 103,647,167
+  bytes with SHA-256 `ad650de00982693707eec6dc224af88794a49b09c236055d51584808bca0c22d`
+  and its original 2024-03-09 modification time.
+- **Drive folder identity confirmed independently.** The mounted
+  `Anthony Mac Storage` folder carries the extended attribute
+  `com.google.drivefs.item-id` = `1rwJkIJ6hn8zNxh5DsYloB4DNFfuHGTz1`, matching
+  the folder URL recorded in this result, the README, the Creation Guide, and
+  `STORAGE-PATHS.json`.
+- **Git subset confirmed pushed.** `0b375da` in `docs-scout-archive` and
+  `8aba76c` in `Automation` are both contained in their `origin/main`. The
+  documentation commits `3c67543` (this repository) and `73b363f`
+  (`projects-index`) are pushed.
+- **Boundaries held.** `/Users/anthony/Documents/Codex` remains local and
+  unaltered at 1.4 GB, the other deferred items were not touched, unrelated
+  uncommitted work in `~/Projects` was preserved, and no Section 13 artifact
+  exists.
