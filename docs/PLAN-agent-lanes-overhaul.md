@@ -804,7 +804,16 @@ Agents: none — listing and re-annotating the plans is bounded, mechanical work
   verified at `9ba21b180643f6f3f6527c46b6dc161c3fbef6a8`. The post-push
   audit passes every `claude-config` assertion; its only two failures are the
   preserved unrelated dirty `claude-skills` and `projects-index` trees. The
-  accepted revoked active-task transcript copy, encrypted local recovery
+  second push-only run also encountered an unrelated Projects-index commit,
+  `8a20fc1`, created concurrently by Claude Fable at 22:47:56 for the separate
+  Claude–Codex Orchestrator plan. Because `backup.sh --push-only` pushes all
+  existing reviewed commits, it uploaded that commit too. Section 13 did not
+  stage or commit those files, and the protected Projects README/spec/daily-
+  brief working changes remain untouched, but this cross-repository push is an
+  explicit deviation from the intended Section-13-only push scope. The final
+  closure-record update uses a direct `claude-config` push to avoid repeating
+  that expansion. The accepted revoked active-task transcript copy, encrypted
+  local recovery
   boundary, APFS/SSD/external-backup erasure limitation, and future true
   lane-switch evidence remain explicit. Section 13 is complete within Anthony's
   approved acceptance boundary. Section 14 has not begun.

@@ -197,5 +197,12 @@ both verified at `9ba21b180643f6f3f6527c46b6dc161c3fbef6a8`. The post-push
 audit passes every `claude-config` assertion, including the exact five approved
 Codex trust roots and private repository visibility. Its only two failures are
 Anthony's preserved unrelated dirty `claude-skills` and `projects-index`
-trees. No Section 14 inventory, annotation, file change, or migration has
-begun.
+trees. During the second push-only closure run, a concurrently created,
+unrelated Projects-index commit `8a20fc1` was also uploaded because
+`backup.sh --push-only` pushes every existing reviewed commit across its three
+repositories. Claude Fable created that separate Claude–Codex Orchestrator plan
+commit at 22:47:56; Section 13 neither staged nor committed it. The protected
+Projects README, spec, and daily-brief working changes remain untouched. This
+cross-repository upload is recorded as a scope deviation, and the final
+closure-record update uses a direct `claude-config` push. No Section 14
+inventory, annotation, file change, or migration has begun.
