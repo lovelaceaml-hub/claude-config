@@ -136,4 +136,11 @@ log now live at `/Users/anthony/.claude/docs/PLAN-agent-lanes-overhaul.md`; the
 Git-ignored source path is absent. Only the three verified result-document
 references and the README quick links changed with it.
 
+The seven-file closeout payload was committed as `ecd7466` with the required
+implementation/review trailer and pushed with `backup.sh --push-only` to private
+`lovelaceaml-hub/claude-config` `main`. Local `HEAD` and `origin/main` both
+verified at `ecd74663ebd485bb2c4bd93b3d81a8c38072550b`. The post-push audit
+passes every `claude-config` assertion; its only failures are the preserved
+unrelated dirty `claude-skills` and `projects-index` repositories.
+
 No Section 14 inventory, annotation, file change, or migration has begun.

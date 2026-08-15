@@ -739,6 +739,20 @@ Agents: none — listing and re-annotating the plans is bounded, mechanical work
   surface a real degraded leg even when the wrapper completes. The post-push
   Build-log entry records the private backup that resolves the remaining
   durability finding.
+- **2026-08-14 — Section 13 decision checkpoint backed up and remotely verified.**
+  The seven-file reviewed payload—including this canonical plan, the value-free
+  credential classification, the Section 13 result, README links, and the three
+  corrected historical plan references—was committed as `ecd7466` with the
+  required `Implemented-by: Codex/gpt-5.6-sol · Reviewed-by: Sol + Opus`
+  trailer. `/Users/anthony/.claude/backup.sh --push-only` scanned outbound
+  history and pushed it to private `lovelaceaml-hub/claude-config` `main`
+  without staging or committing unrelated work. Local `HEAD` and `origin/main`
+  both verified at `ecd74663ebd485bb2c4bd93b3d81a8c38072550b`. The post-push
+  audit passes every `claude-config` assertion and reports only the preserved
+  unrelated dirty `claude-skills` and `projects-index` trees. Section 13 remains
+  incomplete solely because 14 likely real historical credentials still need
+  separately authorized rotation/revocation and protected-history remediation.
+  Section 14 has not begun.
 
 ## Verification summary
 
