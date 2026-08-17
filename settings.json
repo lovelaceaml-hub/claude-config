@@ -16,6 +16,7 @@
     ],
     "defaultMode": "auto"
   },
+  "model": "claude-fable-5[1m]",
   "enableWorkflows": true,
   "statusLine": {
     "type": "command",
@@ -32,18 +33,6 @@
       "source": {
         "source": "github",
         "repo": "anthropics/claude-plugins-official"
-      }
-    },
-    "karpathy-skills": {
-      "source": {
-        "source": "github",
-        "repo": "forrestchang/andrej-karpathy-skills"
-      }
-    },
-    "data-agent-kit-starter-pack-marketplace": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/gemini-cli-extensions/data-agent-kit-starter-pack.git"
       }
     }
   },
