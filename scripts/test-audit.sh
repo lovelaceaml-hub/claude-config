@@ -14,6 +14,14 @@ codex="$fixture/codex"
 gemini="$fixture/gemini"
 launch_agent="$fixture/com.anthony.ai-system-audit.plist"
 global_skills="$fixture/global-skills"
+canonical_codex_agents="/Users/anthony/Projects/codex-workflow/codex-agents"
+
+for required_role in executor_luna coordinator_terra capacity_probe_luna planner_sol reviewer_terra; do
+  if [ ! -f "$canonical_codex_agents/$required_role.toml" ]; then
+    echo "Missing canonical Codex role: $canonical_codex_agents/$required_role.toml" >&2
+    exit 1
+  fi
+done
 
 mkdir -p "$config" "$skills" "$workspace/.agents/skills" "$workspace/plaud-workflow/.agents/skills" "$codex/agents" "$global_skills" "$gemini/config/skills"
 cp -R "$source_root/policy" "$config/policy"
@@ -24,13 +32,15 @@ cp "$source_root/CLAUDE.md" "$config/CLAUDE.md"
 cp "$source_root/settings.json" "$config/settings.json"
 cp "$source_root/launchd/com.anthony.ai-system-audit.plist" "$launch_agent"
 cp -R "$source_root/scripts/fixtures/example-skill" "$skills/example-skill"
-cp -R "$source_root/scripts/fixtures/example-skill" "$skills/steps"
+cp -R "$source_root/skills/steps" "$skills/steps"
 cp -R "$source_root/scripts/fixtures/build-polished-apps-skill" "$skills/build-polished-apps"
 cp -R "$source_root/skills/project-lifecycle" "$skills/project-lifecycle"
 cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
-cp "$source_root/scripts/fixtures/codex-agents/executor_luna.toml" "$codex/agents/executor_luna.toml"
-cp "$source_root/scripts/fixtures/codex-agents/planner_sol.toml" "$codex/agents/planner_sol.toml"
-cp "$source_root/scripts/fixtures/codex-agents/reviewer_terra.toml" "$codex/agents/reviewer_terra.toml"
+cp "$canonical_codex_agents/executor_luna.toml" "$codex/agents/executor_luna.toml"
+cp "$canonical_codex_agents/coordinator_terra.toml" "$codex/agents/coordinator_terra.toml"
+cp "$canonical_codex_agents/capacity_probe_luna.toml" "$codex/agents/capacity_probe_luna.toml"
+cp "$canonical_codex_agents/planner_sol.toml" "$codex/agents/planner_sol.toml"
+cp "$canonical_codex_agents/reviewer_terra.toml" "$codex/agents/reviewer_terra.toml"
 
 ln -s "$config/policy/CODEX-AGENTS.generated.md" "$codex/AGENTS.md"
 ln -s "$config/policy/CODEX-AGENTS.generated.md" "$workspace/.agents/AGENTS.md"
@@ -70,6 +80,7 @@ run_audit() {
   AI_OS_LAUNCH_AGENT="$launch_agent" \
   AI_OS_GLOBAL_SKILLS_ROOT="$global_skills" \
   AI_OS_HOME_AGENTS="$home_agents" \
+  AI_OS_CODEX_ROLE_SOURCE="$canonical_codex_agents" \
   AI_OS_SKIP_REMOTE_CHECKS=1 \
   AI_OS_SKIP_LAUNCHCTL=1 \
   "$config/scripts/audit-ai-system.sh" >/dev/null 2>&1
@@ -84,14 +95,28 @@ run_audit_output() {
   AI_OS_LAUNCH_AGENT="$launch_agent" \
   AI_OS_GLOBAL_SKILLS_ROOT="$global_skills" \
   AI_OS_HOME_AGENTS="$home_agents" \
+  AI_OS_CODEX_ROLE_SOURCE="$canonical_codex_agents" \
   AI_OS_SKIP_REMOTE_CHECKS=1 \
   AI_OS_SKIP_LAUNCHCTL=1 \
   "$config/scripts/audit-ai-system.sh" 2>&1 || true
 }
 
+run_codex_only() {
+  AI_OS_CONFIG_ROOT="$config" \
+  AI_OS_SKILLS_ROOT="$skills" \
+  AI_OS_CODEX_HOME="$codex" \
+  AI_OS_CODEX_ROLE_SOURCE="$canonical_codex_agents" \
+  AI_OS_CODEX_ONLY=1 \
+  "$config/scripts/audit-ai-system.sh" >/dev/null 2>&1
+}
+
 if ! run_audit; then
   echo 'Healthy audit fixture failed:' >&2
   run_audit_output >&2
+  exit 1
+fi
+if ! run_codex_only; then
+  echo 'Healthy Codex-only audit fixture failed.' >&2
   exit 1
 fi
 
@@ -165,6 +190,48 @@ if run_audit; then
   exit 1
 fi
 sed -i '' 's/tool_namespace = "collaboration"/tool_namespace = "agents"/' "$codex/config.toml"
+
+sed -i '' '/^\[agents\]$/,/^\[/{/max_concurrent_threads_per_session = 100/d;}' "$codex/config.toml"
+if run_audit; then
+  echo 'Audit failed to detect a missing primary Codex concurrency ceiling.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
+
+sed -i '' '/\[features.multi_agent_v2\]/,/^\[/{s/max_concurrent_threads_per_session = 100/max_concurrent_threads_per_session = 50/;}' "$codex/config.toml"
+if run_audit; then
+  echo 'Audit failed to detect a mismatched Multi-Agent V2 compatibility ceiling.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
+
+sed -i '' 's/max_depth = 2/max_depth = 3/' "$codex/config.toml"
+if run_audit; then
+  echo 'Audit failed to detect Codex nested-depth drift.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
+
+sed -i '' 's/model_reasoning_effort = "high"/model_reasoning_effort = "medium"/' "$codex/agents/coordinator_terra.toml"
+if run_audit; then
+  echo 'Audit failed to detect a coordinator_terra effort-pin change.' >&2
+  exit 1
+fi
+cp "$canonical_codex_agents/coordinator_terra.toml" "$codex/agents/coordinator_terra.toml"
+
+sed -i '' '1s/^/# installed drift\n/' "$codex/agents/executor_luna.toml"
+if run_audit; then
+  echo 'Audit failed to detect canonical/installed executor_luna drift.' >&2
+  exit 1
+fi
+cp "$canonical_codex_agents/executor_luna.toml" "$codex/agents/executor_luna.toml"
+
+printf '\nmanual fan-out opt-in\n' >> "$skills/steps/SKILL.md"
+if ! run_audit_output | grep -q 'FAIL  Active Codex routing contains no contradictory legacy rule'; then
+  echo 'Audit failed to detect contradictory legacy Codex routing in the primary Steps skill.' >&2
+  exit 1
+fi
+cp -R "$source_root/skills/steps/." "$skills/steps/"
 
 sed -i '' '1s/^/fixture drift\n/' "$config/policy/CODEX-AGENTS.generated.md"
 if run_audit; then

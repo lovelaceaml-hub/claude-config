@@ -12,6 +12,8 @@ global_skills="${AI_OS_GLOBAL_SKILLS_ROOT:-/Users/anthony/.agents/skills}"
 gemini_home="${AI_OS_GEMINI_HOME:-/Users/anthony/.gemini}"
 expected_codex="$config_root/policy/CODEX-AGENTS.generated.md"
 expected_agy="$config_root/policy/AGY-AGENTS.generated.md"
+codex_agents="$codex_home/agents"
+codex_role_source="${AI_OS_CODEX_ROLE_SOURCE:-/Users/anthony/Projects/codex-workflow/codex-agents}"
 failures=0
 warnings=0
 
@@ -38,6 +40,132 @@ link_points_to() {
     pass "$label"
   else
     fail "$label"
+  fi
+}
+
+toml_table_value() {
+  file="$1"
+  table="$2"
+  key="$3"
+  awk -v wanted_table="$table" -v wanted_key="$key" '
+    {
+      header = $0
+      sub(/[[:space:]]*#.*/, "", header)
+      if (header ~ /^[[:space:]]*\[/) {
+        section = ""
+        if (header ~ /^[[:space:]]*\[[^]]+\][[:space:]]*$/) {
+          section = header
+          gsub(/[[:space:]]/, "", section)
+        }
+        next
+      }
+    }
+    section == "[" wanted_table "]" {
+      line = $0
+      sub(/[[:space:]]*#.*/, "", line)
+      lhs = line
+      sub(/=.*/, "", lhs)
+      gsub(/[[:space:]]/, "", lhs)
+      if (lhs == wanted_key) {
+        sub(/^[^=]*=/, "", line)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+        print line
+        exit
+      }
+    }
+  ' "$file" 2>/dev/null
+}
+
+check_toml_table_value() {
+  file="$1"
+  table="$2"
+  key="$3"
+  expected="$4"
+  label="$5"
+  actual="$(toml_table_value "$file" "$table" "$key")"
+  if [ "$actual" = "$expected" ]; then
+    pass "$label"
+  else
+    fail "$label"
+  fi
+}
+
+check_codex_role_contract() {
+  role="$1"
+  want_model="$2"
+  want_effort="$3"
+  want_sandbox="$4"
+  role_file="$codex_agents/$role.toml"
+  if [ ! -f "$role_file" ]; then
+    fail "Codex role $role is installed"
+    return
+  fi
+  pass "Codex role $role is installed"
+  if grep -Eq "^[[:space:]]*model[[:space:]]*=[[:space:]]*\"$want_model\"" "$role_file"; then
+    pass "Codex role $role runs on $want_model"
+  else
+    fail "Codex role $role runs on $want_model"
+  fi
+  if grep -Eq "^[[:space:]]*model_reasoning_effort[[:space:]]*=[[:space:]]*\"$want_effort\"" "$role_file"; then
+    pass "Codex role $role uses $want_effort effort"
+  else
+    fail "Codex role $role uses $want_effort effort"
+  fi
+  if grep -Eq "^[[:space:]]*sandbox_mode[[:space:]]*=[[:space:]]*\"$want_sandbox\"" "$role_file"; then
+    pass "Codex role $role uses $want_sandbox sandbox"
+  else
+    fail "Codex role $role uses $want_sandbox sandbox"
+  fi
+}
+
+run_codex_orchestration_checks() {
+  codex_config="$codex_home/config.toml"
+  check_toml_table_value "$codex_config" agents max_concurrent_threads_per_session 100 'Codex spawned-agent ceiling is 100'
+  check_toml_table_value "$codex_config" features.multi_agent_v2 max_concurrent_threads_per_session 100 'Codex Multi-Agent V2 compatibility ceiling is 100'
+  check_toml_table_value "$codex_config" agents max_depth 2 'Codex nested-agent depth is two'
+  contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
+  contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
+
+  check_codex_role_contract executor_luna gpt-5.6-luna max workspace-write
+  check_codex_role_contract coordinator_terra gpt-5.6-terra high workspace-write
+  check_codex_role_contract capacity_probe_luna gpt-5.6-luna low read-only
+  check_codex_role_contract planner_sol gpt-5.6-sol max read-only
+  check_codex_role_contract reviewer_terra gpt-5.6-terra high read-only
+
+  for role in executor_luna coordinator_terra capacity_probe_luna planner_sol reviewer_terra; do
+    if [ ! -f "$codex_role_source/$role.toml" ]; then
+      fail "Canonical Codex role $role is present at $codex_role_source"
+    elif [ ! -f "$codex_agents/$role.toml" ]; then
+      fail "Installed Codex role $role is available for source comparison"
+    elif cmp -s "$codex_role_source/$role.toml" "$codex_agents/$role.toml"; then
+      pass "Codex role $role matches its canonical source"
+    else
+      fail "Installed Codex role $role differs from its canonical source"
+    fi
+  done
+
+  if [ -f "$codex_agents/executor_sol.toml" ]; then
+    fail 'Codex executor_sol is retired (an active executor_sol.toml is present)'
+  else
+    pass 'Codex executor_sol is retired'
+  fi
+
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Sol is the sole Codex root/controller' 'Codex adapter keeps Sol as sole root'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Automatic Codex fan-out supersedes' 'Codex adapter enables automatic task-shaped fan-out'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Backpressure is `100 → 50 → 24 → 12`' 'Codex adapter defines capacity backpressure'
+  contains "$skills_root/steps/SKILL.md" 'Codex is the explicit exception described in its runtime card' 'Steps keeps the Codex automatic-fan-out exception'
+  contains "$skills_root/steps/SKILL.md" '**Automatic fan-out:** no keyword or separate opt-in is required' 'Codex runtime card removes manual fan-out opt-in'
+  contains "$skills_root/steps/CODEX-HANDOFF.md" 'Codex has no keyword and does not require a separate opt-in' 'Codex Steps companion matches automatic fan-out'
+  legacy_scan_missing=0
+  for legacy_surface in "$config_root/policy/CODEX-ADAPTER.md" "$skills_root/steps/SKILL.md" "$skills_root/steps/CODEX-HANDOFF.md"; do
+    [ -f "$legacy_surface" ] || legacy_scan_missing=1
+  done
+  if [ "$legacy_scan_missing" -ne 0 ]; then
+    fail 'Active Codex routing contains no contradictory legacy rule'
+  elif grep -Eiq 'routine work Luna-only|manual fan-out opt-in|recommend it the same way, and let Anthony say yes|same way Codex.s full fan-out' "$config_root/policy/CODEX-ADAPTER.md" "$skills_root/steps/SKILL.md" "$skills_root/steps/CODEX-HANDOFF.md"; then
+    fail 'Active Codex routing contains no contradictory legacy rule'
+  else
+    pass 'Active Codex routing contains no contradictory legacy rule'
   fi
 }
 
@@ -79,6 +207,14 @@ repo_check() {
 
 printf 'Anthony AI Operating System audit\n'
 printf 'Run: %s\n\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')"
+
+if [ "${AI_OS_CODEX_ONLY:-0}" = 1 ]; then
+  run_codex_orchestration_checks
+  printf '\nSummary: %d failure(s), %d warning(s).\n' "$failures" "$warnings"
+  [ "$failures" -eq 0 ] || exit 1
+  [ "$warnings" -eq 0 ] || exit 2
+  exit 0
+fi
 
 contains "$config_root/CLAUDE.md" '@policy/SHARED-INSTRUCTIONS.md' 'Claude imports the shared policy'
 contains "$config_root/CLAUDE.md" '@policy/CLAUDE-ADAPTER.md' 'Claude imports only its native adapter'
@@ -140,6 +276,8 @@ if [ -f "$local_settings" ]; then
   fi
 fi
 
+run_codex_orchestration_checks
+
 codex_config="$codex_home/config.toml"
 # The default model line in config.toml is NOT a reviewed setting and must not
 # be asserted. Confirmed by Anthony on 2026-08-06: switching the model in the
@@ -147,33 +285,10 @@ codex_config="$codex_home/config.toml"
 # gpt-5.3-codex-spark). Pinning an exact value here just fails every time he
 # uses the picker normally, which is how a real warning gets ignored.
 #
-# What IS durable is the Selective Sol-Luna-Terra design
-# (~/Projects/codex-workflow/docs/PLAN-selective-sol-luna-terra.md, implemented
-# and Terra-reviewed 2026-08-03): each agent role carries its own model and the
-# picker does not touch those files. So check the roles, not the picker.
-codex_agents="$codex_home/agents"
-check_codex_role() {
-  role_file="$codex_agents/$1.toml"
-  want_model="$2"
-  if [ ! -f "$role_file" ]; then
-    fail "Codex role $1 is installed"
-  elif grep -Eq "^[[:space:]]*model[[:space:]]*=[[:space:]]*\"$want_model\"" "$role_file"; then
-    pass "Codex role $1 still runs on $want_model"
-  else
-    fail "Codex role $1 no longer runs on $want_model"
-  fi
-}
-check_codex_role executor_luna  gpt-5.6-luna
-check_codex_role planner_sol    gpt-5.6-sol
-check_codex_role reviewer_terra gpt-5.6-terra
-
-# Sol as an implementation role was deliberately retired; only the .disabled
-# copy should exist. An active executor_sol.toml means the retirement was undone.
-if [ -f "$codex_agents/executor_sol.toml" ]; then
-  fail 'Codex executor_sol is retired (an active executor_sol.toml is present)'
-else
-  pass 'Codex executor_sol is retired'
-fi
+# What is durable is the 100-agent hybrid role contract: each named role carries
+# its own model, effort, and sandbox, while the picker does not touch those files.
+# The orchestration checks above validate every canonical role's exact model,
+# effort, sandbox, source equality, and the retired Sol executor boundary.
 
 # The picker is his to change, but the whole design assumes the 5.6 family.
 # A drop to an older generation is worth saying out loud — as a WARN, not a
@@ -184,9 +299,6 @@ case "$codex_default_model" in
   '')        warn 'Codex default model could not be read from config.toml' ;;
   *)         warn "Codex default model is $codex_default_model, outside the 5.6 family the agent roles assume" ;;
 esac
-contains "$codex_config" '[features.multi_agent_v2]' 'Codex Multi-Agent V2 routing configuration is present'
-contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
-contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
 for trusted_project in \
   "/Users/anthony/Projects/church-data-backup" \
   "/Users/anthony/Projects/academy-quiz-app" \
