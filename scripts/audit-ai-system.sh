@@ -298,6 +298,32 @@ if [ "${AI_OS_SKIP_LAUNCHCTL:-0}" != 1 ]; then
   fi
 fi
 
+# Every model named in the routing table must still exist. A routing rule
+# pointing at a retired model fails SILENTLY -- the dispatch runs on something
+# else, or not at all. This check exists because the steps skill named Gemini
+# 3.6 Flash as the balanced Antigravity tier while 3.7 Flash was the live
+# model, and it was caught by eye rather than by anything automated.
+#
+# Process substitution, not a pipe: a piped `while` runs in a subshell and the
+# failure/warning counters would be lost.
+routing_table="$skills_root/steps/references/routing.md"
+routing_check="$config_root/scripts/check-routing-models.py"
+if [ ! -f "$routing_table" ]; then
+  fail 'Routing table is present'
+elif [ ! -f "$routing_check" ]; then
+  warn 'Routing model-name check script is missing'
+else
+  pass 'Routing table is present'
+  while IFS="$(printf '\t')" read -r level message; do
+    [ -z "$level" ] && continue
+    case "$level" in
+      pass) pass "$message" ;;
+      warn) warn "$message" ;;
+      *)    fail "$message" ;;
+    esac
+  done < <(/usr/bin/python3 "$routing_check" "$routing_table" 2>/dev/null)
+fi
+
 repo_check "$config_root" 'claude-config'
 repo_check "$skills_root" 'claude-skills'
 repo_check "$workspace" 'projects-index'

@@ -11,5 +11,12 @@
 - Delegate independent research or review when Anthony asks for agents or an applicable skill requires it. Keep one writer for overlapping files and return summaries rather than noisy logs.
 - Give important work an executable or visible success check. UI work requires a human-like browser walkthrough when practical.
 - Use hooks only for narrow deterministic enforcement or notification. Never create a broad auto-approval hook or an automatic deploy hook.
+- **Pool-status `SessionStart` hook (installed 2026-08-21).** `~/.claude/scripts/pool-status-hook.py`
+  injects live provider utilization into sessions started inside `~/Projects`, so a chat opens knowing
+  which pools have headroom. It is **Claude convenience, not enforcement** — it cannot bind Codex or
+  Antigravity, so the runtime-neutral record is the routing table at
+  `~/.claude/skills/steps/references/routing.md`. On stale or unreadable data it announces that fact
+  instead of printing numbers, which also makes it the only alarm that the usage collector has died.
+  It never blocks session start.
 - The ADHD `SessionStart` hook remains deferred. If the reply rules visibly stop being applied in Claude sessions, propose the hook and get Anthony's approval first; never install it silently.
 - Review denials instead of working around Auto mode. If Auto mode is unavailable, fall back to `acceptEdits` and explain the account or model requirement in plain language.

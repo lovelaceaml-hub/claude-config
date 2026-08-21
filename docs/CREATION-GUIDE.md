@@ -109,7 +109,9 @@ Parallel agents are valuable for independent research, large read-heavy explorat
 
 Codex keeps `gpt-5.6-sol` as the lead and controller. Bounded production capsules go to the tuned `executor_luna` role; Terra at high effort is the explicit reported fallback when that role is unavailable. Required Sol reviews use Codex's native `/review`; sections marked `Sol + Opus` also invoke read-only Opus through `claude -p`, with a complete copy-paste brief and a pending-review record if the cross-runtime call fails.
 
-This creates a deliberate blend: Sol owns decisions, synthesis, and orchestration; Luna executes clear bounded production work; Terra is the named fallback. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
+This creates a deliberate blend: Sol owns decisions, synthesis, and orchestration; Luna executes clear bounded production work; Terra is both the named implementation fallback and, since August 2026, the standing verifier for documents, facts, completeness, quotes, links, and registers. Terra does not review Codex's own code diffs — Claude grades Codex's code, never the reverse. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
+
+Lane and model selection became **pool-aware** in August 2026. The providers bill to six independent quotas, and Claude's shared weekly is consistently the scarce one while Codex and Antigravity sit near idle, so each job routes to a pool with headroom and Claude's pool is reserved for plan authoring, code-diff review, and adjudication. The routing table, the continuous 80/95/100 rule, and the retry ladder live in `skills/steps/references/routing.md`; `scripts/check-routing-models.py` verifies during the monthly audit that every model it names still exists. A Claude-only `SessionStart` hook surfaces live utilization as a convenience — it cannot bind Codex or Antigravity, so the table, not the hook, is the runtime-neutral record.
 
 ## Permission decision
 
