@@ -24,6 +24,33 @@ trust_level = "trusted"
 [projects."/Users/anthony/Projects/preaching"]
 trust_level = "trusted"
 
+[projects."/Users/anthony/Projects/personal-flow"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/preaching-rooms-s7"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/personal-plaud"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/codex-workflow"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/NEW OPTIMUMEDICINE"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/.claude"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/.claude/skills"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Documents/Codex/2026-08-21/i-need-to-run-a-report"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Documents/Codex/2026-08-22/implement-optimumedicine-controlled-sop-library-section"]
+trust_level = "trusted"
+
 [mcp_servers.plaud]
 command = "/Users/anthony/.nvm/versions/node/v24.15.0/bin/node"
 args = ["/Users/anthony/Projects/plaud-workflow/plaud-mcp/node_modules/@plaud-ai/mcp/dist/index.js"]

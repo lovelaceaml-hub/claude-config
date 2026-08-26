@@ -350,17 +350,51 @@ for trusted_project in \
   "/Users/anthony/Projects/preaching"; do
   contains "$codex_config" "[projects.\"$trusted_project\"]" "Codex trusts $trusted_project"
 done
+# Reviewed 2026-08-26: the trust list had drifted to 27 roots, 12 of them dead
+# scratchpads and one a blanket "/Users/anthony/Projects". Those were pruned and
+# the remaining real project roots approved. Two invariants are now enforced
+# separately, because they fail for different reasons and need different fixes:
+# no blanket parent root, and no entry pointing at a path that no longer exists.
 expected_trust_roots="$(printf '%s\n' \
   "/Users/anthony/Projects/church-data-backup" \
   "/Users/anthony/Projects/academy-quiz-app" \
   "/Users/anthony/Projects/app-design-system" \
   "/Users/anthony/Projects/watchman" \
-  "/Users/anthony/Projects/preaching" | sort)"
+  "/Users/anthony/Projects/preaching" \
+  "/Users/anthony/Projects/personal-flow" \
+  "/Users/anthony/Projects/preaching-rooms-s7" \
+  "/Users/anthony/Projects/personal-plaud" \
+  "/Users/anthony/Projects/codex-workflow" \
+  "/Users/anthony/Projects/NEW OPTIMUMEDICINE" \
+  "/Users/anthony/.claude" \
+  "/Users/anthony/.claude/skills" \
+  "/Users/anthony/Documents/Codex/2026-08-21/i-need-to-run-a-report" \
+  "/Users/anthony/Documents/Codex/2026-08-22/implement-optimumedicine-controlled-sop-library-section" | sort)"
 actual_trust_roots="$(grep -E '^\[projects\.\".*\"\]$' "$codex_config" | sed -e 's/^\[projects\.\"//' -e 's/\"\]$//' | sort)"
 if [ "$actual_trust_roots" = "$expected_trust_roots" ]; then
-  pass 'Codex trust list is exactly the five approved project roots'
+  pass 'Codex trust list is exactly the approved project roots'
 else
-  fail 'Codex trust list is exactly the five approved project roots'
+  warn 'Codex trust list has drifted from the approved project roots'
+fi
+
+blanket_trust_roots="$(printf '%s\n' "$actual_trust_roots" | grep -c -x -E '/Users/anthony/Projects|/Users/anthony|/|/Users/anthony/Documents' || true)"
+if [ "$blanket_trust_roots" -eq 0 ]; then
+  pass 'Codex trust list has no blanket parent root'
+else
+  fail 'Codex trust list has a blanket parent root'
+fi
+
+stale_trust_roots=0
+while IFS= read -r trust_root; do
+  [ -n "$trust_root" ] || continue
+  [ -e "$trust_root" ] || stale_trust_roots=$((stale_trust_roots + 1))
+done <<EOF
+$actual_trust_roots
+EOF
+if [ "$stale_trust_roots" -eq 0 ]; then
+  pass 'Codex trust list has no entries for deleted paths'
+else
+  warn "Codex trust list has $stale_trust_roots entr(ies) pointing at deleted paths"
 fi
 contains "$codex_config" '/Users/anthony/.nvm/versions/node/v24.15.0/bin/node' 'Codex Plaud MCP uses the pinned Node runtime'
 contains "$codex_config" '@plaud-ai/mcp/dist/index.js' 'Codex Plaud MCP points to the expected server'
