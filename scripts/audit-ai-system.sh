@@ -25,7 +25,7 @@ contains() {
   file="$1"
   text="$2"
   label="$3"
-  if [ -f "$file" ] && grep -Fq "$text" "$file"; then
+  if [ -f "$file" ] && grep -Fq -- "$text" "$file"; then
     pass "$label"
   else
     fail "$label"
@@ -150,25 +150,64 @@ run_codex_orchestration_checks() {
     pass 'Codex executor_sol is retired'
   fi
 
+  # These checks are intentionally aligned to the current opt-in policy. The
+  # older audit corpus asserted automatic fan-out and universal independent
+  # review, which is the behavior this incident requires removing.
   contains "$config_root/policy/CODEX-ADAPTER.md" 'Sol is the sole Codex root/controller' 'Codex adapter keeps Sol as sole root'
-  contains "$config_root/policy/CODEX-ADAPTER.md" 'Automatic Codex fan-out supersedes' 'Codex adapter enables automatic task-shaped fan-out'
-  contains "$config_root/policy/CODEX-ADAPTER.md" 'Backpressure is `100 → 50 → 24 → 12`' 'Codex adapter defines capacity backpressure'
-  contains "$skills_root/steps/SKILL.md" 'Codex is the explicit exception described in its runtime card' 'Steps keeps the Codex automatic-fan-out exception'
-  contains "$skills_root/steps/SKILL.md" '**Automatic fan-out:** no keyword or separate opt-in is required' 'Codex runtime card removes manual fan-out opt-in'
-  contains "$skills_root/steps/CODEX-HANDOFF.md" 'Codex has no keyword and does not require a separate opt-in' 'Codex Steps companion matches automatic fan-out'
-  legacy_scan_missing=0
-  for legacy_surface in "$config_root/policy/CODEX-ADAPTER.md" "$skills_root/steps/SKILL.md" "$skills_root/steps/CODEX-HANDOFF.md"; do
-    [ -f "$legacy_surface" ] || legacy_scan_missing=1
-  done
-  if [ "$legacy_scan_missing" -ne 0 ]; then
-    fail 'Active Codex routing contains no contradictory legacy rule'
-  elif grep -Eiq 'routine work Luna-only|manual fan-out opt-in|recommend it the same way, and let Anthony say yes|same way Codex.s full fan-out' "$config_root/policy/CODEX-ADAPTER.md" "$skills_root/steps/SKILL.md" "$skills_root/steps/CODEX-HANDOFF.md"; then
-    fail 'Active Codex routing contains no contradictory legacy rule'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'stay solo by default' 'Codex stays solo by default'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Fan-out never starts automatically' 'Codex fan-out is opt-in'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Before an explicitly authorized wide resident canary' 'Codex canary is gated by explicit authorization'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'launch a fresh Codex process or task rooted in the named non-sensitive repository' 'Codex canary starts in a fresh non-sensitive root'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Restart or reopen Codex first when role/configuration text changed' 'Codex canary restarts after configuration changes'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'using one coordinator and one probe' 'Codex canary uses one coordinator and one probe'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Do not fan out until that preflight passes' 'Codex fan-out waits for canary proof'
+  contains "$config_root/policy/CODEX-ADAPTER.md" "At project or full-plan completion, run the plan's declared controller review" 'Codex uses the declared review tier'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'never launch it automatically for every completion' 'Codex does not launch independent review automatically'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Do not rerun a rejected review automatically' 'Codex stops rejected review retries'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'The `codex-dispatch` exception remains authoritative' 'Codex preserves the dispatch controller'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Keep any requested independent review inside the authorized provider boundary' 'Codex keeps review inside the authorized provider boundary'
+
+  contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Fresh chats and background tasks are opt-in' 'Claude background chats are opt-in'
+  contains "$config_root/policy/CLAUDE-ADAPTER.md" 'only when Anthony or the approved plan explicitly authorizes that work' 'Fable helper dispatch is explicitly authorized'
+  contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Claude stays solo by default' 'Claude stays solo by default'
+  contains "$config_root/policy/CLAUDE-ADAPTER.md" '`ultracode` is an explicit opt-in' 'Claude fan-out requires explicit ultracode opt-in'
+  contains "$config_root/policy/CLAUDE-ADAPTER.md" 'At project or full-plan completion, run only the review tier' 'Claude uses the declared review tier'
+  contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Never launch a fresh reviewer automatically' 'Claude review is not automatic'
+  contains "$config_root/policy/AGY-ADAPTER.md" 'Fan-out remains opt-in' 'Antigravity fan-out is opt-in'
+  contains "$config_root/policy/AGY-ADAPTER.md" "At project or full-plan completion, run the plan's declared controller review" 'Antigravity uses the declared review tier'
+  contains "$config_root/policy/AGY-ADAPTER.md" 'using the existing owner-only, history-free isolation and authorized provider boundary' 'Antigravity keeps review inside the authorized boundary'
+  contains "$config_root/policy/AGY-ADAPTER.md" 'Do not start a reviewer automatically' 'Antigravity review is not automatic'
+  contains "$config_root/docs/CREATION-GUIDE.md" 'add an independent review only when the plan or Anthony requests it' 'Creation guide keeps independent review opt-in'
+
+  contains "$skills_root/steps/SKILL.md" '**Helper agents** — use only when Anthony or the approved plan explicitly authorizes' 'Steps helpers require explicit authorization'
+  contains "$skills_root/steps/SKILL.md" '**Full fan-out** — opt-in only' 'Steps fan-out is opt-in'
+  contains "$skills_root/steps/SKILL.md" "Run the section's declared review tier once" 'Steps runs one declared review tier'
+  contains "$skills_root/steps/SKILL.md" 'ask Anthony before any second review round' 'Steps asks before a second review'
+  contains "$skills_root/steps/SKILL.md" 'Do not create a background-task chip automatically' 'Steps does not create chips automatically'
+  contains "$skills_root/steps/SKILL.md" 'Create exactly one only after Anthony explicitly asks' 'Steps creates one chip only after explicit approval'
+  contains "$skills_root/steps/SKILL.md" 'Do not auto-archive, call session-management tools' 'Steps does not auto-archive chats'
+
+  contains "$skills_root/finish-and-verify/SKILL.md" "Routine completions use the controller's review once and do not start an independent reviewer automatically" 'Finish-and-verify uses one routine controller review'
+  contains "$skills_root/finish-and-verify/SKILL.md" 'Do not create another review round automatically' 'Finish-and-verify blocks review loops'
+  contains "$skills_root/steps/references/routing.md" 'stop and report the failure' 'Routing stops infrastructure retries'
+  contains "$skills_root/steps/references/routing.md" 'Never resume or retry automatically' 'Routing stops rejected-review retries'
+
+  # Keep the isolation and provider-boundary checks in the skill that is loaded
+  # only for review work, rather than bloating every Claude prompt with them.
+  contains "$skills_root/steps/SKILL.md" 'history-free isolated review tree containing only the authorized, verdict-sanitized payload' 'Review payload is isolated and verdict-sanitized'
+  contains "$skills_root/steps/SKILL.md" '--safe-mode --strict-mcp-config' 'Review disables project customizations'
+  contains "$skills_root/steps/SKILL.md" '--disable-slash-commands --tools "" --no-session-persistence' 'Review disables model-visible tools'
+  contains "$skills_root/steps/SKILL.md" 'Credentials never cross providers or enter reviewer payloads' 'Review keeps credentials out of payloads'
+  contains "$skills_root/steps/SKILL.md" 'Plan mode alone in the live repository is insufficient' 'Plan mode is not write isolation'
+  contains "$skills_root/steps/SKILL.md" 'Delete every isolated review root and prompt after the final verdict or abandonment' 'Review payloads are deleted after use'
+
+  forbidden='Automatic Codex fan-out supersedes|selects that topology automatically inside an approved section|automatic fan-out.*no keyword|retry in a fresh thread with a sharpened work order and a new canary'
+  if grep -Eiq -- "$forbidden"       "$config_root/policy/CODEX-ADAPTER.md"       "$config_root/policy/CLAUDE-ADAPTER.md"       "$config_root/policy/AGY-ADAPTER.md"       "$skills_root/steps/SKILL.md"       "$skills_root/steps/CODEX-HANDOFF.md"       "$skills_root/steps/references/routing.md"       "$skills_root/finish-and-verify/SKILL.md"; then
+    fail 'Usage guardrails contain no automatic fan-out or retry rule'
   else
-    pass 'Active Codex routing contains no contradictory legacy rule'
+    pass 'Usage guardrails contain no automatic fan-out or retry rule'
   fi
 }
-
 repo_check() {
   repo="$1"
   label="$2"
@@ -222,10 +261,13 @@ contains "$config_root/policy/SHARED-INSTRUCTIONS.md" '## Agent lanes' 'Shared p
 contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Codex is the default' 'Shared policy defaults implementation to Codex'
 contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'docs/HANDOFF.md' 'Shared policy uses the slim project documentation contract'
 contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Implemented-by: <runtime/model>' 'Shared policy requires provenance trailers'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Routine sections and completions remain controller-only unless their plan says otherwise' 'Shared policy keeps routine completion review controller-only'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" "inside the work's authorized privacy, data, provider, and permission boundary" 'Shared completion review preserves authorization boundaries'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Interim sections follow their declared review tier' 'Shared completion gate preserves interim section commits'
 contains "$config_root/policy/CODEX-ADAPTER.md" 'read the closest project `AGENTS.md`' 'Codex reads the repository contract on entry'
-contains "$config_root/policy/CODEX-ADAPTER.md" 'tuned `executor_luna` role' 'Codex routes bounded implementation to executor_luna'
+contains "$config_root/policy/CODEX-ADAPTER.md" 'Delegate disjoint capsules or use `coordinator_terra` only when Anthony explicitly asks' 'Codex routes helpers only when explicitly authorized'
 contains "$config_root/policy/CODEX-ADAPTER.md" "native \`/review\`" 'Codex uses native review'
-contains "$config_root/policy/CODEX-ADAPTER.md" 'claude -p --model opus' 'Codex adapter defines the Opus review bridge'
+contains "$config_root/policy/CODEX-ADAPTER.md" 'Never interpolate brief text into a shell command or argument' 'Codex adapter defines the safe isolated Opus review bridge'
 contains "$config_root/policy/CLAUDE-ADAPTER.md" 'handoff defaults to the Codex lane' 'Claude hands implementation to Codex by default'
 contains "$config_root/policy/CLAUDE-ADAPTER.md" 'project-scoped `bypassPermissions`' 'Claude adapter records the accepted Desktop permission trade'
 contains "$config_root/policy/CLAUDE-ADAPTER.md" 'ADHD `SessionStart` hook remains deferred' 'Claude adapter keeps the ADHD hook deferred'
@@ -233,6 +275,7 @@ contains "$config_root/policy/AGY-ADAPTER.md" 'backup implementation runtime' 'A
 contains "$skills_root/project-lifecycle/SKILL.md" '## Keep one per-repository contract' 'Project lifecycle defines the repository contract'
 contains "$skills_root/project-lifecycle/SKILL.md" 'contains exactly `@AGENTS.md`' 'Project lifecycle keeps Claude instructions as a thin import'
 contains "$skills_root/project-lifecycle/SKILL.md" 'a numbered plan with a `## Build log`' 'Project lifecycle requires plan provenance'
+contains "$skills_root/project-lifecycle/SKILL.md" 'Report any exact blocker and leave completion pending' 'Project lifecycle blocks false completion when review is missing'
 
 if "$config_root/scripts/render-adapters.sh" --check >/dev/null 2>&1; then
   pass 'Generated Codex and Antigravity adapters match their sources'

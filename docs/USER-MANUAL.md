@@ -54,9 +54,9 @@ In Codex, use Plan mode. In Claude Code, say `/plan` or switch to Plan mode. Aft
 2. **Decide:** You answer only preference, church-rule, personal, or business questions that actually change the result.
 3. **Build:** One agent owns overlapping edits. Extra agents may research or review independently.
 4. **Verify:** The agent runs checks and, for user interfaces, uses the result like a real person would.
-5. **Review:** Important work receives a fresh, skeptical review focused on requirements, regressions, safety, or usability.
-6. **Finish:** Accepted findings are fixed, documentation and links are updated, and the work is committed and pushed privately.
-7. **Handoff:** You receive the outcome, direct link, evidence, backup status, and only the remaining steps that truly require you.
+5. **Records:** Documentation and links are updated so the implementation, tests, and project records form one complete payload.
+6. **Review:** Important high-risk work receives an independent review when it occurs. Routine completions use the controller's declared review tier; an independent reviewer is added only when the plan or Anthony asks for it. Accepted findings are fixed, then Anthony decides whether another review round is worth the cost. Tiny low-risk interim edits remain proportional.
+7. **Finish:** The reviewed work is committed, pushed privately, and handed off with the outcome, direct link, evidence, backup status, and only the remaining steps that truly require you.
 
 ## How Auto mode works
 

@@ -1,6 +1,6 @@
 # Creation Guide — how the AI operating system works
 
-Last verified: August 11, 2026
+Last verified: August 22, 2026
 
 ## Why this system exists
 
@@ -89,8 +89,8 @@ The shared loop is risk-based rather than ceremonial:
 3. Plan when uncertainty or consequences justify it.
 4. Execute routine reversible work directly.
 5. Verify with deterministic or visible evidence.
-6. Use a fresh, focused reviewer for important work.
-7. Repair, re-verify, document, commit, push, and hand off.
+6. Give important high-risk interim work its declared independent review. At project or full-plan completion, run the plan's declared controller review; add an independent review only when the plan or Anthony requests it.
+7. Repair and re-verify accepted findings once. Ask Anthony before any second review round, then commit, push, and hand off.
 
 Interface work adds a permanent design-to-build loop:
 
@@ -107,9 +107,9 @@ Parallel agents are valuable for genuinely independent workstreams, large read-h
 
 ## Codex model routing and review
 
-Codex keeps `gpt-5.6-sol` as the sole root/controller. It automatically chooses solo work, direct bounded `executor_luna` capsules, logical Terra supervision, or true `coordinator_terra` branches from the task shape; 100 is a ceiling, never a target. A coordinator normally supervises 8–12 explicit Luna children, remains behaviorally non-editing, and uses complete no-history capsules. Prompt-enforced path ownership, one-owner shared integration, `100 → 50 → 24 → 12` backpressure, and Sol-owned final synthesis keep the fan-out bounded. Required Sol reviews use Codex's native `/review`; sections marked `Sol + Opus` also invoke read-only Opus through `claude -p`, with a complete copy-paste brief and a pending-review record if the cross-runtime call fails.
+Codex keeps `gpt-5.6-sol` as the sole root/controller and stays solo by default. An approved `ultracode` request or plan may authorize named Luna/Terra helpers, with one-owner file integration and the existing canary safeguards. At completion, follow the plan's declared review tier; add an independent reviewer only for high-risk or explicitly requested work, and ask Anthony before any retry.
 
-This creates a deliberate blend: Sol owns decisions, synthesis, orchestration, Git, and completion; Luna executes clear bounded production work; `coordinator_terra` consolidates one workstream without editing; and reviewer roles remain independent. An explicit Terra implementation fallback is separate from the non-editing coordinator role. Terra does not review Codex's own code diffs — Claude grades Codex's code, never the reverse. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
+This creates a deliberate blend: Sol owns decisions, synthesis, orchestration, Git, and completion; Luna executes clear bounded production work; `coordinator_terra` consolidates one workstream without editing; and reviewer roles remain independent. An explicit Terra implementation fallback is separate from the non-editing coordinator role. Claude normally grades Codex's diffs; the read-only `reviewer_terra` role is the authorized-boundary exception, not a quota fallback. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
 
 Lane and model selection became **pool-aware** in August 2026. The providers bill to six independent quotas, and Claude's shared weekly is consistently the scarce one while Codex and Antigravity sit near idle, so each job routes to a pool with headroom and Claude's pool is reserved for plan authoring, code-diff review, and adjudication. The routing table, the continuous 80/95/100 rule, and the retry ladder live in `skills/steps/references/routing.md`; `scripts/check-routing-models.py` verifies during the monthly audit that every model it names still exists. A Claude-only `SessionStart` hook surfaces live utilization as a convenience — it cannot bind Codex or Antigravity, so the table, not the hook, is the runtime-neutral record.
 

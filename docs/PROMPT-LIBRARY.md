@@ -4,7 +4,7 @@ Use these as starting points. Replace the bracketed text or simply speak the sam
 
 ## Build or change an app
 
-> I want [feature or result] in [project]. It is for [users]. Keep [important behavior] unchanged. Inspect the current app and its guides first. Make the technical choices yourself, ask only about experience or business rules that materially change the result, test it like a first-time user, independently review important changes, update all documentation and links, and commit and push it privately.
+> I want [feature or result] in [project]. It is for [users]. Keep [important behavior] unchanged. Inspect the current app and its guides first. Make the technical choices yourself, ask only about experience or business rules that materially change the result, test it like a first-time user, update all documentation and links, use finish and verify, then commit and push it privately.
 
 ## Deep research
 
@@ -32,4 +32,4 @@ Use these as starting points. Replace the bracketed text or simply speak the sam
 
 ## Finish incomplete work
 
-> Use finish and verify. Exercise the real result, run the focused checks, inspect the changes, have a fresh reviewer look for false completion and regressions, resolve accepted findings, update documentation and links, commit and push privately, and give me the direct result and evidence.
+> Use finish and verify. Exercise the real result, run the focused checks, inspect the changes, update documentation and links, resolve reviewer findings, commit and push privately, then give me the direct result and evidence.

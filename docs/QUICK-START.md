@@ -2,7 +2,7 @@
 
 ## Say this
 
-> I want [outcome] for [people]. Keep [important thing] unchanged. Handle the technical work yourself, ask me only about decisions that change the result, verify it like a real user, have an independent reviewer check important work, update the guides, and back it up privately.
+> I want [outcome] for [people]. Keep [important thing] unchanged. Handle the technical work yourself, ask me only about decisions that change the result, verify it like a real user, update the affected guides, use finish and verify, and back it up privately.
 
 ## Choose a mode
 
