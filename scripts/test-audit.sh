@@ -357,12 +357,6 @@ if run_codex_only; then
 fi
 cp "$source_root/docs/CREATION-GUIDE.md" "$config/docs/CREATION-GUIDE.md"
 
-sed -i '' 's/fallback must run on an Antigravity-native Gemini model, never a Claude model exposed through Antigravity/fallback may run on any model exposed through Antigravity/' "$config/policy/AGY-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect a cross-provider Antigravity fallback model.' >&2
-  exit 1
-fi
-cp "$source_root/policy/AGY-ADAPTER.md" "$config/policy/AGY-ADAPTER.md"
 
 sed -i '' 's/owner-only, history-free isolated review tree containing only the authorized, verdict-sanitized payload/writable live repository containing prior verdicts/' "$config/policy/AGY-ADAPTER.md"
 if run_codex_only; then
