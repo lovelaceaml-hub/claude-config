@@ -452,9 +452,26 @@ echo
 # ---------------------------------------------------------------------------
 echo "--- 6. WAITING ON YOU (per-project handoff docs) ---"
 HANDOFF_RE='^#{1,3} .*(What Anthony (still )?needs|Remaining|Still[- ]pending|Pending|Blockers?|Gates?|Outstanding)'
+# Retired projects still carry a handoff full of steps that were true when the
+# project was alive. Listing those as "waiting on you" invents work: new-song-app
+# was merged into worship-duty-app and the project index says to leave it alone,
+# so its production steps will never be done and should never be asked for.
+# Add a folder name here when a project is retired or merged.
+RETIRED_PROJECTS='new-song-app'
+is_retired_path() {
+	for r in $RETIRED_PROJECTS; do
+		case "$1" in "$HOME/Projects/$r/"*) return 0 ;; esac
+	done
+	return 1
+}
+hskipped=0
 hcount=0
 while IFS= read -r h; do
 	is_job_path "$h" && continue
+	if is_retired_path "$h"; then
+		hskipped=$((hskipped + 1))
+		continue
+	fi
 	hits=$(grep -En "$HANDOFF_RE" "$h" 2>/dev/null | head -4)
 	[ -n "$hits" ] || continue
 	proj=$(pretty_name "$(dirname "$(dirname "$h")")")
@@ -465,10 +482,12 @@ while IFS= read -r h; do
 done < <(find "$HOME/Projects" -maxdepth 3 -iname 'HANDOFF*.md' -not -path '*/node_modules/*' 2>/dev/null | sort)
 grep -rl 'ACTIVATION PENDING' "$HOME/Projects"/*/docs/*.md 2>/dev/null | while IFS= read -r p; do
 	is_job_path "$p" && continue
+	is_retired_path "$p" && continue
 	echo "* ACTIVATION PENDING found in ${p/#$HOME\//~/}" | scrub
 done
 [ "$hcount" -eq 0 ] && echo "(no handoff doc lists a pending item)"
 echo "Handoff docs with pending headings: $hcount"
+[ "$hskipped" -gt 0 ] && echo "Skipped $hskipped handoff doc(s) belonging to retired projects: $RETIRED_PROJECTS"
 echo
 
 # ---------------------------------------------------------------------------
