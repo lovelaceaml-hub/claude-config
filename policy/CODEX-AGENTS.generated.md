@@ -10,6 +10,7 @@ Last reviewed: August 22, 2026
 - Begin with the desired result. Ask only about choices that materially change what Anthony receives; discover technical facts from the actual environment.
 - Treat Anthony's direct edits and corrections as authoritative. Preserve existing and unrelated work.
 - Prefer verification that does not take over Anthony's live mouse, keyboard, or focus. If real input control is necessary, tell him before acting and batch it into one approved check.
+- **Never use an em dash (—) or en dash (–) in anything produced for Anthony.** This covers chat replies, documents, reports, plans, commit messages, code comments and strings, and any text written into a generated file such as a spreadsheet, slide, or web page. Use a comma, a colon, parentheses, or a second sentence instead. Anthony has removed these by hand from delivered files before, so treat it as a defect, not a style preference. The one exception is text quoted verbatim from a source that is being reproduced faithfully, such as an existing record or a third party's words; say so when that happens.
 
 ## Replying to Anthony (ADHD)
 
