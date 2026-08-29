@@ -165,7 +165,7 @@ run_codex_orchestration_checks() {
   contains "$config_root/policy/CODEX-ADAPTER.md" 'Do not fan out until that preflight passes' 'Codex fan-out waits for canary proof'
   contains "$config_root/policy/CODEX-ADAPTER.md" "At project or full-plan completion, run the plan's declared controller review" 'Codex uses the declared review tier'
   contains "$config_root/policy/CODEX-ADAPTER.md" 'never launch it automatically for every completion' 'Codex does not launch independent review automatically'
-  contains "$config_root/policy/CODEX-ADAPTER.md" 'Do not rerun a rejected review automatically' 'Codex stops rejected review retries'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'shared five-consecutive-failure correction and retry rule' 'Codex enforces five-failure review retries'
   contains "$config_root/policy/CODEX-ADAPTER.md" 'The `codex-dispatch` exception remains authoritative' 'Codex preserves the dispatch controller'
   contains "$config_root/policy/CODEX-ADAPTER.md" 'Keep any requested independent review inside the authorized provider boundary' 'Codex keeps review inside the authorized provider boundary'
   contains "$config_root/policy/CODEX-ADAPTER.md" 'sandbox_permissions: require_escalated' 'Codex Claude review crosses the Keychain boundary explicitly'
@@ -192,15 +192,15 @@ run_codex_orchestration_checks() {
   contains "$skills_root/steps/SKILL.md" '**Helper agents** — use only when Anthony or the approved plan explicitly authorizes' 'Steps helpers require explicit authorization'
   contains "$skills_root/steps/SKILL.md" '**Full fan-out** — opt-in only' 'Steps fan-out is opt-in'
   contains "$skills_root/steps/SKILL.md" "Run the section's declared review tier once" 'Steps runs one declared review tier'
-  contains "$skills_root/steps/SKILL.md" 'ask Anthony before any second review round' 'Steps asks before a second review'
+  contains "$skills_root/steps/SKILL.md" 'Ask Anthony only after five consecutive unsuccessful results for the same gate' 'Steps enforces five-failure review retries'
   contains "$skills_root/steps/SKILL.md" 'Do not create a background-task chip automatically' 'Steps does not create chips automatically'
   contains "$skills_root/steps/SKILL.md" 'Create exactly one only after Anthony explicitly asks' 'Steps creates one chip only after explicit approval'
   contains "$skills_root/steps/SKILL.md" 'Do not auto-archive, call session-management tools' 'Steps does not auto-archive chats'
 
   contains "$skills_root/finish-and-verify/SKILL.md" "Routine completions use the controller's review once and do not start an independent reviewer automatically" 'Finish-and-verify uses one routine controller review'
-  contains "$skills_root/finish-and-verify/SKILL.md" 'Do not create another review round automatically' 'Finish-and-verify blocks review loops'
+  contains "$skills_root/finish-and-verify/SKILL.md" 'five-consecutive-failure correction and retry loop' 'Finish-and-verify enforces five-failure review retries'
   contains "$skills_root/steps/references/routing.md" 'stop and report the failure' 'Routing stops infrastructure retries'
-  contains "$skills_root/steps/references/routing.md" 'Never resume or retry automatically' 'Routing stops rejected-review retries'
+  contains "$skills_root/steps/references/routing.md" 'five consecutive unsuccessful review results' 'Routing enforces five-failure review retries'
 
   # Keep the isolation and provider-boundary checks in the skill that is loaded
   # only for review work, rather than bloating every Claude prompt with them.

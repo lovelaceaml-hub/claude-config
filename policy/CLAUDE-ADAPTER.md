@@ -9,7 +9,7 @@
 - Use `/context`, `/memory`, `/compact`, and `/clear` to protect the context budget. Auto memory is helpful recall, not the authoritative home of rules.
 - Use skills for detailed repeatable procedures. Local personal skills are not automatically available in Claude cloud or Cowork; use repository skills or installed plugins when cloud portability is required.
 - Delegate independent research or review only when Anthony explicitly asks, the current plan declares it, or the work is genuinely high-risk. Claude stays solo by default; `ultracode` is an explicit opt-in, never a standing authorization. Keep one writer for overlapping files and return summaries rather than noisy logs.
-- At project or full-plan completion, run only the review tier the plan or Anthony requested. Never launch a fresh reviewer automatically for routine work, and never rerun a review loop without Anthony's approval; after one rejected review, report the finding and stop.
+- At project or full-plan completion, run only the review tier the plan or Anthony requested. Never launch a fresh reviewer automatically for routine work. For a required review that does not pass, follow the shared five-consecutive-failure correction and retry rule.
 - Give important work an executable or visible success check. UI work requires a human-like browser walkthrough when practical.
 - Use hooks only for narrow deterministic enforcement or notification. Never create a broad auto-approval hook or an automatic deploy hook.
 - **Pool-status `SessionStart` hook (installed 2026-08-21).** `~/.claude/scripts/pool-status-hook.py`
