@@ -110,6 +110,10 @@ Start a fresh Claude session and check `/context` or `/memory`. It should load t
 
 Start a fresh Codex task inside `~/Projects`. It should load the generated shared policy plus the Codex adapter and discover the shared skills.
 
+The first time Codex sends an isolated review to Claude, approve the narrow `/Users/anthony/.claude/scripts/run-codex-claude-review.sh` command prefix. That launcher runs outside the workspace sandbox only so the native Claude executable can read its existing macOS Keychain credential; Claude's reviewer tools, customizations, connectors, session persistence, and live-repository access remain disabled.
+
+Approve `/Users/anthony/.claude/scripts/run-codex-claude-agent.sh` when Codex first requests bounded Claude analysis. That bridge is read-only: it confines file access to one project and disables commands, edits, web access, connectors, customizations, and session persistence.
+
 Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices. For a clearly separable large task, Codex should also describe Sol leading, Terra handling substantial parallel work, and Luna handling fast, repeatable work.
 
 In that fresh Codex task, ask it to launch a no-file Luna probe. If the launcher does not expose `gpt-5.6-luna`, keep the documented Terra fallback and recheck after the next Codex update.

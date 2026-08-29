@@ -14,6 +14,8 @@ expected_codex="$config_root/policy/CODEX-AGENTS.generated.md"
 expected_agy="$config_root/policy/AGY-AGENTS.generated.md"
 codex_agents="$codex_home/agents"
 codex_role_source="${AI_OS_CODEX_ROLE_SOURCE:-/Users/anthony/Projects/codex-workflow/codex-agents}"
+codex_claude_review_launcher="$config_root/scripts/run-codex-claude-review.sh"
+codex_claude_agent_launcher="$config_root/scripts/run-codex-claude-agent.sh"
 failures=0
 warnings=0
 
@@ -166,6 +168,14 @@ run_codex_orchestration_checks() {
   contains "$config_root/policy/CODEX-ADAPTER.md" 'Do not rerun a rejected review automatically' 'Codex stops rejected review retries'
   contains "$config_root/policy/CODEX-ADAPTER.md" 'The `codex-dispatch` exception remains authoritative' 'Codex preserves the dispatch controller'
   contains "$config_root/policy/CODEX-ADAPTER.md" 'Keep any requested independent review inside the authorized provider boundary' 'Codex keeps review inside the authorized provider boundary'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'sandbox_permissions: require_escalated' 'Codex Claude review crosses the Keychain boundary explicitly'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'authentication is unknown, not logged out' 'Codex does not misreport sandboxed Claude authentication'
+  contains "$config_root/policy/CODEX-ADAPTER.md" '/Users/anthony/.claude/scripts/run-codex-claude-agent.sh' 'Codex uses the bounded Claude agent launcher'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'retain its session ID' 'Codex preserves long-running Claude review sessions'
+  contains "$config_root/policy/CODEX-ADAPTER.md" 'Do not broaden it for implementation' 'Codex keeps Claude implementation in the declared lane'
+  contains "$config_root/docs/CREATION-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Creation guide uses the canonical Claude review launcher path'
+  contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Setup guide uses the canonical Claude review launcher path'
+  contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-agent.sh' 'Setup guide uses the canonical Claude agent launcher path'
 
   contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Fresh chats and background tasks are opt-in' 'Claude background chats are opt-in'
   contains "$config_root/policy/CLAUDE-ADAPTER.md" 'only when Anthony or the approved plan explicitly authorizes that work' 'Fable helper dispatch is explicitly authorized'
@@ -200,6 +210,49 @@ run_codex_orchestration_checks() {
   contains "$skills_root/steps/SKILL.md" 'Credentials never cross providers or enter reviewer payloads' 'Review keeps credentials out of payloads'
   contains "$skills_root/steps/SKILL.md" 'Plan mode alone in the live repository is insufficient' 'Plan mode is not write isolation'
   contains "$skills_root/steps/SKILL.md" 'Delete every isolated review root and prompt after the final verdict or abandonment' 'Review payloads are deleted after use'
+  contains "$skills_root/steps/SKILL.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Steps uses the fixed Codex Claude review launcher'
+  contains "$skills_root/steps/SKILL.md" 'sandbox_permissions: require_escalated' 'Steps crosses the Keychain boundary for Claude review'
+  contains "$skills_root/steps/SKILL.md" 'Claude implementation is a lane assignment, not a hidden agent call' 'Steps keeps Claude implementation in the declared lane'
+
+  if [ -x "$codex_claude_review_launcher" ]; then
+    pass 'Codex Claude review launcher is executable'
+  else
+    fail 'Codex Claude review launcher is executable'
+  fi
+  contains "$codex_claude_review_launcher" 'claude_bin="/Users/anthony/.local/bin/claude"' 'Review launcher pins the native Claude executable'
+  contains "$codex_claude_review_launcher" "PATH='/usr/bin:/bin:/usr/sbin:/sbin'" 'Review launcher uses only the trusted system PATH'
+  contains "$codex_claude_review_launcher" '/private/tmp/codex-claude-review.*' 'Review launcher requires a narrow isolated root'
+  contains "$codex_claude_review_launcher" 'shasum -a 256 -c MANIFEST.sha256' 'Review launcher verifies the isolated payload manifest'
+  contains "$codex_claude_review_launcher" 'manifest does not enumerate every payload file exactly once' 'Review launcher rejects unlisted payload files'
+  contains "$codex_claude_review_launcher" '--safe-mode --strict-mcp-config' 'Review launcher disables Claude customizations'
+  contains "$codex_claude_review_launcher" '--disable-slash-commands --tools "" --no-session-persistence' 'Review launcher disables model-visible tools'
+  contains "$codex_claude_review_launcher" '--output-format json' 'Review launcher requests structured Claude output'
+  contains "$codex_claude_review_launcher" '--json-schema "$review_schema"' 'Review launcher requires schema-constrained output'
+  contains "$codex_claude_review_launcher" 'NO_MATERIAL_FINDINGS' 'Review launcher validates an allowed verdict'
+  contains "$codex_claude_review_launcher" "(.structured_output.review | type) == \"string\"" 'Review launcher validates review text'
+  contains "$codex_claude_review_launcher" "(.structured_output.review | gsub(\"[[:space:]]\"; \"\") | length)" 'Review launcher rejects empty review text'
+  contains "$codex_claude_review_launcher" '/private/tmp/codex-claude-review-result.*' 'Review launcher requires a durable owner-only result path'
+  contains "$codex_claude_review_launcher" 'Claude review diagnostic:' 'Review launcher preserves failure diagnostics'
+  contains "$codex_claude_review_launcher" 'result file appeared before the atomic write' 'Review launcher rechecks the new result path before rename'
+
+  if [ -x "$codex_claude_agent_launcher" ]; then
+    pass 'Codex Claude agent launcher is executable'
+  else
+    fail 'Codex Claude agent launcher is executable'
+  fi
+  contains "$codex_claude_agent_launcher" 'claude_bin="/Users/anthony/.local/bin/claude"' 'Agent launcher pins the native Claude executable'
+  contains "$codex_claude_agent_launcher" "PATH='/usr/bin:/bin:/usr/sbin:/sbin'" 'Agent launcher uses only the trusted system PATH'
+  contains "$codex_claude_agent_launcher" '/Users/anthony/Projects/*' 'Agent launcher requires one project root'
+  contains "$codex_claude_agent_launcher" '--restricted --safe-mode --strict-mcp-config' 'Agent launcher confines file tools and disables customizations'
+  contains "$codex_claude_agent_launcher" '--tools "Read,Glob,Grep"' 'Agent launcher allows only read-only file tools'
+  contains "$codex_claude_agent_launcher" '--disallowedTools "Bash,Edit,Write,WebFetch,WebSearch,NotebookEdit"' 'Agent launcher blocks commands, writes, and web access'
+  contains "$codex_claude_agent_launcher" 'symlink whose target escapes the approved root' 'Agent launcher rejects symlink escapes'
+  contains "$codex_claude_agent_launcher" '--system-prompt "$agent_system_prompt"' 'Agent launcher treats repository instructions as inert'
+  contains "$codex_claude_agent_launcher" '--output-format json' 'Agent launcher requests structured Claude output'
+  contains "$codex_claude_agent_launcher" "gsub(\"[[:space:]]\"; \"\") | length" 'Agent launcher rejects an empty result'
+  contains "$codex_claude_agent_launcher" '/private/tmp/codex-claude-agent-result.*' 'Agent launcher requires a durable owner-only result path'
+  contains "$codex_claude_agent_launcher" 'Claude agent diagnostic:' 'Agent launcher preserves failure diagnostics'
+  contains "$codex_claude_agent_launcher" 'result file appeared before the atomic write' 'Agent launcher rechecks the new result path before rename'
 
   forbidden='Automatic Codex fan-out supersedes|selects that topology automatically inside an approved section|automatic fan-out.*no keyword|retry in a fresh thread with a sharpened work order and a new canary'
   if grep -Eiq -- "$forbidden"       "$config_root/policy/CODEX-ADAPTER.md"       "$config_root/policy/CLAUDE-ADAPTER.md"       "$config_root/policy/AGY-ADAPTER.md"       "$skills_root/steps/SKILL.md"       "$skills_root/steps/CODEX-HANDOFF.md"       "$skills_root/steps/references/routing.md"       "$skills_root/finish-and-verify/SKILL.md"; then

@@ -245,6 +245,41 @@ if run_codex_only; then
 fi
 cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
 
+sed -i '' 's/Do not broaden it for implementation/Allow implementation through the agent bridge/' "$config/policy/CODEX-ADAPTER.md"
+if run_codex_only; then
+  echo 'Audit failed to detect hidden Claude implementation permission.' >&2
+  exit 1
+fi
+cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
+
+sed -i '' 's#/Users/anthony/.claude/scripts/run-codex-claude-review.sh#scripts/run-codex-claude-review.sh#' "$config/docs/CREATION-GUIDE.md"
+if run_codex_only; then
+  echo 'Audit failed to detect a noncanonical Claude review path in the creation guide.' >&2
+  exit 1
+fi
+cp "$source_root/docs/CREATION-GUIDE.md" "$config/docs/CREATION-GUIDE.md"
+
+sed -i '' 's#/Users/anthony/.claude/scripts/run-codex-claude-review.sh#scripts/run-codex-claude-review.sh#' "$config/docs/SETUP-GUIDE.md"
+if run_codex_only; then
+  echo 'Audit failed to detect a noncanonical Claude review path in the setup guide.' >&2
+  exit 1
+fi
+cp "$source_root/docs/SETUP-GUIDE.md" "$config/docs/SETUP-GUIDE.md"
+
+sed -i '' 's#/Users/anthony/.claude/scripts/run-codex-claude-agent.sh#scripts/run-codex-claude-agent.sh#' "$config/docs/SETUP-GUIDE.md"
+if run_codex_only; then
+  echo 'Audit failed to detect a noncanonical Claude agent path in the setup guide.' >&2
+  exit 1
+fi
+cp "$source_root/docs/SETUP-GUIDE.md" "$config/docs/SETUP-GUIDE.md"
+
+sed -i '' 's/Claude implementation is a lane assignment, not a hidden agent call/Claude implementation may use the hidden agent bridge/' "$skills/steps/SKILL.md"
+if run_codex_only; then
+  echo 'Audit failed to detect hidden Claude implementation in Steps.' >&2
+  exit 1
+fi
+cp -R "$source_root/skills/steps/." "$skills/steps/"
+
 sed -i '' 's/launch a fresh Codex process or task rooted in the named non-sensitive repository/reuse the current process from any working directory/' "$config/policy/CODEX-ADAPTER.md"
 if run_codex_only; then
   echo 'Audit failed to detect removal of the fresh non-sensitive canary root.' >&2
@@ -1653,19 +1688,110 @@ if run_codex_only; then
 fi
 cp -R "$source_root/skills/steps/." "$skills/steps/"
 
-sed -i '' 's/--safe-mode --strict-mcp-config/--permission-mode plan/' "$skills/steps/SKILL.md"
+sed -i '' 's/--safe-mode --strict-mcp-config/--permission-mode plan/' "$config/scripts/run-codex-claude-review.sh"
 if run_codex_only; then
   echo 'Audit failed to detect inherited Claude customizations in Opus review.' >&2
   exit 1
 fi
-cp -R "$source_root/skills/steps/." "$skills/steps/"
+cp "$source_root/scripts/run-codex-claude-review.sh" "$config/scripts/run-codex-claude-review.sh"
 
-sed -i '' 's/--disable-slash-commands --tools "" --no-session-persistence/--tools default/' "$skills/steps/SKILL.md"
+sed -i '' "s#PATH='/usr/bin:/bin:/usr/sbin:/sbin'#PATH='/tmp:/usr/bin:/bin'#" "$config/scripts/run-codex-claude-review.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect an untrusted Claude review PATH.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-review.sh" "$config/scripts/run-codex-claude-review.sh"
+
+sed -i '' 's/manifest does not enumerate every payload file exactly once/manifest accepts unlisted files/' "$config/scripts/run-codex-claude-review.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect incomplete Claude review manifest enforcement.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-review.sh" "$config/scripts/run-codex-claude-review.sh"
+
+sed -i '' 's/Claude review diagnostic:/Review failed:/' "$config/scripts/run-codex-claude-review.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect discarded Claude review diagnostics.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-review.sh" "$config/scripts/run-codex-claude-review.sh"
+
+sed -i '' 's/--disable-slash-commands --tools "" --no-session-persistence/--tools default/' "$config/scripts/run-codex-claude-review.sh"
 if run_codex_only; then
   echo 'Audit failed to detect model-visible tools enabled for Opus review.' >&2
   exit 1
 fi
+cp "$source_root/scripts/run-codex-claude-review.sh" "$config/scripts/run-codex-claude-review.sh"
+
+sed -i '' 's/--output-format json/--output-format text/' "$config/scripts/run-codex-claude-review.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect unstructured Claude review output.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-review.sh" "$config/scripts/run-codex-claude-review.sh"
+
+sed -i '' 's/(.structured_output.review | gsub("\[\[:space:\]\]"; "") | length) > 0/true/' "$config/scripts/run-codex-claude-review.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect acceptance of an empty Claude review.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-review.sh" "$config/scripts/run-codex-claude-review.sh"
+
+sed -i '' 's/--json-schema "$review_schema"/--json-schema "{}"/' "$config/scripts/run-codex-claude-review.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect a missing Claude review schema.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-review.sh" "$config/scripts/run-codex-claude-review.sh"
+
+sed -i '' 's/--restricted --safe-mode --strict-mcp-config/--safe-mode --strict-mcp-config/' "$config/scripts/run-codex-claude-agent.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect an unconfined Claude agent call.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-agent.sh" "$config/scripts/run-codex-claude-agent.sh"
+
+sed -i '' "s#PATH='/usr/bin:/bin:/usr/sbin:/sbin'#PATH='/tmp:/usr/bin:/bin'#" "$config/scripts/run-codex-claude-agent.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect an untrusted Claude agent PATH.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-agent.sh" "$config/scripts/run-codex-claude-agent.sh"
+
+sed -i '' 's/Claude agent diagnostic:/Agent failed:/' "$config/scripts/run-codex-claude-agent.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect discarded Claude agent diagnostics.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-agent.sh" "$config/scripts/run-codex-claude-agent.sh"
+
+sed -i '' 's/--tools "Read,Glob,Grep"/--tools "Read,Glob,Grep,Edit,Bash"/' "$config/scripts/run-codex-claude-agent.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect write and command tools in the Claude agent launcher.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-agent.sh" "$config/scripts/run-codex-claude-agent.sh"
+
+sed -i '' 's/project contains a symlink whose target escapes the approved root/project symlink accepted/' "$config/scripts/run-codex-claude-agent.sh"
+if run_codex_only; then
+  echo 'Audit failed to detect missing Claude agent symlink protection.' >&2
+  exit 1
+fi
+cp "$source_root/scripts/run-codex-claude-agent.sh" "$config/scripts/run-codex-claude-agent.sh"
+
+sed -i '' 's/sandbox_permissions: require_escalated/sandbox_permissions: use_default/' "$skills/steps/SKILL.md"
+if run_codex_only; then
+  echo 'Audit failed to detect a Claude review left inside the Codex Keychain sandbox.' >&2
+  exit 1
+fi
 cp -R "$source_root/skills/steps/." "$skills/steps/"
+
+sed -i '' 's/authentication is unknown, not logged out/authentication means logged out/' "$config/policy/CODEX-ADAPTER.md"
+if run_codex_only; then
+  echo 'Audit failed to detect sandboxed Claude authentication misreporting.' >&2
+  exit 1
+fi
+cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
 
 sed -i '' 's/prompt must be self-contained: it may not instruct the reviewer to open any path/prompt may point the reviewer at live absolute paths/' "$skills/steps/SKILL.md"
 if run_codex_only; then
