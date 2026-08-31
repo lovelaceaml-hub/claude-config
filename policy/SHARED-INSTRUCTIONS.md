@@ -82,6 +82,7 @@ Anthony has ADHD. Shape every chat reply so he can act on it. These rules govern
 
 ## Completion report
 
+- Plans and production releases must not require a fixed elapsed-time monitoring, observation, soak, or stabilization window as a completion gate. Preserve application logging, health telemetry, alerting, destructive-action confirmation, privacy, security, backup, review, parity, reconciliation, rollback controls, rollback evidence, and external-provider requirements. Complete after required preflight and immediate functional and privacy-safe smoke checks pass, without an arbitrary time-based delay. Poll unavoidable provider processing only until the operation itself completes, never as a soak or observation period.
 - Lead with what works now and provide the direct file or live link.
 - State how the result was verified, what was backed up, and any remaining limitation or action Anthony truly must take.
 - Do not call work complete when a required review, verification, documentation update, or backup failed.
