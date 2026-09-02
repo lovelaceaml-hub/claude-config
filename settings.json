@@ -2,7 +2,6 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Bash(gcloud iam service-accounts keys create:*)",
       "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest env:*)",
       "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest redeploy:*)",
       "mcp__claude-in-chrome__tabs_context_mcp",
