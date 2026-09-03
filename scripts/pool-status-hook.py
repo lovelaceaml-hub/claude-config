@@ -33,7 +33,11 @@ SHOWN = [
     ("claude", "seven_day", "claude week"),
     ("claude", "seven_day_fable", "fable week"),
     ("codex", "primary", "codex primary"),
-    ("codex", "spark", "codex spark"),
+    ("codex", "spark", "codex spark 5h"),
+    # Spark's WEEKLY window is the one that actually gates it for days. Showing only
+    # the 5-hour window announced "codex spark 0%" on 2026-09-03 while every Spark
+    # call was being refused until 2026-09-08.
+    ("codex", "spark_weekly", "codex spark week"),
     ("antigravity", "gemini_weekly_bucket", "gemini week"),
 ]
 
@@ -118,8 +122,10 @@ def main():
     print(
         "  Claude's weekly is the scarce pool: reserve it for plan authoring, "
         "code-diff review, and adjudication. Route implementation, "
-        "verification, exploration, and internal prose to Codex. "
-        "A window shown as unknown is NOT headroom."
+        "verification, exploration, and internal prose to Gemini 3.8 Flash, "
+        "with Codex Luna as the alternate (Anthony's routing change, 2026-09-03). "
+        "A window shown as unknown is NOT headroom, and a 0% window whose pool "
+        "still refuses calls is not headroom either: probe before you trust it."
     )
 
 
