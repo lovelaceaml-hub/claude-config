@@ -146,7 +146,7 @@ function parseIndexFile(content) {
       review: cells[5],
       depends_on: cells[6],
     }))
-    .filter((r) => /^L\d+$/i.test(r.lane || ''));
+    .filter((r) => /^[A-Za-z0-9]+$/.test(r.lane || ''));
 
   const baselineRows = parseSimpleTable(content, /^##\s+Baselines\s*$/m).map((cells) => ({
     repo: cells[0],
@@ -273,11 +273,16 @@ function buildLaneMap(runTreeDir, indexInfo) {
 function pickIntegrationLane(lanes) {
   if (lanes.length === 0) return null;
   const candidates = lanes.filter((l) => l.depends_on.length > 1);
-  if (candidates.length === 1) return candidates[0];
-  if (candidates.length > 1) {
-    return candidates.reduce((a, b) => (laneNumber(b.id) > laneNumber(a.id) ? b : a));
+  if (candidates.length === 0) {
+    // No lane declares two or more dependencies (every freshly seeded
+    // tree looks like this): there is no integration lane yet. Render
+    // every lane as an ordinary column and draw no bottom bar, rather
+    // than guessing that the highest-numbered lane is the integration
+    // lane.
+    return null;
   }
-  return lanes.reduce((a, b) => (laneNumber(b.id) > laneNumber(a.id) ? b : a));
+  if (candidates.length === 1) return candidates[0];
+  return candidates.reduce((a, b) => (laneNumber(b.id) > laneNumber(a.id) ? b : a));
 }
 
 // ---------------------------------------------------------------------

@@ -10,18 +10,30 @@
 # inputs leaves the tree byte-identical the second time (existing files are
 # left untouched, so timestamps are not regenerated).
 #
-# Recognized headers, one unit of work per matching line:
-#   ### Lane <id>: Title       -> lane id L<id>
-#   ### Section <id>: Title    -> lane id S<id>
-#   ### Step <id>: Title       -> lane id ST<id>
-#   ### Phase <id>: Title      -> lane id P<id>
-# The separator after the id may be a colon, a plain hyphen run, an en
-# dash, or an em dash (the steps skill uses an em dash form such as
+# Recognized headers, one unit of work per matching line, at heading
+# level 2, 3, or 4 (## through ####):
+#   ## or ### or #### Lane <id>: Title       -> lane id L<id>
+#   ## or ### or #### Section <id>: Title    -> lane id S<id>
+#   ## or ### or #### Step <id>: Title       -> lane id ST<id>
+#   ## or ### or #### Phase <id>: Title      -> lane id P<id>
+# A plan that mixes heading levels (for example a "## Section 1" whose
+# children are "### Lane A" headers) has every matching header at every
+# recognized level picked up; nesting is not otherwise interpreted. The
+# separator after the id may be a colon, a plain hyphen run, an en dash,
+# or an em dash (the steps skill uses an em dash form such as
 # "### Section 4 [em dash] Wire the booking form"). Ids may be
 # alphanumeric (for example A2), not only numeric. If a plan has no
-# header matching any of these four keywords, nothing is created and the
-# script exits 1 with a clear message, so a Steps or Full project plan
-# never leaves behind empty folders it cannot fill in.
+# header matching any of these four keywords at any of these three
+# levels, nothing is created and the script exits 1 with a clear
+# message, so a Steps or Full project plan never leaves behind empty
+# folders it cannot fill in.
+#
+# Re-running against a plan whose record tree already has an INDEX.md:
+# lane files for any newly discovered header are still seeded, but
+# INDEX.md itself is never rewritten. If INDEX.md is missing a table row
+# or a comment block for a lane the plan now has, this prints a warning
+# naming that lane to stderr and still exits 0; update INDEX.md by hand
+# or regenerate the run tree.
 #
 # bash 3.2 compatible (macOS default). No dependencies beyond coreutils,
 # grep, sed, awk. This script's own source never contains a literal em
@@ -73,16 +85,18 @@ map_prefix() {
   esac
 }
 
-# Extracts every "### Lane|Section|Step|Phase <id><sep> Title" header from
-# the plan file and prints three tab-separated fields per line: keyword,
-# id, title. <sep> may be a colon or a run of hyphen/en dash/em dash
-# characters. Never matches on partial keywords (a plan heading such as
-# "### Sectional notes" is not a header this script understands).
+# Extracts every "## or ### or #### Lane|Section|Step|Phase <id><sep>
+# Title" header from the plan file (any of the three heading levels,
+# every matching header taken regardless of level) and prints three
+# tab-separated fields per line: keyword, id, title. <sep> may be a
+# colon or a run of hyphen/en dash/em dash characters. Never matches on
+# partial keywords (a plan heading such as "### Sectional notes" is not
+# a header this script understands).
 extract_headers() {
   awk -v emd="$EM_DASH" -v end="$EN_DASH" '
-    /^### (Lane|Section|Step|Phase)[ \t]+[A-Za-z0-9]+/ {
+    /^(##|###|####)[ \t]+(Lane|Section|Step|Phase)[ \t]+[A-Za-z0-9]+/ {
       line = $0
-      sub(/^### /, "", line)
+      sub(/^#+[ \t]+/, "", line)
       sp = index(line, " ")
       if (sp == 0) { next }
       keyword = substr(line, 1, sp - 1)
@@ -128,7 +142,7 @@ trap 'rm -f "$HEADER_LIST_FILE"' EXIT
 extract_headers > "$HEADER_LIST_FILE"
 
 if [ ! -s "$HEADER_LIST_FILE" ]; then
-  echo "new-run-tree.sh: no recognized headers (### Lane|Section|Step|Phase <id>: Title, or with a hyphen/en dash/em dash separator) found in $PLAN_PATH" >&2
+  echo "new-run-tree.sh: no recognized headers (## or ### or #### Lane|Section|Step|Phase <id>: Title, or with a hyphen/en dash/em dash separator) found in $PLAN_PATH" >&2
   exit 1
 fi
 
@@ -230,6 +244,27 @@ if [ ! -f "$INDEX_FILE" ]; then
       printf '<!-- lane: %s state: planned model: pending worktree: pending review: pending updated: %s -->\n' "$lane_id" "$ts"
     done < "$HEADER_LIST_FILE"
   } > "$INDEX_FILE"
+else
+  # INDEX.md already exists: never rewrite it, but warn (and still exit
+  # 0) if a header the plan now has is missing either its table row or
+  # its comment block, so a plan that gained a unit does not go stale
+  # silently.
+  missing_lanes=""
+  while IFS="$(printf '	')" read -r keyword id title; do
+    [ -z "$keyword" ] && continue
+    prefix=$(map_prefix "$keyword")
+    lane_id="$prefix$id"
+    has_row=0
+    has_comment=0
+    grep -qF "| $lane_id |" "$INDEX_FILE" && has_row=1 || true
+    grep -qF "<!-- lane: $lane_id " "$INDEX_FILE" && has_comment=1 || true
+    if [ "$has_row" -eq 0 ] || [ "$has_comment" -eq 0 ]; then
+      missing_lanes="$missing_lanes $lane_id"
+    fi
+  done < "$HEADER_LIST_FILE"
+  if [ -n "$missing_lanes" ]; then
+    echo "new-run-tree.sh: warning:$missing_lanes not listed in $INDEX_FILE (missing a table row or a comment block); INDEX.md was not modified. Update it by hand or regenerate the run tree." >&2
+  fi
 fi
 
 echo "Run tree ready at $RUN_DIR"
