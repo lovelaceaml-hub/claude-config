@@ -376,17 +376,24 @@ function buildHtml({ indexInfo, lanes, decisions, logs }) {
     topLanes.forEach((lane, i) => {
       if (integrationLane.depends_on.includes(lane.id)) {
         const cx = ((i + 0.5) / n) * 100;
+        // Coordinates are percentages resolved directly against the
+        // rendered SVG viewport (no viewBox on this element), so there is
+        // no non-uniform coordinate-system scale to distort the stroke or
+        // the arrowhead the way a square viewBox stretched with
+        // preserveAspectRatio="none" over a wide, short box would.
+        // vector-effect keeps the stroke a constant on-screen width even
+        // if a future change reintroduces a transform.
         paths.push(
-          `<line x1="${cx}" y1="2" x2="${cx}" y2="94" class="dep-arrow" marker-end="url(#arrowhead)" />`
+          `<line x1="${cx}%" y1="4%" x2="${cx}%" y2="96%" vector-effect="non-scaling-stroke" class="dep-arrow" marker-end="url(#arrowhead)" />`
         );
       }
     });
     if (paths.length > 0) {
       arrowsSvg = `
     <div class="arrows-gap">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="arrows-svg" aria-hidden="true">
+      <svg class="arrows-svg" aria-hidden="true">
         <defs>
-          <marker id="arrowhead" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="6" markerHeight="6" orient="auto">
+          <marker id="arrowhead" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto">
             <path d="M0,0 L10,0 L5,10 z" class="dep-arrowhead" />
           </marker>
         </defs>

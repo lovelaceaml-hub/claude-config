@@ -5,13 +5,28 @@
 #   new-run-tree.sh <project-docs-dir> <plan-id> <plan-path>
 #
 # Creates <project-docs-dir>/runs/<plan-id>/{lanes,research,decisions,logs,board}
-# and an INDEX.md that links the plan file and lists every lane parsed from
-# the plan's "### Lane N: Title" headers. Idempotent: running it twice on the
-# same inputs leaves the tree byte-identical the second time (existing files
-# are left untouched, so timestamps are not regenerated).
+# and an INDEX.md that links the plan file and lists every unit of work
+# parsed from the plan's headers. Idempotent: running it twice on the same
+# inputs leaves the tree byte-identical the second time (existing files are
+# left untouched, so timestamps are not regenerated).
+#
+# Recognized headers, one unit of work per matching line:
+#   ### Lane <id>: Title       -> lane id L<id>
+#   ### Section <id>: Title    -> lane id S<id>
+#   ### Step <id>: Title       -> lane id ST<id>
+#   ### Phase <id>: Title      -> lane id P<id>
+# The separator after the id may be a colon, a plain hyphen run, an en
+# dash, or an em dash (the steps skill uses an em dash form such as
+# "### Section 4 [em dash] Wire the booking form"). Ids may be
+# alphanumeric (for example A2), not only numeric. If a plan has no
+# header matching any of these four keywords, nothing is created and the
+# script exits 1 with a clear message, so a Steps or Full project plan
+# never leaves behind empty folders it cannot fill in.
 #
 # bash 3.2 compatible (macOS default). No dependencies beyond coreutils,
-# grep, sed, awk.
+# grep, sed, awk. This script's own source never contains a literal em
+# dash or en dash character; both are built at runtime from their UTF-8
+# byte escapes so the separator can still be matched.
 
 set -eu
 
@@ -36,43 +51,98 @@ DECISIONS_DIR="$RUN_DIR/decisions"
 LOGS_DIR="$RUN_DIR/logs"
 BOARD_DIR="$RUN_DIR/board"
 
-mkdir -p "$LANES_DIR" "$RESEARCH_DIR" "$DECISIONS_DIR" "$LOGS_DIR" "$BOARD_DIR"
-
 # UTC timestamp in the form 2026-09-05T02:30Z, used only when a file does
 # not already exist.
 now_utc() {
   date -u +"%Y-%m-%dT%H:%MZ"
 }
 
-# Extract "### Lane N: Title" headers from the plan file. Prints two
-# tab-separated fields per line: the lane number and the title text.
-# Matches headers such as:
-#   ### Lane 0: Attack this plan (read-only, runs alongside everything)
-#   ### Lane 6: Integration (sequential, last; Fable)
-extract_lanes() {
-  grep -E '^### Lane [0-9]+:' "$PLAN_PATH" | while IFS= read -r line; do
-    # Strip the leading "### Lane " marker.
-    rest=${line#'### Lane '}
-    num=$(printf '%s' "$rest" | sed -E 's/^([0-9]+):.*/\1/')
-    title=$(printf '%s' "$rest" | sed -E 's/^[0-9]+:[[:space:]]*//')
-    printf '%s\t%s\n' "$num" "$title"
-  done
+# Built from UTF-8 byte escapes rather than typed as literal glyphs, so
+# this file's own source never contains an em dash or en dash character.
+EM_DASH=$(printf '\xe2\x80\x94')
+EN_DASH=$(printf '\xe2\x80\x93')
+
+# Maps a header keyword to the lane id prefix it produces.
+map_prefix() {
+  case "$1" in
+    Lane) printf 'L' ;;
+    Section) printf 'S' ;;
+    Step) printf 'ST' ;;
+    Phase) printf 'P' ;;
+    *) printf '' ;;
+  esac
 }
 
-LANE_LIST_FILE=$(mktemp)
-trap 'rm -f "$LANE_LIST_FILE"' EXIT
-extract_lanes > "$LANE_LIST_FILE"
+# Extracts every "### Lane|Section|Step|Phase <id><sep> Title" header from
+# the plan file and prints three tab-separated fields per line: keyword,
+# id, title. <sep> may be a colon or a run of hyphen/en dash/em dash
+# characters. Never matches on partial keywords (a plan heading such as
+# "### Sectional notes" is not a header this script understands).
+extract_headers() {
+  awk -v emd="$EM_DASH" -v end="$EN_DASH" '
+    /^### (Lane|Section|Step|Phase)[ \t]+[A-Za-z0-9]+/ {
+      line = $0
+      sub(/^### /, "", line)
+      sp = index(line, " ")
+      if (sp == 0) { next }
+      keyword = substr(line, 1, sp - 1)
+      rest = substr(line, sp + 1)
+      # Drop any leading spaces/tabs before the id.
+      sub(/^[ \t]+/, "", rest)
 
-if [ ! -s "$LANE_LIST_FILE" ]; then
-  echo "new-run-tree.sh: no '### Lane N: Title' headers found in $PLAN_PATH" >&2
+      colon_pos = index(rest, ":")
+      dash_pos = index(rest, "-")
+      en_pos = index(rest, end)
+      em_pos = index(rest, emd)
+
+      best_pos = 0
+      best_len = 0
+      if (colon_pos > 0 && (best_pos == 0 || colon_pos < best_pos)) { best_pos = colon_pos; best_len = 1 }
+      if (dash_pos > 0 && (best_pos == 0 || dash_pos < best_pos)) { best_pos = dash_pos; best_len = 1 }
+      if (en_pos > 0 && (best_pos == 0 || en_pos < best_pos)) { best_pos = en_pos; best_len = length(end) }
+      if (em_pos > 0 && (best_pos == 0 || em_pos < best_pos)) { best_pos = em_pos; best_len = length(emd) }
+
+      if (best_pos == 0) { next }
+
+      # A hyphen separator may repeat (a run of one or more).
+      if (best_len == 1 && substr(rest, best_pos, 1) == "-") {
+        extend = best_pos + 1
+        while (substr(rest, extend, 1) == "-") extend++
+        best_len = extend - best_pos
+      }
+
+      id = substr(rest, 1, best_pos - 1)
+      gsub(/[ \t]+$/, "", id)
+      title = substr(rest, best_pos + best_len)
+      gsub(/^[ \t]+/, "", title)
+
+      if (id == "" || title == "") { next }
+
+      printf "%s\t%s\t%s\n", keyword, id, title
+    }
+  ' "$PLAN_PATH"
+}
+
+HEADER_LIST_FILE=$(mktemp)
+trap 'rm -f "$HEADER_LIST_FILE"' EXIT
+extract_headers > "$HEADER_LIST_FILE"
+
+if [ ! -s "$HEADER_LIST_FILE" ]; then
+  echo "new-run-tree.sh: no recognized headers (### Lane|Section|Step|Phase <id>: Title, or with a hyphen/en dash/em dash separator) found in $PLAN_PATH" >&2
   exit 1
 fi
 
-# Seed one lanes/L<N>.md per lane, skipping any file that already exists so
-# re-runs are idempotent (no timestamp regeneration on existing files).
-while IFS="$(printf '\t')" read -r num title; do
-  [ -z "$num" ] && continue
-  lane_id="L$num"
+# Only create anything once we know the plan has at least one header this
+# script understands.
+mkdir -p "$LANES_DIR" "$RESEARCH_DIR" "$DECISIONS_DIR" "$LOGS_DIR" "$BOARD_DIR"
+
+# Seed one lanes/<lane-id>.md per header, skipping any file that already
+# exists so re-runs are idempotent (no timestamp regeneration on existing
+# files).
+while IFS="$(printf '\t')" read -r keyword id title; do
+  [ -z "$keyword" ] && continue
+  prefix=$(map_prefix "$keyword")
+  lane_id="$prefix$id"
   lane_file="$LANES_DIR/$lane_id.md"
   if [ -f "$lane_file" ]; then
     continue
@@ -105,16 +175,13 @@ updated: $ts
 
 (coordinator appends)
 EOF
-done < "$LANE_LIST_FILE"
+done < "$HEADER_LIST_FILE"
 
 # Build INDEX.md only if it does not already exist, so re-runs are
 # byte-identical.
 INDEX_FILE="$RUN_DIR/INDEX.md"
 if [ ! -f "$INDEX_FILE" ]; then
   ts=$(now_utc)
-
-  # Derive a plain-text run title from the plan-id (dashes to spaces, title
-  # case is not attempted; keep it simple and deterministic).
   RUN_TITLE=$PLAN_ID
 
   {
@@ -136,10 +203,12 @@ if [ ! -f "$INDEX_FILE" ]; then
     echo
     echo "| Lane | Title | State | Model | Worktree | Review | Depends on |"
     echo "|---|---|---|---|---|---|---|"
-    while IFS="$(printf '\t')" read -r num title; do
-      [ -z "$num" ] && continue
-      echo "| L$num | $title | planned | pending | pending | pending | pending |"
-    done < "$LANE_LIST_FILE"
+    while IFS="$(printf '\t')" read -r keyword id title; do
+      [ -z "$keyword" ] && continue
+      prefix=$(map_prefix "$keyword")
+      lane_id="$prefix$id"
+      echo "| $lane_id | $title | planned | pending | pending | pending | pending |"
+    done < "$HEADER_LIST_FILE"
     echo
     echo "## Folders"
     echo
@@ -154,10 +223,12 @@ if [ ! -f "$INDEX_FILE" ]; then
     echo "- Rule diagram: pending"
     echo "- Lane board: pending"
     echo
-    while IFS="$(printf '\t')" read -r num title; do
-      [ -z "$num" ] && continue
-      printf '<!-- lane: L%s state: planned model: pending worktree: pending review: pending updated: %s -->\n' "$num" "$ts"
-    done < "$LANE_LIST_FILE"
+    while IFS="$(printf '\t')" read -r keyword id title; do
+      [ -z "$keyword" ] && continue
+      prefix=$(map_prefix "$keyword")
+      lane_id="$prefix$id"
+      printf '<!-- lane: %s state: planned model: pending worktree: pending review: pending updated: %s -->\n' "$lane_id" "$ts"
+    done < "$HEADER_LIST_FILE"
   } > "$INDEX_FILE"
 fi
 
