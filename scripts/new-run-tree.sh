@@ -92,6 +92,15 @@ map_prefix() {
 # colon or a run of hyphen/en dash/em dash characters. Never matches on
 # partial keywords (a plan heading such as "### Sectional notes" is not
 # a header this script understands).
+#
+# The id is only the run of letters and digits immediately after the
+# keyword, for example "3" in "Phase 3 (steps 1-2): Title" or "7" in
+# "Lane 7: Title", never anything past that run. Anything between the id
+# and the separator is dropped, unless it is a parenthesized aside
+# ("(steps 1-2)" above), which is kept and prefixed onto the title
+# instead ("(steps 1-2) Title"). This keeps a hyphen inside such an
+# aside from being mistaken for the id/title separator, and keeps the
+# generated lane id and filename to plain letters and digits.
 extract_headers() {
   awk -v emd="$EM_DASH" -v end="$EN_DASH" '
     /^(##|###|####)[ \t]+(Lane|Section|Step|Phase)[ \t]+[A-Za-z0-9]+/ {
@@ -103,11 +112,55 @@ extract_headers() {
       rest = substr(line, sp + 1)
       # Drop any leading spaces/tabs before the id.
       sub(/^[ \t]+/, "", rest)
+      n = length(rest)
 
-      colon_pos = index(rest, ":")
-      dash_pos = index(rest, "-")
-      en_pos = index(rest, end)
-      em_pos = index(rest, emd)
+      # The id is only the run of letters and digits right here, never
+      # anything past it (so "3 (steps 1-2)" yields id "3", not
+      # "3 (steps 1").
+      idlen = 0
+      while (idlen < n) {
+        c = substr(rest, idlen + 1, 1)
+        if (c ~ /[A-Za-z0-9]/) { idlen++ } else { break }
+      }
+      id = substr(rest, 1, idlen)
+      if (id == "") { next }
+      pos = idlen + 1
+
+      while (pos <= n) {
+        c = substr(rest, pos, 1)
+        if (c == " " || c == "\t") { pos++ } else { break }
+      }
+
+      # A parenthesized aside right after the id (before the separator)
+      # is kept and folded into the title instead of the id; anything
+      # else between the id and the separator is simply dropped.
+      extra = ""
+      if (pos <= n && substr(rest, pos, 1) == "(") {
+        depth = 0
+        j = pos
+        while (j <= n) {
+          c = substr(rest, j, 1)
+          if (c == "(") { depth++ }
+          else if (c == ")") {
+            depth--
+            if (depth == 0) { j++; break }
+          }
+          j++
+        }
+        extra = substr(rest, pos, j - pos)
+        pos = j
+        while (pos <= n) {
+          c = substr(rest, pos, 1)
+          if (c == " " || c == "\t") { pos++ } else { break }
+        }
+      }
+
+      tail = substr(rest, pos)
+
+      colon_pos = index(tail, ":")
+      dash_pos = index(tail, "-")
+      en_pos = index(tail, end)
+      em_pos = index(tail, emd)
 
       best_pos = 0
       best_len = 0
@@ -119,16 +172,22 @@ extract_headers() {
       if (best_pos == 0) { next }
 
       # A hyphen separator may repeat (a run of one or more).
-      if (best_len == 1 && substr(rest, best_pos, 1) == "-") {
+      if (best_len == 1 && substr(tail, best_pos, 1) == "-") {
         extend = best_pos + 1
-        while (substr(rest, extend, 1) == "-") extend++
+        while (substr(tail, extend, 1) == "-") extend++
         best_len = extend - best_pos
       }
 
-      id = substr(rest, 1, best_pos - 1)
-      gsub(/[ \t]+$/, "", id)
-      title = substr(rest, best_pos + best_len)
-      gsub(/^[ \t]+/, "", title)
+      title_body = substr(tail, best_pos + best_len)
+      gsub(/^[ \t]+/, "", title_body)
+      gsub(/[ \t]+$/, "", title_body)
+
+      if (extra != "") {
+        title = extra " " title_body
+      } else {
+        title = title_body
+      }
+      gsub(/[ \t]+$/, "", title)
 
       if (id == "" || title == "") { next }
 
@@ -221,7 +280,12 @@ if [ ! -f "$INDEX_FILE" ]; then
       [ -z "$keyword" ] && continue
       prefix=$(map_prefix "$keyword")
       lane_id="$prefix$id"
-      echo "| $lane_id | $title | planned | pending | pending | pending | pending |"
+      # A literal "|" in the title would break this markdown table row,
+      # so it is replaced with "/" here only; the raw title (pipe intact)
+      # is what gets written into the lane file's own front matter and
+      # heading below.
+      table_title=$(printf '%s' "$title" | tr '|' '/')
+      echo "| $lane_id | $table_title | planned | pending | pending | pending | pending |"
     done < "$HEADER_LIST_FILE"
     echo
     echo "## Folders"
