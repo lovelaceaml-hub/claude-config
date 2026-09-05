@@ -17,7 +17,7 @@ Coordinator: Sample Coordinator
 | Lane | Title | State | Model | Worktree | Review | Depends on |
 |---|---|---|---|---|---|---|
 | L0 | Attack the sample plan | landed | opus-5 | none (read-only) | none | none |
-| L1 | Frontend widget & <markup> test | running | sonnet-5 | /Users/anthony/.claude/worktrees/sample-widget-plan/L1 | fable | none |
+| L1 | Frontend widget <script>alert(1)</script> & test | running | sonnet-5 | /Users/anthony/.claude/worktrees/sample-widget-plan/L1 | fable | none |
 | L2 | Backend API | reviewed | gemini-3.8-flash | /Users/anthony/.claude/worktrees/sample-widget-plan/L2 | fable, opus-5 | none |
 | L3 | Design polish | merged | gemini-3.8-flash | /Users/anthony/.claude/worktrees/sample-widget-plan/L3 | fable | none |
 | L4 | Legacy data migration | blocked | sonnet-5 | /Users/anthony/.claude/worktrees/sample-widget-plan/L4 | fable | none |
