@@ -156,8 +156,13 @@ function parseIndexFile(content) {
   }));
 
   const commentRows = [];
+  // The fields are fixed order (lane, state, model, worktree, review,
+  // updated) but a value such as a worktree path or a "fable then
+  // opus-5 at L6" review string may itself contain spaces. Capture each
+  // value lazily up to the next known key label instead of stopping at
+  // the first run of whitespace, so multi-word values survive.
   const commentRegex =
-    /<!--\s*lane:\s*(\S+)\s+state:\s*(\S+)\s+model:\s*(\S+)\s+worktree:\s*(\S+)\s+review:\s*(\S+)\s+updated:\s*(\S+)\s*-->/g;
+    /<!--\s*lane:\s*(.+?)\s+state:\s*(.+?)\s+model:\s*(.+?)\s+worktree:\s*(.+?)\s+review:\s*(.+?)\s+updated:\s*(.+?)\s*-->/g;
   let cm;
   while ((cm = commentRegex.exec(content)) !== null) {
     commentRows.push({
@@ -804,6 +809,27 @@ function runCheck(args) {
     `${laneBlockCount} block(s) rendered for ${fixtureLaneFileCount} fixture lane file(s)`
   );
 
+  // F5: every fixture lane file must also have a matching INDEX.md
+  // comment block. The comment fields are fixed order but a value (for
+  // example a worktree path) can contain spaces, so this only holds if
+  // the comment parser captures multi-word values instead of stopping at
+  // the first run of whitespace.
+  const fixtureIndexContent = fs.readFileSync(path.join(fixtureDir, 'INDEX.md'), 'utf8');
+  const fixtureIndexInfo = parseIndexFile(fixtureIndexContent);
+  const fixtureLaneIds = fs
+    .readdirSync(fixtureLanesDir)
+    .filter((f) => f.toLowerCase().endsWith('.md'))
+    .map((f) => f.replace(/\.md$/i, ''));
+  const commentLaneIds = fixtureIndexInfo.commentRows.map((r) => r.lane);
+  const commentIdsMatch =
+    commentLaneIds.length === fixtureLaneIds.length &&
+    fixtureLaneIds.every((id) => commentLaneIds.includes(id));
+  record(
+    'every fixture lane file has a matching INDEX.md comment block',
+    commentIdsMatch,
+    `${commentLaneIds.length} comment block(s) parsed for ${fixtureLaneIds.length} lane file(s)`
+  );
+
   for (const state of CHECK_REQUIRED_STATES) {
     record(`fixture exercises state "${state}"`, html.includes(`state-${state}`));
   }
@@ -813,6 +839,16 @@ function runCheck(args) {
 
   record('output contains a <style> block', /<style>/i.test(html));
   record('output contains a <title> tag', /<title>/i.test(html));
+
+  // F6: a fixture lane title carries a hostile string
+  // (<script>alert(1)</script> plus an ampersand); the renderer must
+  // escape it rather than emit the raw tag.
+  record(
+    'hostile title script tag is HTML-escaped',
+    html.includes('&lt;script&gt;alert(1)&lt;/script&gt;')
+  );
+  record('hostile title ampersand is HTML-escaped', html.includes('&amp;'));
+  record('raw <script> tag does not appear in output', !html.includes('<script>'));
 
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
