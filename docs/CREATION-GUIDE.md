@@ -175,6 +175,56 @@ When Anthony corrects recurring behavior:
 
 Review the system monthly for drift and quarterly for pruning. Remove duplicated, obsolete, vague, or contradictory guidance before adding more.
 
+## Record tree and lane board
+
+A parallel plan (see the `steps` skill's Parallel mode) keeps a record tree
+of Markdown files instead of leaving research, decisions, and events only
+in chat history, and a coordinator can turn that tree into a live HTML
+lane board at any point.
+
+`scripts/new-run-tree.sh <project-docs-dir> <plan-id> <plan-path>` creates
+the tree. It reads the plan file for every `### Lane N: Title` header (the
+lane id is `L<N>`, the title is the rest of the header) and builds
+`<project-docs-dir>/runs/<plan-id>/` with five folders (`lanes/`,
+`research/`, `decisions/`, `logs/`, `board/`) plus an `INDEX.md` that links
+the plan file, lists every lane in a table, and repeats the same facts as
+one machine-readable HTML comment per lane in the exact form
+`<!-- lane: L2 state: planned model: pending worktree: pending review:
+pending updated: <UTC time> -->`. It also seeds one `lanes/L<n>.md` per
+lane with the same front matter shape the coordinator fills in as the lane
+runs (`lane`, `title`, `state`, `model`, `runner`, `worktree`, `review`,
+`depends_on`, `updated`), using `pending` for anything not yet known. Runs
+for a single project live at `docs/runs/<plan-id>/` inside that project;
+runs that touch more than one repository live at
+`/Users/anthony/Projects/docs/runs/<plan-id>/` instead, matching Decision I
+in the speed-first parallel plan. The script only fills in files that do
+not already exist, so running it again after the coordinator has started
+updating lane files never overwrites live state: a second run against an
+otherwise unchanged plan file leaves the tree byte-identical to the first.
+It needs only bash, coreutils, grep, sed, and awk, and runs under the
+bash 3.2 that ships with macOS.
+
+`scripts/lane-board.mjs <run-tree-dir> <out.html>` reads that same tree
+(INDEX.md's title, plan path, runner, and baselines table; each
+`lanes/*.md` file's front matter, with the lane file winning over the
+`INDEX.md` comment block whenever both exist; every file under
+`decisions/` and `logs/` by its first heading and first paragraph) and
+writes one self-contained HTML fragment: a coordinator box at the top,
+one column per lane in swimlane form colored by state, inline SVG arrows
+drawn from each lane's `depends_on` into the integration lane, the
+integration lane spanning the bottom, a decisions panel, and an event
+log. All record-tree text is treated as untrusted data and escaped before
+it reaches the page. The fragment has no `<!doctype>`, `<html>`, `<head>`,
+or `<body>` tag of its own, so the coordinator hands the file straight to
+the Artifact tool (which supplies that wrapper) to publish or republish
+the board; per Decision H, republish at each lane start, review landed,
+merge, and deploy event rather than only once at the end. `lane-board.mjs
+--check` renders the bundled fixture at
+`scripts/fixtures/lane-board-sample/` and exits non-zero on any assertion
+failure, which is the fast way to confirm the generator still produces a
+valid fragment after an edit. The script needs Node and no packages
+beyond what Node ships with.
+
 ## Limits
 
 - Persistent instructions strongly influence behavior but do not guarantee it.
