@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-06T12:00:00.000Z",
+  "providers": {
+    "claude": {
+      "ok": true,
+      "stale": false,
+      "windows": [
+        { "key": "five_hour", "utilization": 1, "resetsAt": "2026-09-01T01:10:00.000Z", "expired": true, "resetsFriendly": "Mon 6:10 PM", "resetsCountdown": null },
+        { "key": "seven_day", "utilization": 91, "resetsAt": "2026-09-02T06:00:00.000Z", "expired": true, "resetsFriendly": "Tue 11:00 PM", "resetsCountdown": null }
+      ]
+    }
+  }
+}

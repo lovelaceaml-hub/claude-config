@@ -5,13 +5,29 @@
 // section, and one "### Lane <id>: <Title>" header per lane).
 //
 // Usage:
-//   node compile-lane-orders.mjs <plan-path> <run-tree>
+//   node compile-lane-orders.mjs <plan-path> <run-tree> [--preamble <path>]
 //   node compile-lane-orders.mjs --check
 //
+// --preamble <path> supplies the hard-rules block to embed in place of the
+// WORK_ORDER_PREAMBLE constant below; when omitted, this script looks for
+// /Users/anthony/.claude/skills/steps/references/helper-preamble.md (the
+// "single source of the hard rules every work order restates", Lane
+// Planner Wave 2 decision 8) and uses it when present, falling back to the
+// WORK_ORDER_PREAMBLE constant only when neither the flag nor that default
+// file resolves to a readable path. A preamble file is expected to contain
+// the anchor sentence "You run as the lane's declared writer." (the same
+// text WORK_ORDER_PREAMBLE starts with); the text from that sentence
+// onward is what gets embedded, so a title and explanatory blurb placed
+// above it in the file (as helper-preamble.md itself carries) are dropped
+// rather than spliced into the middle of the intro sentence below. A file
+// that does not contain that anchor is used verbatim instead, with a
+// warning naming the file, so a malformed preamble is visible rather than
+// silently swallowed.
+//
 // Writes <run-tree>/orders/L<N>.md per lane header, each file carrying, in
-// order: a title and intro line plus WORK_ORDER_PREAMBLE (the Hard rules
-// and Required completion output text, including the no-dash rule; see the
-// constant below for provenance), the plan's Decisions locked section in
+// order: a title and intro line plus the resolved preamble text (the Hard
+// rules and Required completion output text, including the no-dash rule;
+// see the constant below for provenance), the plan's Decisions locked section in
 // full (if present), the plan's Settled interfaces section in full
 // including every nested subsection (if present), that lane's own section
 // copied verbatim from its "### Lane <id>:" header through everything
@@ -19,6 +35,21 @@
 // Reviewers/Hygiene lines, allowlist fence, execution envelope, and work
 // order, stopping at the next heading of the same or a shallower level),
 // and finally the plan's Order and runner facts section in full if present.
+//
+// Coordinator ruling (Lane 4 addendum 3, 2026-09-06, a wave 1 completion
+// review finding): the preamble's hard rules 2 and 3 are parameterized per
+// compiled order rather than naming this one dashboard project and a fixed
+// run-tree root unconditionally. Rule 3 names the actual <run-tree>
+// argument this compile run was given, plus an exception for the lane's
+// own lanes/<id>.md record file. Rule 2 names the plan's own derived
+// <project root> (the plan path's containing folder, or that folder's
+// parent when the plan sits directly in a folder named "docs"); its
+// data-folder/port-8990 clause is phrased as "when the project is
+// /Users/anthony/Projects/ai-usage-dashboard, ..." (helper-preamble.md's
+// own wording), so the same sentence reads correctly, and is simply
+// inapplicable, for every other project. See applyPreambleTokens below
+// for the exact three-token substitution contract, which a --preamble
+// file is expected to follow the same way.
 //
 // A section is bounded by heading structure, never by a substring search:
 // this is the fix for the 2026-09-05 defect where a plain text search for
@@ -181,20 +212,21 @@ function planTitleFrom(lines, headings) {
 // Work order rendering
 // ---------------------------------------------------------------------
 
-// Verbatim from /Users/anthony/Projects/docs/runs/2026-09-06-lane-planner-followups/orders/L1.md
-// (its "Hard rules" and "Required completion output" sections), generalized
-// only by dropping the model-specific "You run as a Sonnet 5 · high helper
-// (the declared spill writer)" clause in favor of a runtime-neutral one.
-// Coordinator ruling, 2026-09-06 (Lane Planner Follow-ups, Lane 4 addendum):
-// the dashboard repo's generator carries this same literal; a later wave
-// moves it to one shared file.
+// Verbatim from helper-preamble.md's own "Hard rules" and "Required
+// completion output" sections as Lane 5 actually wrote them (Lane 4
+// addendum 3, 2026-09-06: rules 2 and 3 are parameterized rather than
+// naming this one dashboard project and a fixed run-tree root
+// unconditionally). This constant is the fallback used only when neither
+// --preamble nor the default helper-preamble.md path resolves; it is kept
+// textually identical to that file on purpose, so behavior does not depend
+// on which one supplied the text.
 export const WORK_ORDER_PREAMBLE = `You run as the lane's declared writer. Nobody answers questions mid-run; read this whole order before editing.
 
 ## Hard rules
 
 1. Create or edit only the files in your allowlist block. Everything else is protected.
-2. Never run git commit, push, merge, checkout, stash, reset, worktree, or any deploy or restart command. Never touch data/ or the live collector on port 8990 except GET requests.
-3. Do not edit anything under /Users/anthony/Projects/docs/runs/.
+2. Never run git commit, push, merge, checkout, stash, reset, worktree, or any deploy or restart command. Never touch anything outside <project root> that is not in your allowlist, and when the project is /Users/anthony/Projects/ai-usage-dashboard never touch data/ or the live collector on port 8990 except GET requests.
+3. Do not edit anything under <run-tree> except your own lanes/<id>.md record file.
 4. Never write the em dash (U+2014) or en dash (U+2013) into any file; the middle dot (U+00B7) is allowed and required in setup lines.
 5. Behavior tests, not source-text regexes, for what you change (decision 4).
 6. A genuine ambiguity that would change the result: build everything else, then put one question under "QUESTION FOR ANTHONY" at the end. Do not stop for anything the Settled interfaces answer.
@@ -204,17 +236,123 @@ export const WORK_ORDER_PREAMBLE = `You run as the lane's declared writer. Nobod
 
 End with \`## COMPLETION\`: files changed (absolute paths); exact verification commands and full output; anything not run and why; limitations or deviations; the question section only if rule 6 applied.`;
 
+// Named so --check and the legacy transform below can name the one
+// project rule 2's clause singles out, without duplicating the literal.
+const DASHBOARD_PROJECT_ROOT = '/Users/anthony/Projects/ai-usage-dashboard';
+
+// A plan's own project root: the folder the plan file sits in, or that
+// folder's parent when the plan sits directly in a folder literally named
+// "docs" (matching this repo's own convention of a project's plan living
+// at "<project root>/docs/PLAN-*.md", and the cross-project convention of
+// "~/Projects/docs/PLAN-*.md" resolving to "~/Projects" itself). Pure path
+// arithmetic: never touches the filesystem, so it works the same whether
+// or not the plan file (or that project) actually exists on this machine.
+function deriveProjectRoot(planPath) {
+  const dir = path.dirname(path.resolve(planPath));
+  return path.basename(dir) === 'docs' ? path.dirname(dir) : dir;
+}
+
+// Lane 4 addendum 3's substitution contract, matching helper-preamble.md's
+// own documented one exactly ("replacing the tokens <project root>,
+// <run-tree>, and <id> with the plan's real values"): three literal
+// tokens, always substituted, unconditionally.
+//   <project root>  -> the plan's own derived project root (deriveProjectRoot).
+//   <run-tree>       -> the actual run-tree argument this compile run was given.
+//   <id>             -> this specific lane's own id. Unlike the other two,
+//                        this one varies per compiled order file, so
+//                        substitution happens inside the per-lane loop,
+//                        never once for the whole plan.
+// Rule 2's data-folder/port-8990 clause needs no separate
+// include-or-omit logic: helper-preamble.md phrases it as "when the
+// project is /Users/anthony/Projects/ai-usage-dashboard, never touch
+// data/ ...", so the same sentence is correct (and simply inapplicable)
+// for every other project once <project root> names that other project.
+// A preamble that predates this ruling (none of the three tokens present
+// at all) falls through to a best-effort legacy transform instead, so a
+// --preamble file that has not yet been updated still gets a correct
+// rule rather than silently keeping the old hardcoded path forever.
+function applyPreambleTokens(text, { runTree, laneId, projectRoot }) {
+  const usesNewTokens = text.includes('<project root>') || text.includes('<run-tree>') || text.includes('<id>');
+  if (usesNewTokens) {
+    return text
+      .split('<project root>')
+      .join(projectRoot)
+      .split('<run-tree>')
+      .join(runTree)
+      .split('<id>')
+      .join(laneId);
+  }
+
+  // Legacy transform: matched by anchor substrings rather than the whole
+  // historical sentence, so minor wording drift in an old preamble file
+  // still gets caught. Rewrites both rules to the same parameterized shape
+  // WORK_ORDER_PREAMBLE now uses.
+  return text
+    .replace(
+      /Do not edit anything under \/Users\/anthony\/Projects\/docs\/runs\/\.?/,
+      `Do not edit anything under ${runTree} except your own lanes/${laneId}.md record file.`
+    )
+    .replace(
+      /Never touch data\/ or the live collector on port 8990 except GET requests\.?/,
+      `Never touch anything outside ${projectRoot} that is not in your allowlist, and when the project is ${DASHBOARD_PROJECT_ROOT} never touch data/ or the live collector on port 8990 except GET requests.`
+    );
+}
+
+// Default location of the shared preamble file (Lane 5's file, Lane
+// Planner Wave 2 decision 8). Kept as a named constant rather than inlined
+// so --check can prove the CLI default matches this exact path without
+// duplicating the literal.
+const DEFAULT_PREAMBLE_PATH = '/Users/anthony/.claude/skills/steps/references/helper-preamble.md';
+
+// The sentence WORK_ORDER_PREAMBLE (and helper-preamble.md, by the same
+// provenance) both start with. Used to find where a preamble file's
+// substantive hard-rules text begins, so a title and explanatory blurb
+// placed above it (as helper-preamble.md itself carries) are dropped
+// rather than spliced into the middle of the intro sentence in
+// renderPreamble below.
+const PREAMBLE_ANCHOR = "You run as the lane's declared writer.";
+
+// Resolves the preamble text to embed: an explicit --preamble path if
+// given, else DEFAULT_PREAMBLE_PATH if it exists, else the WORK_ORDER_PREAMBLE
+// constant. A resolved file is sliced from its PREAMBLE_ANCHOR sentence
+// onward and trimmed; a file that never contains that sentence is used
+// verbatim (trimmed) instead, with a warning naming the file, since a
+// malformed preamble should be visible, not silently discarded. Never
+// throws: a --preamble path that does not exist falls back to
+// WORK_ORDER_PREAMBLE the same as an absent default file would.
+function resolvePreambleText(preamblePath) {
+  const candidate = preamblePath || DEFAULT_PREAMBLE_PATH;
+  if (!fs.existsSync(candidate)) {
+    if (preamblePath) {
+      process.stderr.write(
+        `compile-lane-orders.mjs: warning: --preamble path not found: ${preamblePath}; using the built-in preamble instead\n`
+      );
+    }
+    return WORK_ORDER_PREAMBLE;
+  }
+  const raw = fs.readFileSync(candidate, 'utf8');
+  const idx = raw.indexOf(PREAMBLE_ANCHOR);
+  if (idx === -1) {
+    process.stderr.write(
+      `compile-lane-orders.mjs: warning: preamble file ${candidate} does not contain the expected anchor sentence ("${PREAMBLE_ANCHOR}"); using its content verbatim\n`
+    );
+    return raw.trim();
+  }
+  return raw.slice(idx).trimEnd();
+}
+
 // Composition follows the coordinator's 2026-09-06 ruling exactly: the
 // title, then the intro sentence (only the lane number and plan title are
-// plan-specific; the rest is WORK_ORDER_PREAMBLE verbatim). Nothing about
-// "Where you are" is embedded here, on purpose: the ruling's composition
-// list is preamble, Decisions locked, Settled interfaces, the lane block,
-// then Order and runner facts if present, and nothing else.
-function renderPreamble({ planTitle, laneId, laneNum, laneTitle }) {
+// plan-specific; the rest is the resolved preamble text verbatim, either
+// WORK_ORDER_PREAMBLE or a file resolved by resolvePreambleText). Nothing
+// about "Where you are" is embedded here, on purpose: the ruling's
+// composition list is preamble, Decisions locked, Settled interfaces, the
+// lane block, then Order and runner facts if present, and nothing else.
+function renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText }) {
   return [
     `# Work order: ${planTitle}, Lane ${laneNum}: ${laneTitle}`,
     '',
-    `You are the implementation writer for Lane ${laneId} of the ${planTitle} plan. ${WORK_ORDER_PREAMBLE}`,
+    `You are the implementation writer for Lane ${laneId} of the ${planTitle} plan. ${preambleText}`,
   ].join('\n');
 }
 
@@ -227,9 +365,10 @@ function renderOrder({
   settledSection,
   laneSection,
   runnerFactsSection,
+  preambleText,
 }) {
   const parts = [];
-  parts.push(renderPreamble({ planTitle, laneId, laneNum, laneTitle }));
+  parts.push(renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText }));
   parts.push('');
   if (decisionsSection) {
     parts.push('## Plan context: decisions locked (read, do not renegotiate)');
@@ -257,7 +396,11 @@ function renderOrder({
 // Top level: compile one plan file into orders/L<N>.md per lane
 // ---------------------------------------------------------------------
 
-function compilePlan(planPath, runTreeDir) {
+function compilePlan(planPath, runTreeDir, options) {
+  const preamblePath = (options && options.preamblePath) || null;
+  const rawPreambleText = resolvePreambleText(preamblePath);
+  const projectRoot = deriveProjectRoot(planPath);
+
   if (!fs.existsSync(planPath)) {
     throw new Error(`plan file not found: ${planPath}`);
   }
@@ -287,6 +430,14 @@ function compilePlan(planPath, runTreeDir) {
   const written = [];
   for (const lane of laneHeadings) {
     const laneSection = sectionText(lines, headings, lane.idx);
+    // <id> (and, for the dashboard project, <project root> inside the
+    // data-and-port clause) varies per lane, so token substitution happens
+    // once per lane here, never once for the whole plan.
+    const preambleText = applyPreambleTokens(rawPreambleText, {
+      runTree: runTreeDir,
+      laneId: lane.laneId,
+      projectRoot,
+    });
     const orderText = renderOrder({
       planTitle,
       laneId: lane.laneId,
@@ -296,6 +447,7 @@ function compilePlan(planPath, runTreeDir) {
       settledSection,
       laneSection,
       runnerFactsSection,
+      preambleText,
     });
     const outPath = path.join(ordersDir, `${lane.laneId}.md`);
     fs.writeFileSync(outPath, orderText, 'utf8');
@@ -404,9 +556,31 @@ function runCheck() {
     record('no order contains an em dash character', [l0, l1, l2].every((t) => !t.includes(EM_DASH)));
     record('no order contains an en dash character', [l0, l1, l2].every((t) => !t.includes(EN_DASH)));
     record('every order carries a COMPLETION instruction', [l0, l1, l2].every((t) => t.includes('## COMPLETION')));
+
+    // Lane 4 addendum 3: rules 2 and 3 are parameterized per compiled
+    // order, so the check is against the token-substituted preamble for
+    // each lane's own id, not the raw WORK_ORDER_PREAMBLE constant (which
+    // still carries the literal, unsubstituted tokens).
+    const sampleProjectRoot = deriveProjectRoot(planPath);
+    const expectedSamplePreamble = (laneId) =>
+      applyPreambleTokens(WORK_ORDER_PREAMBLE, { runTree, laneId, projectRoot: sampleProjectRoot });
     record(
-      'every order embeds WORK_ORDER_PREAMBLE verbatim',
-      [l0, l1, l2].every((t) => t.includes(WORK_ORDER_PREAMBLE))
+      'every order embeds the resolved preamble text, substituted for its own lane id',
+      l0.includes(expectedSamplePreamble('L0')) && l1.includes(expectedSamplePreamble('L1')) && l2.includes(expectedSamplePreamble('L2'))
+    );
+    record(
+      'rule 3 names the actual run tree and each lane\'s own record file, never a hardcoded path',
+      l0.includes(`Do not edit anything under ${runTree} except your own lanes/L0.md record file.`) &&
+        l1.includes(`Do not edit anything under ${runTree} except your own lanes/L1.md record file.`) &&
+        !l0.includes('/Users/anthony/Projects/docs/runs/')
+    );
+    record(
+      'addendum 3: rule 2 names the plan\'s own derived project root, not the dashboard\'s',
+      l0.includes(`Never touch anything outside ${sampleProjectRoot} that is not in your allowlist`)
+    );
+    record(
+      'addendum 3: the fixture plan\'s own derived project root is genuinely not the dashboard',
+      sampleProjectRoot !== DASHBOARD_PROJECT_ROOT
     );
     record(
       'every order carries the Order and runner facts section when the plan has one',
@@ -493,7 +667,176 @@ function runCheck() {
     record('minimal order omits the Settled interfaces wrapper', !minOrder.includes('## Plan context: settled interfaces'));
     record('minimal order omits the Order and runner facts section when absent from the plan', !minOrder.includes('## Order and runner facts'));
     record('minimal order still carries its own lane block', minOrder.includes('MARKER-MINIMAL-LANE'));
-    record('minimal order still embeds WORK_ORDER_PREAMBLE verbatim', minOrder.includes(WORK_ORDER_PREAMBLE));
+    const minimalProjectRoot = deriveProjectRoot(minimalPlan);
+    record(
+      'minimal order still embeds the resolved preamble, substituted for its own run tree and lane id',
+      minOrder.includes(applyPreambleTokens(WORK_ORDER_PREAMBLE, { runTree: minimalRun, laneId: 'L0', projectRoot: minimalProjectRoot }))
+    );
+    record(
+      'addendum 3: minimal order names its own run tree and lane file in rule 3',
+      minOrder.includes(`Do not edit anything under ${minimalRun} except your own lanes/L0.md record file.`)
+    );
+    record(
+      'addendum 3: minimal order names its own derived project root in rule 2, not the dashboard\'s',
+      minOrder.includes(`Never touch anything outside ${minimalProjectRoot} that is not in your allowlist`)
+    );
+    record('addendum 3: the minimal fixture plan\'s own derived project root is genuinely not the dashboard', minimalProjectRoot !== DASHBOARD_PROJECT_ROOT);
+
+    // --preamble: a file at an explicit path replaces WORK_ORDER_PREAMBLE,
+    // and the title/blurb above its anchor sentence is dropped rather than
+    // spliced mid-sentence.
+    const customPreamble = path.join(fixtureDir, 'custom-preamble.md');
+    const customRun = path.join(tmpDir, 'custom-preamble-run');
+    const customWritten = compilePlan(minimalPlan, customRun, { preamblePath: customPreamble });
+    const customOrder = fs.readFileSync(customWritten[0], 'utf8');
+    record(
+      '--preamble: the custom file\'s hard rules replace the built-in preamble',
+      customOrder.includes('MARKER-CUSTOM-PREAMBLE-RULE-ONE') && customOrder.includes('MARKER-CUSTOM-PREAMBLE-COMPLETION')
+    );
+    record(
+      '--preamble: the built-in WORK_ORDER_PREAMBLE text is not also present',
+      !customOrder.includes(WORK_ORDER_PREAMBLE)
+    );
+    record(
+      '--preamble: the fixture file\'s own title and blurb above the anchor are dropped',
+      !customOrder.includes('# Custom test preamble') && !customOrder.includes('exists only to prove')
+    );
+    record(
+      '--preamble: the intro sentence still reads naturally into the anchor sentence',
+      customOrder.includes(
+        `You are the implementation writer for Lane L0 of the Minimal Plan plan. You run as the lane's declared writer. MARKER-CUSTOM-PREAMBLE-RULE`
+      )
+    );
+
+    // --preamble: a file missing the anchor sentence is used verbatim, with
+    // a warning naming it, rather than silently discarded or truncated.
+    const noAnchorPreamble = path.join(fixtureDir, 'preamble-no-anchor.md');
+    const { result: noAnchorWritten, captured: noAnchorStderr } = withCapturedStderr(() =>
+      compilePlan(minimalPlan, path.join(tmpDir, 'no-anchor-run'), { preamblePath: noAnchorPreamble })
+    );
+    const noAnchorOrder = fs.readFileSync(noAnchorWritten[0], 'utf8');
+    record('--preamble: a file with no anchor sentence is embedded verbatim', noAnchorOrder.includes('MARKER-NO-ANCHOR-PREAMBLE-BODY'));
+    record(
+      '--preamble: a missing anchor sentence is warned about, naming the file',
+      noAnchorStderr.includes(noAnchorPreamble) && /anchor/.test(noAnchorStderr)
+    );
+
+    // --preamble: a path that does not exist falls back to WORK_ORDER_PREAMBLE
+    // rather than throwing, with a warning naming the missing path.
+    const missingPreamble = path.join(tmpDir, 'does-not-exist-preamble.md');
+    const missingRun = path.join(tmpDir, 'missing-preamble-run');
+    const { result: missingWritten, captured: missingStderr } = withCapturedStderr(() =>
+      compilePlan(minimalPlan, missingRun, { preamblePath: missingPreamble })
+    );
+    const missingOrder = fs.readFileSync(missingWritten[0], 'utf8');
+    record(
+      '--preamble: a nonexistent path falls back to the built-in preamble (substituted for its own run tree and lane id)',
+      missingOrder.includes(applyPreambleTokens(WORK_ORDER_PREAMBLE, { runTree: missingRun, laneId: 'L0', projectRoot: minimalProjectRoot }))
+    );
+    record('--preamble: the fallback is warned about, naming the missing path', missingStderr.includes(missingPreamble));
+
+    // No --preamble at all (options omitted entirely, as every call above
+    // this point in the suite already exercises): resolvePreambleText picks
+    // up DEFAULT_PREAMBLE_PATH when it happens to exist on this machine, or
+    // falls back to WORK_ORDER_PREAMBLE when it does not; both branches
+    // produce text that includes WORK_ORDER_PREAMBLE's own content (Lane
+    // Planner Wave 2 fact: helper-preamble.md's hard-rules text is verbatim
+    // identical to WORK_ORDER_PREAMBLE by construction), so the existing
+    // "still embeds WORK_ORDER_PREAMBLE verbatim" assertions above already
+    // cover both cases without this suite depending on which one is true
+    // on the machine it runs on.
+
+    // parseCliArgs: the --preamble flag is recognized regardless of where
+    // it appears among the two positional arguments, and is absent from
+    // the returned positional list either way.
+    const parsedBefore = parseCliArgs(['--preamble', '/x/p.md', 'plan.md', 'run-tree']);
+    record(
+      'parseCliArgs: --preamble before the positional args is extracted',
+      parsedBefore.preamblePath === '/x/p.md' && JSON.stringify(parsedBefore.positional) === JSON.stringify(['plan.md', 'run-tree'])
+    );
+    const parsedAfter = parseCliArgs(['plan.md', 'run-tree', '--preamble', '/x/p.md']);
+    record(
+      'parseCliArgs: --preamble after the positional args is extracted',
+      parsedAfter.preamblePath === '/x/p.md' && JSON.stringify(parsedAfter.positional) === JSON.stringify(['plan.md', 'run-tree'])
+    );
+    const parsedBetween = parseCliArgs(['plan.md', '--preamble', '/x/p.md', 'run-tree']);
+    record(
+      'parseCliArgs: --preamble between the positional args is extracted',
+      parsedBetween.preamblePath === '/x/p.md' && JSON.stringify(parsedBetween.positional) === JSON.stringify(['plan.md', 'run-tree'])
+    );
+    const parsedNone = parseCliArgs(['plan.md', 'run-tree']);
+    record('parseCliArgs: no --preamble flag leaves preamblePath null', parsedNone.preamblePath === null);
+    let threwMissingPreambleValue = false;
+    try {
+      parseCliArgs(['plan.md', 'run-tree', '--preamble']);
+    } catch {
+      threwMissingPreambleValue = true;
+    }
+    record('parseCliArgs: a trailing --preamble with no value throws', threwMissingPreambleValue);
+
+    // --- Lane 4 addendum 3: deriveProjectRoot and applyPreambleTokens, unit
+    // level, covering the dashboard-is-true branch and the legacy fallback
+    // (neither is reachable through this suite's own fixture plans, which
+    // all live outside the dashboard project on purpose) ------------------
+    record(
+      'deriveProjectRoot: a plan inside a project\'s own docs folder resolves to that project\'s root',
+      deriveProjectRoot('/Users/anthony/Projects/ai-usage-dashboard/docs/PLAN-fake-for-unit-test.md') === DASHBOARD_PROJECT_ROOT
+    );
+    record(
+      'deriveProjectRoot: a plan not sitting in a "docs" folder resolves to its own containing folder',
+      deriveProjectRoot('/tmp/some/plan.md') === '/tmp/some'
+    );
+    record(
+      'deriveProjectRoot: a cross-project plan at ~/Projects/docs resolves to ~/Projects itself',
+      deriveProjectRoot('/Users/anthony/Projects/docs/PLAN-cross-project.md') === '/Users/anthony/Projects'
+    );
+
+    const dashboardPreamble = applyPreambleTokens(WORK_ORDER_PREAMBLE, {
+      runTree: '/x/run-tree',
+      laneId: 'L7',
+      projectRoot: DASHBOARD_PROJECT_ROOT,
+    });
+    record(
+      'applyPreambleTokens: <project root> substituted with the dashboard\'s own path still reads correctly into the port-8990 clause',
+      dashboardPreamble.includes(`Never touch anything outside ${DASHBOARD_PROJECT_ROOT} that is not in your allowlist, and when the project is ${DASHBOARD_PROJECT_ROOT} never touch data/ or the live collector on port 8990 except GET requests.`)
+    );
+    record(
+      'applyPreambleTokens: rule 3 still names the run tree and lane file even for the dashboard project',
+      dashboardPreamble.includes('Do not edit anything under /x/run-tree except your own lanes/L7.md record file.')
+    );
+
+    const nonDashboardPreamble = applyPreambleTokens(WORK_ORDER_PREAMBLE, {
+      runTree: '/x/run-tree',
+      laneId: 'L7',
+      projectRoot: '/Users/anthony/Projects/some-other-project',
+    });
+    record(
+      'applyPreambleTokens: a non-dashboard project root reads correctly; the dashboard-only clause names the dashboard, not this project',
+      nonDashboardPreamble.includes('Never touch anything outside /Users/anthony/Projects/some-other-project that is not in your allowlist, and when the project is /Users/anthony/Projects/ai-usage-dashboard never touch data/')
+    );
+    record(
+      'applyPreambleTokens: rule 3 names the run tree and the lane\'s own record file',
+      nonDashboardPreamble.includes('Do not edit anything under /x/run-tree except your own lanes/L7.md record file.')
+    );
+
+    // Legacy fallback: a preamble carrying none of the new tokens at all
+    // (an old, unparameterized helper-preamble.md) still gets rewritten to
+    // the same parameterized shape, rather than left wrong forever.
+    const legacySample =
+      'Rule text.\n2. Never run git commit, push, merge, checkout, stash, reset, worktree, or any deploy or restart command. Never touch data/ or the live collector on port 8990 except GET requests.\n3. Do not edit anything under /Users/anthony/Projects/docs/runs/.';
+    const legacyRewritten = applyPreambleTokens(legacySample, { runTree: '/x/rt', laneId: 'L9', projectRoot: '/somewhere/else' });
+    record(
+      'legacy fallback: an old-style preamble gets rule 2 rewritten to name the real derived project root',
+      legacyRewritten.includes('Never touch anything outside /somewhere/else that is not in your allowlist')
+    );
+    record(
+      'legacy fallback: the rewritten rule 2 still names the dashboard as the port-8990 condition',
+      legacyRewritten.includes(`when the project is ${DASHBOARD_PROJECT_ROOT} never touch data/ or the live collector on port 8990 except GET requests.`)
+    );
+    record(
+      'legacy fallback: an old-style preamble gets rule 3 rewritten to the real run tree and lane file',
+      legacyRewritten.includes('Do not edit anything under /x/rt except your own lanes/L9.md record file.')
+    );
   } finally {
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -513,6 +856,27 @@ function runCheck() {
 // CLI entry point
 // ---------------------------------------------------------------------
 
+// Pulls a "--preamble <path>" flag out of argv (it may appear anywhere
+// among the two positional arguments) and returns the remaining positional
+// arguments alongside it. Pure and independently testable so --check can
+// prove the flag is recognized regardless of position without going
+// through process.argv.
+function parseCliArgs(args) {
+  const positional = [];
+  let preamblePath = null;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--preamble') {
+      preamblePath = args[++i];
+      if (preamblePath === undefined) {
+        throw new Error('--preamble requires a path argument');
+      }
+    } else {
+      positional.push(args[i]);
+    }
+  }
+  return { positional, preamblePath };
+}
+
 function main() {
   const args = process.argv.slice(2);
 
@@ -521,15 +885,24 @@ function main() {
     return;
   }
 
-  if (args.length !== 2) {
-    console.error('Usage: compile-lane-orders.mjs <plan-path> <run-tree>');
+  let parsed;
+  try {
+    parsed = parseCliArgs(args);
+  } catch (err) {
+    console.error(`compile-lane-orders.mjs: ${err.message}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  if (parsed.positional.length !== 2) {
+    console.error('Usage: compile-lane-orders.mjs <plan-path> <run-tree> [--preamble <path>]');
     console.error('       compile-lane-orders.mjs --check');
     process.exitCode = 1;
     return;
   }
 
-  const [planPath, runTreeDir] = args;
-  const written = compilePlan(planPath, runTreeDir);
+  const [planPath, runTreeDir] = parsed.positional;
+  const written = compilePlan(planPath, runTreeDir, { preamblePath: parsed.preamblePath });
   for (const w of written) console.log(w);
 }
 

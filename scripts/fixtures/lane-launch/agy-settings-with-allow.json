@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "read_file(/Users/anthony/.claude/worktrees/**)",
+      "write_file(/Users/anthony/.claude/worktrees/**)",
+      "command(ls)",
+      "command(git status)"
+    ]
+  },
+  "trustedWorkspaces": []
+}
