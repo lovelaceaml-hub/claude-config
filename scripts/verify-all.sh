@@ -57,6 +57,33 @@ record_fail() {
 }
 
 # ---------------------------------------------------------------------
+# Baseline and repo-root validation (round 4 completion review finding
+# H2): the dash check's own diff call silences stderr, so a baseline sha
+# that does not resolve in the repo, or a repo root that is not a git
+# work tree at all, previously made "git diff" print nothing, which
+# find_dash_hits then read as a clean scan and printed PASS. Both cases
+# are checked once, up front, before any check runs, and are hard
+# failures naming the problem, never a vacuous PASS.
+# ---------------------------------------------------------------------
+
+verify_repo_and_baseline() {
+  local root="$1"
+  local baseline="$2"
+
+  if ! git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "[FAIL] repo root is not a git work tree: $root"
+    return 1
+  fi
+
+  if ! git -C "$root" rev-parse --verify --quiet "${baseline}^{commit}" >/dev/null 2>&1; then
+    echo "[FAIL] baseline $baseline does not resolve in $root"
+    return 1
+  fi
+
+  return 0
+}
+
+# ---------------------------------------------------------------------
 # Individual checks
 # ---------------------------------------------------------------------
 
@@ -246,6 +273,31 @@ run_self_check() {
   check_record "missing --baseline prints a FAIL line" "$(grep -q '^FAIL' /tmp/verify-all-check-missing-baseline.$$ && echo 0 || echo 1)"
   rm -f /tmp/verify-all-check-missing-baseline.$$
 
+  # --- H2 (round 4 completion review): an unresolvable baseline is a FAIL
+  # naming the baseline, never a vacuous PASS from a silenced-stderr diff --
+  local bad_baseline="deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+  local bad_baseline_out
+  bad_baseline_out=$(mktemp)
+  "$script_dir/verify-all.sh" "$repo" --baseline "$bad_baseline" >"$bad_baseline_out" 2>&1
+  local bad_baseline_status=$?
+  check_record "an unresolvable baseline fails verify-all" "$([ "$bad_baseline_status" -ne 0 ] && echo 0 || echo 1)"
+  check_record "the failure names the unresolvable baseline sha" "$(grep -q "$bad_baseline" "$bad_baseline_out" && echo 0 || echo 1)"
+  check_record "the failure says the baseline does not resolve" "$(grep -q 'does not resolve' "$bad_baseline_out" && echo 0 || echo 1)"
+  rm -f "$bad_baseline_out"
+
+  # --- H2: a repo root that is not a git work tree at all is also a FAIL,
+  # never a vacuous PASS ---------------------------------------------------
+  local non_git_root
+  non_git_root=$(mktemp -d)
+  local non_git_out
+  non_git_out=$(mktemp)
+  "$script_dir/verify-all.sh" "$non_git_root" --baseline "$baseline" >"$non_git_out" 2>&1
+  local non_git_status=$?
+  check_record "a repo root that is not a git work tree fails verify-all" "$([ "$non_git_status" -ne 0 ] && echo 0 || echo 1)"
+  check_record "the failure says the repo root is not a git work tree" "$(grep -q 'not a git work tree' "$non_git_out" && echo 0 || echo 1)"
+  rm -rf "$non_git_root"
+  rm -f "$non_git_out"
+
   # --- a clean repo (no dashes, valid syntax, no sqlite file) passes ----
   local clean_out
   clean_out=$(mktemp)
@@ -282,6 +334,21 @@ run_self_check() {
   check_record "the failure line carries the offending line's own text" "$(grep -q 'pages 12' "$en_out" && echo 0 || echo 1)"
   (cd "$repo" && git checkout -q -- collector/index.js)
   rm -f "$en_out"
+
+  # --- H2 (round 4 completion review): a planted em dash on an added line
+  # of a tracked, modified file fails with the real baseline (the same
+  # diff-parsing path as the en dash case above, proven separately for the
+  # em dash character since that is the character this finding names) ----
+  printf '\nconst added = "pages 12%s14";\n' "$EM_DASH" >> "$repo/dashboard/app.js"
+  local em_tracked_out
+  em_tracked_out=$(mktemp)
+  "$script_dir/verify-all.sh" "$repo" --baseline "$baseline" >"$em_tracked_out" 2>&1
+  local em_tracked_status=$?
+  check_record "a planted em dash in a tracked, modified file fails verify-all with the real baseline" "$([ "$em_tracked_status" -ne 0 ] && echo 0 || echo 1)"
+  check_record "the failure names the modified file" "$(grep -q 'dashboard/app.js' "$em_tracked_out" && echo 0 || echo 1)"
+  check_record "the failure line carries the offending line's own text" "$(grep -q 'pages 12' "$em_tracked_out" && echo 0 || echo 1)"
+  (cd "$repo" && git checkout -q -- dashboard/app.js)
+  rm -f "$em_tracked_out"
 
   # --- node --check catches a real syntax error -------------------------
   cp "$fixture_dir/broken-syntax.js" "$repo/collector/broken.js"
@@ -420,6 +487,15 @@ main() {
   # FAIL with a non-zero exit, not a silently skipped dash check.
   if [ -z "$baseline" ]; then
     echo "FAIL: --baseline <sha> is required; nothing to diff new or changed text against"
+    exit 1
+  fi
+
+  # Round 4 completion review finding H2: a baseline that does not
+  # resolve in this repo, or a repo root that is not a git work tree,
+  # must fail here rather than let the dash check's silenced-stderr diff
+  # read as a clean scan.
+  if ! verify_repo_and_baseline "$repo_root" "$baseline"; then
+    echo "FAIL: verify-all: baseline or repo root invalid (repo $repo_root, baseline $baseline)"
     exit 1
   fi
 

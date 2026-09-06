@@ -190,11 +190,22 @@ export function extractPlanContext(planText) {
 // (e) sanitization: named pattern set -> "[redacted]"
 // ---------------------------------------------------------------------
 
+// Wave 2 round 4 completion review finding M5: the old Bearer pattern
+// redacted "Bearer <any 8+ token-alphabet chars>", which matched ordinary
+// prose too -- "Use a Bearer authorization header when calling the API."
+// became "[redacted]" outright. A value after "Bearer " is redacted only
+// when it actually has a token's shape: a dot-separated JWT (three
+// base64url segments), or a bare run of 20 or more base64url characters
+// that contains both a letter and a digit (an ordinary English word never
+// does). Trailing "=" padding is allowed on whichever shape matched.
+const BEARER_TOKEN_RE =
+  /\bBearer\s+(?:[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|(?=[A-Za-z0-9_-]*[A-Za-z])(?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{20,})=*/g;
+
 const SANITIZE_PATTERNS = [
   { name: 'sk- style API key', re: /\bsk-[A-Za-z0-9_-]{10,}\b/g },
   { name: 'ghp_ token', re: /\bghp_[A-Za-z0-9]{20,}\b/g },
   { name: 'github_pat_ token', re: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g },
-  { name: 'Bearer token', re: /\bBearer\s+[A-Za-z0-9\-._~+/]{8,}=*/g },
+  { name: 'Bearer token', re: BEARER_TOKEN_RE },
   { name: 'AWS AKIA key', re: /\bAKIA[0-9A-Z]{16}\b/g },
   { name: 'PEM private key block', re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g },
 ];
@@ -495,6 +506,29 @@ function runCheck() {
     record('sanitizeText redacts a long bare base64/hex-looking token= value', sanitizeText(bareLongTokenLine).text === 'token=[redacted]');
     const bareShortTokenLine = 'token=short1';
     record('sanitizeText leaves a short bare token= value unchanged', sanitizeText(bareShortTokenLine).text === bareShortTokenLine);
+
+    // --- M5 (round 4 completion review): the Bearer pattern requires a
+    // real token shape, so ordinary prose survives and a real-looking JWT
+    // is still redacted ---------------------------------------------------
+    const bearerProseSentence = 'Use a Bearer authorization header when calling the API.';
+    const sanitizedBearerProse = sanitizeText(bearerProseSentence);
+    record('sanitizeText leaves an ordinary Bearer prose sentence completely unchanged', sanitizedBearerProse.text === bearerProseSentence);
+    record('sanitizeText counts no redaction in the Bearer prose sentence', sanitizedBearerProse.count === 0);
+
+    const fakeJwt =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+    const realBearerLine = `Authorization: Bearer ${fakeJwt}`;
+    const sanitizedBearerJwt = sanitizeText(realBearerLine);
+    record('sanitizeText redacts a real-looking Bearer JWT', sanitizedBearerJwt.text === 'Authorization: [redacted]');
+    record('sanitizeText counts exactly one redaction for the Bearer JWT', sanitizedBearerJwt.count === 1);
+
+    const bareLongBearerToken = 'Bearer AbCdEf0123456789GhIjKlMnOpQr';
+    const sanitizedBareLongBearer = sanitizeText(bareLongBearerToken);
+    record('sanitizeText redacts a real-looking bare Bearer token (20+ chars, letters and digits)', sanitizedBareLongBearer.text === '[redacted]');
+
+    const bearerShortWord = 'Bearer token123';
+    const sanitizedBearerShortWord = sanitizeText(bearerShortWord);
+    record('sanitizeText leaves a short word after Bearer unchanged (under 20 chars is never a real token)', sanitizedBearerShortWord.text === bearerShortWord);
   } finally {
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true });

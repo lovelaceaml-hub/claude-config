@@ -147,21 +147,72 @@ export function codexUnsupportedMessage(laneId) {
 // Command construction (pure: no fs writes, no spawning)
 // ---------------------------------------------------------------------
 
-// Throws if `args` carries any flag-shaped token outside AGY_ALLOWED_FLAGS.
-// A second, independently callable safety net alongside the allowlist used
-// to build the command in the first place, so --check can prove neither
-// path ever lets an unlisted flag (in particular
-// --dangerously-skip-permissions or --sandbox) reach the argv.
+// The subset of AGY_ALLOWED_FLAGS that take a value in the following argv
+// position (Lane 4 addendum L3, round 4 completion review): that value
+// position is scanned as data, never as a flag, no matter what it looks
+// like -- in particular the order text after --print, which can
+// legitimately start with "---" (YAML front matter). --disable-slash-commands
+// is the only allowed flag that takes no value.
+const AGY_VALUE_TAKING_FLAGS = new Set([
+  '--print',
+  '--add-dir',
+  '--mode',
+  '--model',
+  '--effort',
+  '--print-timeout',
+  '--output-format',
+]);
+
+// Throws if `args` carries any flag-shaped token outside AGY_ALLOWED_FLAGS,
+// skipping the value position that immediately follows a value-taking
+// flag so a value's own content (an order's "---" front matter, a path, a
+// model id) is never itself checked as if it were a flag. A second,
+// independently callable safety net alongside the allowlist used to build
+// the command in the first place, so --check can prove neither path ever
+// lets an unlisted flag (in particular --dangerously-skip-permissions or
+// --sandbox) reach the argv, in a real flag position.
 export function assertOnlyAllowedAgyFlags(args) {
+  let skipNext = false;
   for (const token of args) {
-    if (typeof token === 'string' && token.startsWith('--') && !AGY_ALLOWED_FLAGS.includes(token)) {
-      throw new Error(`agy argv carries a flag outside the fixed allowlist: "${token}"`);
+    if (skipNext) {
+      skipNext = false;
+      continue;
+    }
+    if (typeof token === 'string' && token.startsWith('--')) {
+      if (!AGY_ALLOWED_FLAGS.includes(token)) {
+        throw new Error(`agy argv carries a flag outside the fixed allowlist: "${token}"`);
+      }
+      if (AGY_VALUE_TAKING_FLAGS.has(token)) {
+        skipNext = true;
+      }
     }
   }
   return true;
 }
 
 const GEMINI_MODEL_RE = /^gemini-/;
+
+// Lane 4 addendum L1 (round 4 completion review): the agy allow-rule
+// (checkAgyAllowRules above) only grants write_file access under
+// /Users/anthony/.claude/worktrees, so a --worktree outside that root
+// would ask agy to write somewhere its own allow-rule was never scoped to
+// cover, no matter how the rest of the readiness gate came out. `root` is
+// a parameter (not hard-coded to DEFAULT_WORKTREE_ROOT here) purely so
+// --check can point this at a scratch stand-in for its own many
+// unrelated fixtures; planLaunch itself always resolves against the real
+// DEFAULT_WORKTREE_ROOT unless a caller explicitly overrides it.
+export function assertWorktreeUnderRoot(worktreePath, root) {
+  const resolvedWorktree = path.resolve(worktreePath);
+  const resolvedRoot = path.resolve(root);
+  const relative = path.relative(resolvedRoot, resolvedWorktree);
+  const isUnderRoot = relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  if (!isUnderRoot) {
+    throw new Error(
+      `--worktree must be a path under ${resolvedRoot} (the worktrees root the agy allow-rule grants write access to); got ${resolvedWorktree}`
+    );
+  }
+  return resolvedWorktree;
+}
 
 export function buildAgyCommand({ orderText, worktree, model, effort, timeoutMin }) {
   if (!GEMINI_MODEL_RE.test(String(model))) {
@@ -188,7 +239,23 @@ export function buildAgyCommand({ orderText, worktree, model, effort, timeoutMin
   return { command: 'agy', args };
 }
 
-const DEFAULT_AGY_MODEL = 'gemini-3.8-flash';
+const DEFAULT_AGY_MODEL = 'gemini-3.8-flash-high';
+
+// Strips a trailing agy effort suffix (-high, -medium, -low) from a model
+// id, mapping an agy runtime id to the Lane Planner catalog's model id
+// (Lane 4 addendum M4, round 4 completion review): the catalog
+// (dashboard/lane-planner/catalog.js, read by pool-preflight.mjs) knows
+// "gemini-3.8-flash" but not "gemini-3.8-flash-high" -- effort is a
+// separate concern from the model id there, same as pool-preflight.mjs's
+// own header comment already says. This never touches the id actually
+// sent to agy itself (buildAgyCommand's --model argv value keeps the full
+// agy id, suffix included); it only affects what is asked of
+// pool-preflight.
+const AGY_EFFORT_SUFFIX_RE = /-(?:high|medium|low)$/;
+
+export function catalogModelIdForAgy(agyModelId) {
+  return String(agyModelId).replace(AGY_EFFORT_SUFFIX_RE, '');
+}
 
 // ---------------------------------------------------------------------
 // planLaunch: resolves defaults, applies the codex-drop and agy gates, and
@@ -208,6 +275,7 @@ export function planLaunch({
   effort,
   timeoutMin,
   agySettingsPath,
+  worktreeRoot,
 }) {
   validateLaneId(laneId);
 
@@ -221,7 +289,10 @@ export function planLaunch({
     throw new Error(`--order file not found: ${orderPath}`);
   }
 
-  const resolvedWorktree = worktree || path.join(DEFAULT_WORKTREE_ROOT, laneId);
+  const effectiveWorktreeRoot = worktreeRoot || DEFAULT_WORKTREE_ROOT;
+  const resolvedWorktree = worktree
+    ? assertWorktreeUnderRoot(worktree, effectiveWorktreeRoot)
+    : path.join(effectiveWorktreeRoot, laneId);
   const resolvedModel = model || DEFAULT_AGY_MODEL;
   const resolvedEffort = effort || 'high';
   const resolvedTimeout = timeoutMin || 45;
@@ -274,9 +345,10 @@ export function planLaunch({
 // ---------------------------------------------------------------------
 
 export function preflightPoolLine(modelId, statusPath) {
+  const catalogModelId = catalogModelIdForAgy(modelId);
   const result = spawnSync(
     process.execPath,
-    [POOL_PREFLIGHT_SCRIPT, '--lane', modelId, '--status', statusPath || REAL_STATUS_PATH],
+    [POOL_PREFLIGHT_SCRIPT, '--lane', catalogModelId, '--status', statusPath || REAL_STATUS_PATH],
     { encoding: 'utf8' }
   );
   if (result.error) {
@@ -467,6 +539,48 @@ async function runCheck() {
   }
   record('assertOnlyAllowedAgyFlags rejects --sandbox', threwSandboxFlag);
 
+  // --- L3 (round 4 completion review): an order's own text is a value,
+  // never scanned as argv, so YAML front matter starting with "---" is
+  // accepted, while a stray disallowed flag in a real flag position is
+  // still refused ---------------------------------------------------------
+  const yamlFrontMatterOrder = '---\ntitle: Lane order\n---\n\nBody text here.';
+  const yamlOrderCmd = buildAgyCommand({
+    orderText: yamlFrontMatterOrder,
+    worktree: '/tmp/wt/L1',
+    model: 'gemini-3.8-flash',
+    effort: 'high',
+    timeoutMin: 45,
+  });
+  let yamlOrderAccepted = false;
+  try {
+    yamlOrderAccepted = assertOnlyAllowedAgyFlags(yamlOrderCmd.args) === true;
+  } catch {
+    yamlOrderAccepted = false;
+  }
+  record('an order starting with YAML front matter ("---") is accepted, not refused as a stray flag', yamlOrderAccepted);
+
+  let threwStraySandboxAlongsideYamlOrder = false;
+  try {
+    assertOnlyAllowedAgyFlags(['--print', yamlFrontMatterOrder, '--add-dir', '/tmp/wt/L1', '--sandbox', 'workspace-write']);
+  } catch {
+    threwStraySandboxAlongsideYamlOrder = true;
+  }
+  record(
+    'a stray --sandbox in a real flag position is still refused even alongside a YAML-front-matter order value',
+    threwStraySandboxAlongsideYamlOrder
+  );
+
+  let threwStraySkipPermissionsAnywhere = false;
+  try {
+    assertOnlyAllowedAgyFlags(['--print', yamlFrontMatterOrder, '--model', 'gemini-3.8-flash', '--dangerously-skip-permissions']);
+  } catch {
+    threwStraySkipPermissionsAnywhere = true;
+  }
+  record(
+    'a stray --dangerously-skip-permissions after real flags is still refused alongside a YAML-front-matter order value',
+    threwStraySkipPermissionsAnywhere
+  );
+
   let threwNonGeminiModel = false;
   let nonGeminiMessage = '';
   try {
@@ -487,14 +601,14 @@ async function runCheck() {
   fs.mkdirSync(worktree, { recursive: true });
 
   // (a) codex is refused, never accepted, always exit-2-shaped.
-  const codexPlan = planLaunch({ runTree, laneId: 'L1', orderPath, runtime: 'codex', worktree });
+  const codexPlan = planLaunch({ runTree, laneId: 'L1', orderPath, runtime: 'codex', worktree, worktreeRoot: tmpDir });
   record('planLaunch refuses codex outright', codexPlan.refused === true && codexPlan.code === 'codex-unsupported');
   record('the codex refusal names the codex-dispatch skill', codexPlan.spillMessage.includes('codex-dispatch'));
   record('a codex refusal never touches the filesystem', !fs.existsSync(path.join(runTree, 'launch')));
 
   let threwOtherRuntime = false;
   try {
-    planLaunch({ runTree, laneId: 'L1', orderPath, runtime: 'claude', worktree });
+    planLaunch({ runTree, laneId: 'L1', orderPath, runtime: 'claude', worktree, worktreeRoot: tmpDir });
   } catch {
     threwOtherRuntime = true;
   }
@@ -507,6 +621,7 @@ async function runCheck() {
     orderPath,
     runtime: 'agy',
     worktree,
+    worktreeRoot: tmpDir,
     agySettingsPath: path.join(fixtureDir, 'agy-settings-without-allow.json'),
   });
   record('planLaunch refuses agy when the exact allow-rule is absent', refusedPlan.refused === true && refusedPlan.code === 'agy-not-ready');
@@ -522,24 +637,27 @@ async function runCheck() {
     orderPath,
     runtime: 'agy',
     worktree,
+    worktreeRoot: tmpDir,
     agySettingsPath: path.join(fixtureDir, 'agy-settings-near-miss.json'),
   });
   record('planLaunch refuses agy for a near-miss glob shape too (exact match only)', nearMissPlan.refused === true && nearMissPlan.code === 'agy-not-ready');
 
   // (b)+(c) allowed path, real recipe shape end to end, default model is
-  // the Gemini catalog id (no effort suffix baked in).
+  // the agy id with its effort suffix (Lane 4 addendum M4).
   const allowedPlan = planLaunch({
     runTree,
     laneId: 'L1',
     orderPath,
     runtime: 'agy',
     worktree,
+    worktreeRoot: tmpDir,
     agySettingsPath: path.join(fixtureDir, 'agy-settings-with-allow.json'),
   });
   record('planLaunch allows agy when the exact allow-rule is present', allowedPlan.refused === false);
-  record('the resolved plan defaults to the gemini-3.8-flash model', allowedPlan.model === 'gemini-3.8-flash');
+  record('the resolved plan defaults to the gemini-3.8-flash-high agy model id', allowedPlan.model === 'gemini-3.8-flash-high');
   record('the resolved plan defaults to a 45 minute agy timeout', allowedPlan.timeoutMin === 45);
   record('the resolved plan carries the order text through into --print', allowedPlan.args.includes(fs.readFileSync(orderPath, 'utf8')));
+  record('the built argv still carries the full agy model id, effort suffix included', allowedPlan.args.includes('--model') && allowedPlan.args.includes('gemini-3.8-flash-high'));
 
   // (c) a non-Gemini --model is refused even when the allow-rule is fine.
   const badModelPlan = planLaunch({
@@ -548,6 +666,7 @@ async function runCheck() {
     orderPath,
     runtime: 'agy',
     worktree,
+    worktreeRoot: tmpDir,
     model: 'sonnet-5',
     agySettingsPath: path.join(fixtureDir, 'agy-settings-with-allow.json'),
   });
@@ -556,7 +675,7 @@ async function runCheck() {
 
   let threwMissingOrder = false;
   try {
-    planLaunch({ runTree, laneId: 'L1', orderPath: path.join(tmpDir, 'no-such-order.md'), runtime: 'agy', worktree });
+    planLaunch({ runTree, laneId: 'L1', orderPath: path.join(tmpDir, 'no-such-order.md'), runtime: 'agy', worktree, worktreeRoot: tmpDir });
   } catch {
     threwMissingOrder = true;
   }
@@ -570,12 +689,70 @@ async function runCheck() {
       orderPath,
       runtime: 'agy',
       worktree: path.join(tmpDir, 'no-such-worktree'),
+      worktreeRoot: tmpDir,
       agySettingsPath: path.join(fixtureDir, 'agy-settings-with-allow.json'),
     });
   } catch {
     threwMissingWorktree = true;
   }
   record('planLaunch throws when the worktree directory does not exist', threwMissingWorktree);
+
+  // --- L1 (round 4 completion review): worktree containment against the
+  // REAL worktrees root, not a fixture override -- this is the one place
+  // --check touches /Users/anthony/.claude/worktrees directly, since the
+  // containment boundary itself is what is under test. A temp directory
+  // is created directly under the real root for the accepted case and
+  // removed afterward. --------------------------------------------------
+  let threwOutsideWorktreeRoot = false;
+  let outsideWorktreeRootMessage = '';
+  try {
+    planLaunch({
+      runTree,
+      laneId: 'L1',
+      orderPath,
+      runtime: 'agy',
+      worktree: '/Users/anthony/Projects',
+      agySettingsPath: path.join(fixtureDir, 'agy-settings-with-allow.json'),
+    });
+  } catch (err) {
+    threwOutsideWorktreeRoot = true;
+    outsideWorktreeRootMessage = err.message;
+  }
+  record('planLaunch refuses a --worktree outside the real worktrees root', threwOutsideWorktreeRoot);
+  record('the refusal names the real worktrees root', outsideWorktreeRootMessage.includes(DEFAULT_WORKTREE_ROOT));
+
+  const realWorktreeUnderRoot = fs.mkdtempSync(path.join(DEFAULT_WORKTREE_ROOT, 'lane-launch-check-'));
+  try {
+    const underRealRootPlan = planLaunch({
+      runTree,
+      laneId: 'L1',
+      orderPath,
+      runtime: 'agy',
+      worktree: realWorktreeUnderRoot,
+      agySettingsPath: path.join(fixtureDir, 'agy-settings-with-allow.json'),
+    });
+    record('planLaunch accepts a real --worktree that sits under the real worktrees root', underRealRootPlan.refused === false);
+  } finally {
+    try {
+      fs.rmSync(realWorktreeUnderRoot, { recursive: true, force: true });
+    } catch {
+      // best effort cleanup only
+    }
+  }
+
+  // --- M4 (round 4 completion review): the model id fed to pool-preflight
+  // is the catalog id, with any agy effort suffix stripped, while the
+  // built agy argv still carries the full agy id ------------------------
+  record('catalogModelIdForAgy strips a -high suffix', catalogModelIdForAgy('gemini-3.8-flash-high') === 'gemini-3.8-flash');
+  record('catalogModelIdForAgy strips a -medium suffix', catalogModelIdForAgy('gemini-3.8-flash-medium') === 'gemini-3.8-flash');
+  record('catalogModelIdForAgy strips a -low suffix', catalogModelIdForAgy('gemini-3.8-flash-low') === 'gemini-3.8-flash');
+  record('catalogModelIdForAgy leaves a plain catalog id unchanged (no suffix to strip)', catalogModelIdForAgy('gemini-3.8-flash') === 'gemini-3.8-flash');
+
+  const poolLineWithSuffix = preflightPoolLine('gemini-3.8-flash-high', path.join(fixtureDir, '..', 'pool-preflight', 'status-headroom.json'));
+  record(
+    'preflightPoolLine maps the agy effort-suffixed id to the catalog id before asking pool-preflight',
+    poolLineWithSuffix.includes('gemini-3.8-flash') && !poolLineWithSuffix.includes('unknown')
+  );
 
   // --- executeLaunch / collectLane: full detach-and-record cycle, using
   // /bin/sh as a stand-in so this never runs a real agy process.
