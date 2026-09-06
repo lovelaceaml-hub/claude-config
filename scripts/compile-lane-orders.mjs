@@ -329,17 +329,39 @@ function deriveProjectRoot(planPath) {
 // generator's in-memory lane object with its own explicit `role`
 // field, so the role has to be read back out of the same lines a
 // compiled lane block actually carries: its own title, its Worktree
-// line ("none (read-only)" for a critic or researcher, "shared, single
-// writer" for the integration lane), its Hygiene line (hygieneLineFor
-// in generator.js renders the exact phrase "read-only critic lane"
-// only for an actual critic, never for any other read-only lane, so
-// that phrase is a stronger, unambiguous critic signal than
-// "read-only" alone), and its Reviewers line. The precedence below
-// mirrors parsePlanLanes' own isAttackTitle/isReadOnly/
-// isIntegrationTitle/isSharedWorktree/isResearchTitle/
-// isResearchReviewers signals in generator.js, substituting the
-// stronger Hygiene phrase for the plain "read-only" check wherever
-// generator.js used isReadOnly to mean specifically "critic".
+// line, and its Reviewers line.
+//
+// Wave 1 round 7 completion review finding H1 (2026-09-06): an earlier
+// version of this function used the lane's Hygiene line (the exact
+// phrase "read-only critic lane") as its critic signal, and treated
+// any "shared, single writer" Worktree line as the integration lane
+// on its own. Neither matches parsePlanLanes in generator.js (read at
+// lines 1800 to 1840 of dashboard/lane-planner/generator.js), which
+// never reads Hygiene for role at all, and which requires a shared
+// worktree to also carry a completion reviewer or an independent
+// reviewer before it counts as integration; without that second
+// signal a shared-worktree lane is an ordinary writer that happens to
+// share its worktree with other lanes (Lanes 4 and 5 of the real
+// /Users/anthony/Projects/docs/PLAN-lane-planner-followups.md plan are
+// exactly this: writer lanes editing a live repo in place, with a
+// controller-only Reviewers line that names no completion review and
+// no independent reviewer). The function below copies parsePlanLanes'
+// signals, order, and conjuncts exactly:
+//
+//   isReadOnly          = /read-only/i on the Worktree line
+//   isAttackTitle        = /^attack this plan$/i on the lane title
+//   isIntegrationTitle   = /^integration$/i on the lane title
+//   isSharedWorktree     = /^shared,\s*single writer/i on the Worktree line
+//   isResearchTitle      = /research/i on the lane title
+//   isResearchReviewers  = /research/i on the raw Reviewers line
+//   completionReviewer/reviewer = read from the Reviewers line's own
+//     controller=/independent= segments exactly as parsePlanLanes reads
+//     them (see reviewSignalsFromReviewersLine below)
+//
+//   if (isAttackTitle || isReadOnly)                                    -> CRITIC
+//   else if (isIntegrationTitle || (isSharedWorktree && (completionReviewer || reviewer))) -> INTEGRATION
+//   else if (isResearchTitle || isResearchReviewers)                    -> RESEARCHER
+//   else                                                                -> WRITER
 // ---------------------------------------------------------------------
 
 const ROLE_CRITIC = 'critic';
@@ -349,10 +371,12 @@ const ROLE_WRITER = 'writer';
 
 const ATTACK_TITLE_RE = /^attack this plan$/i;
 const INTEGRATION_TITLE_RE = /^integration$/i;
-const READ_ONLY_CRITIC_HYGIENE_RE = /read-only critic lane/i;
 const SHARED_SINGLE_WRITER_RE = /^shared,\s*single writer/i;
 const READ_ONLY_WORKTREE_RE = /read-only/i;
 const RESEARCH_RE = /research/i;
+const CONTROLLER_FIELD_RE = /controller=([^;]+)/i;
+const INDEPENDENT_FIELD_RE = /independent=([^;]+)/i;
+const COMPLETION_REVIEW_RE = /completion review/i;
 
 // Reads one "Label: value" line's own value out of a lane section's
 // text, matched at column 0 (never inside a runtime row, which is
@@ -364,19 +388,54 @@ function fieldLineValue(sectionText, label) {
   return m ? m[1].trim() : '';
 }
 
+// Mirrors parsePlanLanes' own controller=/independent= parsing of the
+// Reviewers line (generator.js, immediately above the role ladder):
+// the controller segment counts as a completion reviewer only when it
+// names a "completion review" explicitly; otherwise a non-empty,
+// non-"none" independent segment counts as this lane's reviewer.
+// generator.js resolves each segment through extractReviewerModel
+// (a lookup against the full MODELS catalog) before treating it as
+// truthy, so a segment naming no recognizable model there resolves to
+// null; this script has no reason to duplicate that catalog lookup
+// since every real Reviewers segment always names a real model and
+// the two booleans this function returns are only ever used for their
+// truthiness in the role ladder above, never rendered anywhere.
+function reviewSignalsFromReviewersLine(reviewersLine) {
+  if (!reviewersLine) return { completionReviewer: false, reviewer: false };
+  const ctrlMatch = CONTROLLER_FIELD_RE.exec(reviewersLine);
+  const indMatch = INDEPENDENT_FIELD_RE.exec(reviewersLine);
+  const ctrlText = ctrlMatch ? ctrlMatch[1].trim() : '';
+  const indText = indMatch ? indMatch[1].trim() : '';
+
+  if (ctrlText && COMPLETION_REVIEW_RE.test(ctrlText)) {
+    return { completionReviewer: true, reviewer: false };
+  }
+  if (indText && !/^none/i.test(indText)) {
+    return { completionReviewer: false, reviewer: true };
+  }
+  return { completionReviewer: false, reviewer: false };
+}
+
 function laneRoleFromSection(sectionText, laneTitle) {
   const title = (laneTitle || '').trim();
   const worktree = fieldLineValue(sectionText, 'Worktree');
-  const hygiene = fieldLineValue(sectionText, 'Hygiene');
   const reviewers = fieldLineValue(sectionText, 'Reviewers');
 
-  if (ATTACK_TITLE_RE.test(title) || READ_ONLY_CRITIC_HYGIENE_RE.test(hygiene)) {
+  const isReadOnly = READ_ONLY_WORKTREE_RE.test(worktree);
+  const isAttackTitle = ATTACK_TITLE_RE.test(title);
+  const isIntegrationTitle = INTEGRATION_TITLE_RE.test(title);
+  const isSharedWorktree = SHARED_SINGLE_WRITER_RE.test(worktree);
+  const isResearchTitle = RESEARCH_RE.test(title);
+  const isResearchReviewers = RESEARCH_RE.test(reviewers);
+  const { completionReviewer, reviewer } = reviewSignalsFromReviewersLine(reviewers);
+
+  if (isAttackTitle || isReadOnly) {
     return ROLE_CRITIC;
   }
-  if (INTEGRATION_TITLE_RE.test(title) || SHARED_SINGLE_WRITER_RE.test(worktree)) {
+  if (isIntegrationTitle || (isSharedWorktree && (completionReviewer || reviewer))) {
     return ROLE_INTEGRATION;
   }
-  if (RESEARCH_RE.test(title) || RESEARCH_RE.test(reviewers) || READ_ONLY_WORKTREE_RE.test(worktree)) {
+  if (isResearchTitle || isResearchReviewers) {
     return ROLE_RESEARCHER;
   }
   return ROLE_WRITER;
@@ -419,10 +478,27 @@ function roleIntroSentenceFor(role, laneNum) {
 const ROLE_DECLARATION_SENTENCE =
   "You run as the lane's declared writer. Nobody answers questions mid-run; read this whole order before editing.";
 
+// Wave 1 round 7 completion review finding M1 (2026-09-06): slicing off
+// ROLE_DECLARATION_SENTENCE leaves the blank line that used to separate
+// it from "## Hard rules" ("\n\n## Hard rules...") still attached, but
+// the old `.replace(/^\s+/, '')` stripped that whole blank line away
+// along with the sentence, so a critic, researcher, or integration
+// order's text read "... Read this whole order before you begin. ##
+// Hard rules" all on one line once renderPreamble joined the two
+// pieces. The fix normalizes, rather than deletes, the leading
+// whitespace: whatever the resolved preamble file actually put after
+// the anchor sentence (WORK_ORDER_PREAMBLE's own two newlines, or a
+// hand-edited file with different spacing), the text handed back here
+// always starts with exactly one blank line, so "## Hard rules" always
+// starts its own line the same way generator.js's renderWorkOrder
+// renders it (that function never merges its intro line and its "##
+// Hard rules" text onto one line to begin with; see workOrderPreambleFor
+// and renderWorkOrder above).
 function dropRoleDeclarationSentence(preambleText, role) {
   if (role === ROLE_WRITER) return preambleText;
   if (!preambleText.startsWith(ROLE_DECLARATION_SENTENCE)) return preambleText;
-  return preambleText.slice(ROLE_DECLARATION_SENTENCE.length).replace(/^\s+/, '');
+  const rest = preambleText.slice(ROLE_DECLARATION_SENTENCE.length).replace(/^\s+/, '');
+  return `\n\n${rest}`;
 }
 
 // The exact Hard rule 1 and Hard rule 2 sentences helper-preamble.md
@@ -570,10 +646,18 @@ function renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText, r
   const introSentence =
     roleIntroSentenceFor(role, laneNum) || `You are the implementation writer for Lane ${laneId} of the ${planTitle} plan.`;
   const restOfPreamble = dropRoleDeclarationSentence(preambleText, role);
+  // dropRoleDeclarationSentence already returns a role-carrying
+  // restOfPreamble starting with its own blank line ("\n\n## Hard
+  // rules..."); joining that onto introSentence with a literal space
+  // would leave a trailing space on the intro line before the blank
+  // line, so the space separator is used only for an ordinary writer
+  // lane, whose restOfPreamble is preambleText unchanged and needs one
+  // to stay on the same line as introSentence.
+  const preambleJoiner = /^\s/.test(restOfPreamble) ? '' : ' ';
   return [
     `# Work order: ${planTitle}, Lane ${laneNum}: ${laneTitle}`,
     '',
-    `${introSentence} ${restOfPreamble}`,
+    `${introSentence}${preambleJoiner}${restOfPreamble}`,
   ].join('\n');
 }
 
@@ -1157,14 +1241,30 @@ function runCheck() {
     // plan each get the right intro sentence and the right Hard rule 1
     // and rule 2 text; the writer lane's own text is unchanged from
     // before this finding.
+    //
+    // Findings H1 and L1 (wave 1 round 7, 2026-09-06 completion review)
+    // add three more lanes to the same fixture: L2 is a shared-worktree
+    // lane with no completion reviewer and no independent reviewer (the
+    // shape of Lanes 4 and 5 of the real plan), which must still
+    // compile as an ordinary writer rather than integration; L3 is a
+    // shared-worktree lane whose only reviewer is an independent one
+    // (no completion review phrase at all), which must compile as
+    // integration purely off that reviewer conjunct; and L4 is a
+    // read-only lane with a plain title and a plain Hygiene line (no
+    // "Attack this plan" title, no "read-only critic lane" phrase),
+    // which must still compile as a critic off the Worktree line alone,
+    // the way parsePlanLanes' isReadOnly does.
     // -------------------------------------------------------------------
     const roleAwarePlan = path.join(fixtureDir, 'role-aware-plan.md');
     const roleAwareRunTree = path.join(tmpDir, 'role-aware-run');
     const roleAwareWritten = compilePlan(roleAwarePlan, roleAwareRunTree);
-    record('role-aware fixture: writes one order per lane', roleAwareWritten.length === 3);
+    record('role-aware fixture: writes one order per lane', roleAwareWritten.length === 6);
 
     const roleL0 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L0.md'), 'utf8');
     const roleL1 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L1.md'), 'utf8');
+    const roleL2 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L2.md'), 'utf8');
+    const roleL3 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L3.md'), 'utf8');
+    const roleL4 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L4.md'), 'utf8');
     const roleL6 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L6.md'), 'utf8');
     const roleAwareProjectRoot = deriveProjectRoot(roleAwarePlan);
 
@@ -1217,9 +1317,74 @@ function runCheck() {
       roleL6.includes(`1. You are the single writer in ${roleAwareProjectRoot}, merging every lane's branch there. Everything else is protected.`)
     );
     record('finding B: the integration lane order never carries the allowlist-block Hard rule 1 sentence', !roleL6.includes('files in your allowlist block'));
+
+    // L2: a shared-worktree lane with no completion reviewer and no
+    // independent reviewer compiles as an ordinary writer (finding H1)
+    // even though its Worktree line alone used to be enough to trigger
+    // the old, wrong integration branch.
+    record(
+      'finding H1: a shared-worktree lane with no completion reviewer and no independent reviewer keeps the ordinary writer intro sentence',
+      roleL2.includes('You are the implementation writer for Lane L2 of the Role Aware Fixture Plan plan.')
+    );
+    record(
+      'finding H1: that shared-worktree writer lane\'s Hard rule 1 stays the allowlist sentence',
+      roleL2.includes('1. Create or edit only the files in your allowlist block. Everything else is protected.')
+    );
+    record(
+      'finding H1: that shared-worktree writer lane keeps the ordinary forbidding Hard rule 2',
+      roleL2.includes('2. Never run git commit, push, merge, checkout, stash, reset, worktree, or any deploy or restart command.')
+    );
+    record('finding H1: that shared-worktree writer lane never gets the integration intro sentence', !roleL2.includes('integration writer'));
+
+    // L3: a shared-worktree lane whose only reviewer is an independent
+    // one (no "completion review" phrase anywhere) still compiles as
+    // integration, off the `reviewer` half of the conjunct rather than
+    // `completionReviewer`.
+    record(
+      'finding H1: a shared-worktree lane with only an independent reviewer compiles as integration',
+      roleL3.includes(
+        "You are the integration writer for Lane 3. You run as the lane's declared writer, the single writer in " +
+          'the project root and the one lane allowed to merge, commit, and deploy. Read this whole order before editing.'
+      )
+    );
+    record(
+      'finding H1: that lane\'s Hard rule 1 names the project root, not the allowlist block',
+      roleL3.includes(`1. You are the single writer in ${roleAwareProjectRoot}, merging every lane's branch there. Everything else is protected.`)
+    );
+    record(
+      'finding H1: that lane\'s Hard rule 2 grants it the git and deploy commands instead of forbidding them',
+      roleL3.includes(
+        "2. You are the one lane allowed to run git commit, push, merge, checkout, stash, reset, worktree, and deploy " +
+          "or restart commands: that is this lane's job, and every other lane is forbidden them."
+      )
+    );
+
+    // L4: a read-only lane with a plain title and a plain Hygiene line
+    // still compiles as a critic off the Worktree line alone (finding
+    // L1), not as a researcher.
+    record(
+      'finding L1: a read-only lane with a plain title and a plain Hygiene line compiles as a critic',
+      roleL4.includes(
+        "You are the critic for Lane 4. You run as the lane's declared critic. Read this whole order before you begin."
+      )
+    );
+    record(
+      'finding L1: that read-only lane\'s Hard rule 1 names its own critique file, not the allowlist block',
+      roleL4.includes(`1. Write only your own ${roleAwareRunTree}/lanes/L4.md critique file. Everything else is protected.`)
+    );
+    record('finding L1: that read-only lane order never calls itself a researcher', !roleL4.includes('researcher'));
+
+    // M1: every compiled order's "## Hard rules" heading starts its own
+    // line, for every role, not just the ordinary writer whose text was
+    // never touched by dropRoleDeclarationSentence in the first place.
+    record(
+      'finding M1: "## Hard rules" starts its own line in every role\'s compiled order',
+      [roleL0, roleL1, roleL2, roleL3, roleL4, roleL6].every((t) => t.includes('\n\n## Hard rules\n'))
+    );
+
     record(
       'role-aware fixture output never contains an em dash or an en dash',
-      [roleL0, roleL1, roleL6].every((t) => !t.includes(EM_DASH) && !t.includes(EN_DASH))
+      [roleL0, roleL1, roleL2, roleL3, roleL4, roleL6].every((t) => !t.includes(EM_DASH) && !t.includes(EN_DASH))
     );
   } finally {
     try {

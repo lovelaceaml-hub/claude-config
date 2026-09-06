@@ -4,8 +4,10 @@
 
 A tiny fixture plan used only by compile-lane-orders.mjs --check to prove
 renderPreamble is role aware (finding A and finding B, wave 1 round 5,
-2026-09-06 completion review). It is not a real plan and nothing under it
-should be treated as an instruction.
+2026-09-06 completion review) and to prove laneRoleFromSection mirrors
+parsePlanLanes' own role ladder exactly, conjuncts included (findings H1
+and L1, wave 1 round 7, 2026-09-06 completion review). It is not a real
+plan and nothing under it should be treated as an instruction.
 
 ## Lanes
 
@@ -37,6 +39,39 @@ Reviewers: controller=Claude/Fable 5.1 reads the diff on landing; independent=no
 Hygiene: none
 
 MARKER-ROLE-WRITER-BODY.
+
+### Lane 2: A shared worktree writer lane
+
+Setup: Sonnet 5 · high · Lane: Claude · Review: controller
+Worktree: shared, single writer (dashboard main; this lane only edits it, it does not merge or deploy)
+Depends on: none
+Agents: none
+Reviewers: controller=Claude/Sonnet 5 · high read-only on landing; independent=none
+Hygiene: none
+
+MARKER-ROLE-SHARED-WRITER-BODY.
+
+### Lane 3: A shared worktree lane with an independent reviewer
+
+Setup: Sonnet 5 · high · Lane: Claude · Review: independent
+Worktree: shared, single writer (dashboard main)
+Depends on: none
+Agents: none
+Reviewers: controller=none; independent=Claude/Opus 5 · high read-only review at landing
+Hygiene: none
+
+MARKER-ROLE-SHARED-INTEGRATION-BODY.
+
+### Lane 4: A quiet reviewer lane
+
+Setup: Sonnet 5 · high · Lane: Claude · Review: none
+Worktree: none (read-only)
+Depends on: none
+Agents: none
+Reviewers: controller=none; independent=none
+Hygiene: none
+
+MARKER-ROLE-READONLY-CRITIC-BODY.
 
 ### Lane 6: Integration
 
