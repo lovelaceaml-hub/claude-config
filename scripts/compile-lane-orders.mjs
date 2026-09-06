@@ -306,31 +306,207 @@ function deriveProjectRoot(planPath) {
 // at all) falls through to a best-effort legacy transform instead, so a
 // --preamble file that has not yet been updated still gets a correct
 // rule rather than silently keeping the old hardcoded path forever.
-function applyPreambleTokens(text, { runTree, laneId, projectRoot }) {
+// ---------------------------------------------------------------------
+// Role detection and role-specific rule 1 / rule 2 / intro text
+//
+// Wave 1 round 5 completion review finding A and finding B
+// (2026-09-06): a critic, researcher, or integration lane's compiled
+// order used to get the same "You are the implementation writer..."
+// intro and the same forbidding Hard rule 2 as an ordinary writer lane
+// (both wrong: a critic or researcher is not "the implementation
+// writer" with nothing to point its allowlist rule at, and the
+// integration lane's actual job is running the git and deploy commands
+// rule 2 forbids everyone else), and Hard rule 1's allowlist sentence
+// pointed at nothing for those same three roles. dashboard/lane-planner/
+// generator.js fixed this for its own renderWorkOrder in commit 839f4b1
+// (workOrderIntroFor, whereYouAreLocationLineFor, readOnlyOutputWordFor,
+// workOrderPreambleFor's role branch) and again for Hard rule 1 and the
+// "In scope" envelope line; this script mirrors that same per-role text
+// exactly, since the Settled interfaces require the compiler to produce
+// the same preamble shape as renderWorkOrder.
+//
+// This script only ever sees a plan's raw Markdown, never the
+// generator's in-memory lane object with its own explicit `role`
+// field, so the role has to be read back out of the same lines a
+// compiled lane block actually carries: its own title, its Worktree
+// line ("none (read-only)" for a critic or researcher, "shared, single
+// writer" for the integration lane), its Hygiene line (hygieneLineFor
+// in generator.js renders the exact phrase "read-only critic lane"
+// only for an actual critic, never for any other read-only lane, so
+// that phrase is a stronger, unambiguous critic signal than
+// "read-only" alone), and its Reviewers line. The precedence below
+// mirrors parsePlanLanes' own isAttackTitle/isReadOnly/
+// isIntegrationTitle/isSharedWorktree/isResearchTitle/
+// isResearchReviewers signals in generator.js, substituting the
+// stronger Hygiene phrase for the plain "read-only" check wherever
+// generator.js used isReadOnly to mean specifically "critic".
+// ---------------------------------------------------------------------
+
+const ROLE_CRITIC = 'critic';
+const ROLE_RESEARCHER = 'researcher';
+const ROLE_INTEGRATION = 'integration';
+const ROLE_WRITER = 'writer';
+
+const ATTACK_TITLE_RE = /^attack this plan$/i;
+const INTEGRATION_TITLE_RE = /^integration$/i;
+const READ_ONLY_CRITIC_HYGIENE_RE = /read-only critic lane/i;
+const SHARED_SINGLE_WRITER_RE = /^shared,\s*single writer/i;
+const READ_ONLY_WORKTREE_RE = /read-only/i;
+const RESEARCH_RE = /research/i;
+
+// Reads one "Label: value" line's own value out of a lane section's
+// text, matched at column 0 (never inside a runtime row, which is
+// indented) so this never picks up an unrelated indented mention of
+// the same word. Returns '' when the section carries no such line.
+function fieldLineValue(sectionText, label) {
+  const re = new RegExp(`^${label}:\\s*(.*)$`, 'm');
+  const m = re.exec(sectionText);
+  return m ? m[1].trim() : '';
+}
+
+function laneRoleFromSection(sectionText, laneTitle) {
+  const title = (laneTitle || '').trim();
+  const worktree = fieldLineValue(sectionText, 'Worktree');
+  const hygiene = fieldLineValue(sectionText, 'Hygiene');
+  const reviewers = fieldLineValue(sectionText, 'Reviewers');
+
+  if (ATTACK_TITLE_RE.test(title) || READ_ONLY_CRITIC_HYGIENE_RE.test(hygiene)) {
+    return ROLE_CRITIC;
+  }
+  if (INTEGRATION_TITLE_RE.test(title) || SHARED_SINGLE_WRITER_RE.test(worktree)) {
+    return ROLE_INTEGRATION;
+  }
+  if (RESEARCH_RE.test(title) || RESEARCH_RE.test(reviewers) || READ_ONLY_WORKTREE_RE.test(worktree)) {
+    return ROLE_RESEARCHER;
+  }
+  return ROLE_WRITER;
+}
+
+// Mirrors generator.js's workOrderIntroFor exactly for the three roles
+// it special-cases (using the lane's own bare number, matching that
+// function's own wording); returns null for an ordinary writer lane,
+// so the caller keeps this script's own original intro sentence
+// (naming the lane by its "L<N>" id and the plan title) byte identical
+// to before this finding.
+function roleIntroSentenceFor(role, laneNum) {
+  if (role === ROLE_CRITIC) {
+    return `You are the critic for Lane ${laneNum}. You run as the lane's declared critic. Read this whole order before you begin.`;
+  }
+  if (role === ROLE_RESEARCHER) {
+    return `You are the researcher for Lane ${laneNum}. You run as the lane's declared researcher. Read this whole order before you begin.`;
+  }
+  if (role === ROLE_INTEGRATION) {
+    return (
+      `You are the integration writer for Lane ${laneNum}. You run as the lane's declared writer, ` +
+      'the single writer in the project root and the one lane allowed to merge, commit, and deploy. ' +
+      'Read this whole order before editing.'
+    );
+  }
+  return null;
+}
+
+// helper-preamble.md's own opening sentence, embedded verbatim in
+// every resolved preamble text regardless of role (that file carries
+// one fixed Hard-rules block, per finding C). For a critic, researcher,
+// or integration lane, this generic "declared writer" sentence would
+// sit directly after (and contradict) the role-specific intro sentence
+// renderPreamble already puts before it, so it is dropped for those
+// three roles only; an ordinary writer lane's preamble text is
+// returned completely unchanged. A --preamble file that does not carry
+// this exact sentence (a custom file, or one missing the anchor
+// entirely) is also returned unchanged, since there is then nothing
+// matching to drop.
+const ROLE_DECLARATION_SENTENCE =
+  "You run as the lane's declared writer. Nobody answers questions mid-run; read this whole order before editing.";
+
+function dropRoleDeclarationSentence(preambleText, role) {
+  if (role === ROLE_WRITER) return preambleText;
+  if (!preambleText.startsWith(ROLE_DECLARATION_SENTENCE)) return preambleText;
+  return preambleText.slice(ROLE_DECLARATION_SENTENCE.length).replace(/^\s+/, '');
+}
+
+// The exact Hard rule 1 and Hard rule 2 sentences helper-preamble.md
+// and WORK_ORDER_PREAMBLE both carry (rule 2 already has its
+// <project root> token substituted by the time this runs), used as
+// anchors for the role-specific replacement below.
+const RULE_ONE_ALLOWLIST_TEXT = 'Create or edit only the files in your allowlist block. Everything else is protected.';
+const RULE_TWO_FORBID_TEXT =
+  'Never run git commit, push, merge, checkout, stash, reset, worktree, or any deploy or restart command.';
+
+// Mirrors generator.js's workOrderPreambleFor Hard rule 1 text exactly
+// for a critic, researcher, or integration lane; returns null for an
+// ordinary writer lane, so its rule 1 sentence is left untouched.
+function roleRuleOneTextFor(role, runTree, laneId, projectRoot) {
+  if (role === ROLE_CRITIC) {
+    return `Write only your own ${runTree}/lanes/${laneId}.md critique file. Everything else is protected.`;
+  }
+  if (role === ROLE_RESEARCHER) {
+    return `Write only your own ${runTree}/lanes/${laneId}.md research notes file. Everything else is protected.`;
+  }
+  if (role === ROLE_INTEGRATION) {
+    return `You are the single writer in ${projectRoot}, merging every lane's branch there. Everything else is protected.`;
+  }
+  return null;
+}
+
+// Mirrors generator.js's workOrderPreambleFor Hard rule 2 text exactly
+// for the integration lane (the one lane whose job is running the git
+// and deploy commands rule 2 forbids everyone else): the forbidding
+// clause is swapped for the permitting one, and whatever follows it
+// (the dashboard project's data-folder/port-8990 clause, kept or
+// omitted per applyPreambleTokens' own token substitution above)
+// survives untouched.
+function integrationRuleTwoPermitText() {
+  return (
+    "You are the one lane allowed to run git commit, push, merge, checkout, stash, reset, worktree, and deploy " +
+    "or restart commands: that is this lane's job, and every other lane is forbidden them."
+  );
+}
+
+// Applies the role-specific Hard rule 1 and Hard rule 2 replacements to
+// an already location-token-substituted preamble text. A no-op for an
+// ordinary writer lane (role undefined or ROLE_WRITER), which keeps
+// every existing --check assertion and every caller that does not pass
+// `role` at all working exactly as before this finding.
+function applyRoleRuleText(text, { role, runTree, laneId, projectRoot }) {
+  let result = text;
+  const roleRuleOne = roleRuleOneTextFor(role, runTree, laneId, projectRoot);
+  if (roleRuleOne) {
+    result = result.replace(RULE_ONE_ALLOWLIST_TEXT, roleRuleOne);
+  }
+  if (role === ROLE_INTEGRATION) {
+    result = result.replace(RULE_TWO_FORBID_TEXT, integrationRuleTwoPermitText());
+  }
+  return result;
+}
+
+function applyPreambleTokens(text, { runTree, laneId, projectRoot, role = ROLE_WRITER }) {
   const usesNewTokens = text.includes('<project root>') || text.includes('<run-tree>') || text.includes('<id>');
+  let result;
   if (usesNewTokens) {
-    return text
+    result = text
       .split('<project root>')
       .join(projectRoot)
       .split('<run-tree>')
       .join(runTree)
       .split('<id>')
       .join(laneId);
+  } else {
+    // Legacy transform: matched by anchor substrings rather than the whole
+    // historical sentence, so minor wording drift in an old preamble file
+    // still gets caught. Rewrites both rules to the same parameterized shape
+    // WORK_ORDER_PREAMBLE now uses.
+    result = text
+      .replace(
+        /Do not edit anything under \/Users\/anthony\/Projects\/docs\/runs\/\.?/,
+        `Do not edit anything under ${runTree} except your own lanes/${laneId}.md record file.`
+      )
+      .replace(
+        /Never touch data\/ or the live collector on port 8990 except GET requests\.?/,
+        `Never touch anything outside ${projectRoot} that is not in your allowlist, and when the project is ${DASHBOARD_PROJECT_ROOT} never touch data/ or the live collector on port 8990 except GET requests.`
+      );
   }
-
-  // Legacy transform: matched by anchor substrings rather than the whole
-  // historical sentence, so minor wording drift in an old preamble file
-  // still gets caught. Rewrites both rules to the same parameterized shape
-  // WORK_ORDER_PREAMBLE now uses.
-  return text
-    .replace(
-      /Do not edit anything under \/Users\/anthony\/Projects\/docs\/runs\/\.?/,
-      `Do not edit anything under ${runTree} except your own lanes/${laneId}.md record file.`
-    )
-    .replace(
-      /Never touch data\/ or the live collector on port 8990 except GET requests\.?/,
-      `Never touch anything outside ${projectRoot} that is not in your allowlist, and when the project is ${DASHBOARD_PROJECT_ROOT} never touch data/ or the live collector on port 8990 except GET requests.`
-    );
+  return applyRoleRuleText(result, { role, runTree, laneId, projectRoot });
 }
 
 // Default location of the shared preamble file (Lane 5's file, Lane
@@ -383,11 +559,21 @@ function resolvePreambleText(preamblePath) {
 // about "Where you are" is embedded here, on purpose: the ruling's
 // composition list is preamble, Decisions locked, Settled interfaces, the
 // lane block, then Order and runner facts if present, and nothing else.
-function renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText }) {
+function renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText, role = ROLE_WRITER }) {
+  // A critic, researcher, or integration lane gets generator.js's own
+  // exact intro sentence (finding A); an ordinary writer lane keeps
+  // this script's original sentence, byte identical to before this
+  // finding. Either way, helper-preamble.md's own generic "declared
+  // writer" opening sentence is dropped from preambleText for the
+  // three special-cased roles, since the role-specific intro sentence
+  // above already says as much without contradicting it.
+  const introSentence =
+    roleIntroSentenceFor(role, laneNum) || `You are the implementation writer for Lane ${laneId} of the ${planTitle} plan.`;
+  const restOfPreamble = dropRoleDeclarationSentence(preambleText, role);
   return [
     `# Work order: ${planTitle}, Lane ${laneNum}: ${laneTitle}`,
     '',
-    `You are the implementation writer for Lane ${laneId} of the ${planTitle} plan. ${preambleText}`,
+    `${introSentence} ${restOfPreamble}`,
   ].join('\n');
 }
 
@@ -401,6 +587,7 @@ function renderOrder({
   laneSection,
   runnerFactsSection,
   preambleText,
+  role = ROLE_WRITER,
 }) {
   const parts = [];
   // ORDER_MARKER must be the literal first line of the file (the refresh
@@ -408,7 +595,7 @@ function renderOrder({
   // pushed before anything else, including the title.
   parts.push(ORDER_MARKER);
   parts.push('');
-  parts.push(renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText }));
+  parts.push(renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText, role }));
   parts.push('');
   if (decisionsSection) {
     parts.push('## Plan context: decisions locked (read, do not renegotiate)');
@@ -471,6 +658,11 @@ function compilePlan(planPath, runTreeDir, options) {
   const written = [];
   for (const lane of laneHeadings) {
     const laneSection = sectionText(lines, headings, lane.idx);
+    // Finding A (2026-09-06 completion review): the role is read back
+    // out of the lane's own compiled section text (its title, Worktree,
+    // Hygiene, and Reviewers lines), since this script never sees the
+    // generator's own in-memory lane object.
+    const role = laneRoleFromSection(laneSection, lane.title);
     // <id> (and, for the dashboard project, <project root> inside the
     // data-and-port clause) varies per lane, so token substitution happens
     // once per lane here, never once for the whole plan.
@@ -478,6 +670,7 @@ function compilePlan(planPath, runTreeDir, options) {
       runTree: runTreeDir,
       laneId: lane.laneId,
       projectRoot,
+      role,
     });
     const orderText = renderOrder({
       planTitle,
@@ -489,6 +682,7 @@ function compilePlan(planPath, runTreeDir, options) {
       laneSection,
       runnerFactsSection,
       preambleText,
+      role,
     });
     const outPath = path.join(ordersDir, `${lane.laneId}.md`);
 
@@ -954,6 +1148,78 @@ function runCheck() {
     record(
       'legacy fallback: an old-style preamble gets rule 3 rewritten to the real run tree and lane file',
       legacyRewritten.includes('Do not edit anything under /x/rt except your own lanes/L9.md record file.')
+    );
+
+    // -------------------------------------------------------------------
+    // Finding A and finding B (wave 1 round 5, 2026-09-06 completion
+    // review): renderPreamble is role aware. A critic (L0), an ordinary
+    // writer (L1), and the integration lane (L6) of the same fixture
+    // plan each get the right intro sentence and the right Hard rule 1
+    // and rule 2 text; the writer lane's own text is unchanged from
+    // before this finding.
+    // -------------------------------------------------------------------
+    const roleAwarePlan = path.join(fixtureDir, 'role-aware-plan.md');
+    const roleAwareRunTree = path.join(tmpDir, 'role-aware-run');
+    const roleAwareWritten = compilePlan(roleAwarePlan, roleAwareRunTree);
+    record('role-aware fixture: writes one order per lane', roleAwareWritten.length === 3);
+
+    const roleL0 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L0.md'), 'utf8');
+    const roleL1 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L1.md'), 'utf8');
+    const roleL6 = fs.readFileSync(path.join(roleAwareRunTree, 'orders', 'L6.md'), 'utf8');
+    const roleAwareProjectRoot = deriveProjectRoot(roleAwarePlan);
+
+    // L0: critic.
+    record(
+      'finding A: the critic lane gets generator.js\'s own critic intro sentence',
+      roleL0.includes(
+        "You are the critic for Lane 0. You run as the lane's declared critic. Read this whole order before you begin."
+      )
+    );
+    record('finding A: the critic lane order never calls itself "the implementation writer"', !roleL0.includes('implementation writer'));
+    record(
+      'finding B: the critic lane\'s Hard rule 1 names its own critique file, not the allowlist block',
+      roleL0.includes(`1. Write only your own ${roleAwareRunTree}/lanes/L0.md critique file. Everything else is protected.`)
+    );
+    record('finding A: the critic lane keeps the ordinary forbidding Hard rule 2', roleL0.includes('2. Never run git commit, push, merge'));
+    record('finding B: the critic lane order never carries the allowlist-block Hard rule 1 sentence', !roleL0.includes('files in your allowlist block'));
+
+    // L1: an ordinary writer, byte identical to the pre-finding text.
+    const roleWriterPreamble = applyPreambleTokens(WORK_ORDER_PREAMBLE, {
+      runTree: roleAwareRunTree,
+      laneId: 'L1',
+      projectRoot: roleAwareProjectRoot,
+    });
+    record(
+      'finding A and B: the writer lane\'s intro and full preamble text are unchanged from before this finding',
+      roleL1.includes(
+        `You are the implementation writer for Lane L1 of the Role Aware Fixture Plan plan. ${roleWriterPreamble}`
+      )
+    );
+
+    // L6: integration.
+    record(
+      'finding A: the integration lane gets generator.js\'s own integration intro sentence',
+      roleL6.includes(
+        "You are the integration writer for Lane 6. You run as the lane's declared writer, the single writer in " +
+          'the project root and the one lane allowed to merge, commit, and deploy. Read this whole order before editing.'
+      )
+    );
+    record(
+      'finding A: the integration lane\'s Hard rule 2 grants it the git and deploy commands instead of forbidding them',
+      roleL6.includes(
+        "2. You are the one lane allowed to run git commit, push, merge, checkout, stash, reset, worktree, and deploy " +
+          "or restart commands: that is this lane's job, and every other lane is forbidden them."
+      )
+    );
+    record('finding A: the integration lane order never carries the forbidding Hard rule 2', !roleL6.includes('2. Never run git commit'));
+    record(
+      'finding B: the integration lane\'s Hard rule 1 names the project root as the single writer merging the lane branches',
+      roleL6.includes(`1. You are the single writer in ${roleAwareProjectRoot}, merging every lane's branch there. Everything else is protected.`)
+    );
+    record('finding B: the integration lane order never carries the allowlist-block Hard rule 1 sentence', !roleL6.includes('files in your allowlist block'));
+    record(
+      'role-aware fixture output never contains an em dash or an en dash',
+      [roleL0, roleL1, roleL6].every((t) => !t.includes(EM_DASH) && !t.includes(EN_DASH))
     );
   } finally {
     try {

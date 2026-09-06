@@ -199,6 +199,39 @@ const SANITIZE_PATTERNS = [
   { name: 'PEM private key block', re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g },
 ];
 
+// Wave 2 finding E (2026-09-06 completion review): the password=/token=
+// pass used to redact whatever non-space text followed the "=" sign,
+// which meant an ordinary source line assigning a variable named
+// `token` or `password` from an expression (a real payload line seen in
+// production: `const token = lineMatch[1].trim().split(/\s+/)[0] || '';`)
+// got mangled into `const token=[redacted] || '';`, an unrelated code
+// change smuggled into a diff this script is supposed to only assemble,
+// never mutate meaningfully. A value is redacted only when it is a
+// quoted string literal (any content: a literal's contents are exactly
+// the kind of thing that might be a real secret, so no further check
+// runs on what is inside the quotes), or a bare literal that itself
+// looks like a secret (16 or more characters of base64/hex-alphabet
+// text, or a known secret prefix such as sk-, ghp_, github_pat_, xoxb-,
+// or an AWS AKIA key). An identifier or an expression (anything else,
+// including one ending in a property access, a call, or a boolean
+// fallback like `|| ''`) is never touched.
+const QUOTED_STRING_VALUE_RE = /^(["'`])(?:(?!\1).)*\1$/;
+const BARE_SECRET_VALUE_RE =
+  /^(?:sk-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xoxb-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|[A-Za-z0-9+/_-]{16,}=*)$/;
+
+function looksLikeSecretValue(value) {
+  return QUOTED_STRING_VALUE_RE.test(value) || BARE_SECRET_VALUE_RE.test(value);
+}
+
+// Matches "password" or "token" followed by "=" and either a quoted
+// string literal (single, double, or backtick, capturing the whole
+// quoted form so looksLikeSecretValue can check its wrapper) or a run
+// of non-space characters, so `password = "a value"` and `token=abc123`
+// both capture their whole value, not just up to the first internal
+// space inside a quoted one.
+const PASSWORD_TOKEN_ASSIGNMENT_RE =
+  /\b(password|token)\s*=\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\S+)/gi;
+
 // Replaces every match of the named pattern set with "[redacted]" and
 // returns { text, count }. The password=/token=<value> pass runs last and
 // skips a value that is already exactly "[redacted]" (left behind by an
@@ -213,8 +246,9 @@ export function sanitizeText(text) {
       return '[redacted]';
     });
   }
-  out = out.replace(/\b(password|token)\s*=\s*(\S+)/gi, (whole, key, value) => {
+  out = out.replace(PASSWORD_TOKEN_ASSIGNMENT_RE, (whole, key, value) => {
     if (value === '[redacted]') return whole;
+    if (!looksLikeSecretValue(value)) return whole;
     count++;
     return `${key}=[redacted]`;
   });
@@ -424,10 +458,43 @@ function runCheck() {
     record('with no --plan and no --facts, only completion-diff.patch is written', noPlanResult.files.length === 1 && noPlanResult.files[0].path.endsWith('completion-diff.patch'));
 
     // --- sanitizeText unit checks -----------------------------------------
-    const sanitizedInline = sanitizeText('token=ghp_ABCDEFGHIJ1234567890ABCD and password=plainvalue123');
+    const sanitizedInline = sanitizeText('token=ghp_ABCDEFGHIJ1234567890ABCD and password="plainvalue123"');
     record('sanitizeText redacts a token= value', sanitizedInline.text.includes('token=[redacted]'));
-    record('sanitizeText redacts a password= value', sanitizedInline.text.includes('password=[redacted]'));
+    record('sanitizeText redacts a quoted password= value', sanitizedInline.text.includes('password=[redacted]'));
     record('sanitizeText does not double count a token= value already redacted by the ghp_ pattern', sanitizedInline.count === 2);
+
+    // Finding E (wave 2 M1, 2026-09-06 completion review): a value that
+    // is an identifier or an expression, not a quoted literal or a
+    // bare secret-looking literal, must never be touched, even though
+    // it is assigned to a variable literally named `token` or
+    // `password`. This exact line was seen mangled into
+    // `const token=[redacted] || '';` in a real completion-diff.patch
+    // before this fix.
+    const ordinarySourceLine = "const token = lineMatch[1].trim().split(/\\s+/)[0] || '';";
+    const sanitizedOrdinaryLine = sanitizeText(ordinarySourceLine);
+    record('sanitizeText leaves an ordinary token= expression assignment completely unchanged', sanitizedOrdinaryLine.text === ordinarySourceLine);
+    record('sanitizeText counts no redaction in that ordinary line', sanitizedOrdinaryLine.count === 0);
+
+    const ordinaryPasswordLine = "const password = getStoredPassword(userId) || defaultPassword;";
+    const sanitizedOrdinaryPasswordLine = sanitizeText(ordinaryPasswordLine);
+    record('sanitizeText leaves an ordinary password= expression assignment completely unchanged', sanitizedOrdinaryPasswordLine.text === ordinaryPasswordLine);
+
+    // A real quoted token assignment (a genuine secret value, wrapped in
+    // quotes) is still redacted.
+    const quotedTokenLine = 'const token = "abcDEF012345six7890nine";';
+    const sanitizedQuotedTokenLine = sanitizeText(quotedTokenLine);
+    // The replacement always renders "key=[redacted]" with no surrounding
+    // spaces, matching the pre-existing (pre-finding-E) normalization
+    // this function has always done, unrelated to this finding's fix.
+    record('sanitizeText redacts a real quoted token= assignment', sanitizedQuotedTokenLine.text === 'const token=[redacted];');
+    record('sanitizeText counts exactly one redaction for the quoted token= assignment', sanitizedQuotedTokenLine.count === 1);
+
+    // A bare, sufficiently long secret-looking literal (no quotes, no
+    // known prefix) is still redacted; a short bare word is not.
+    const bareLongTokenLine = 'token=AbCdEf0123456789GhIjKl';
+    record('sanitizeText redacts a long bare base64/hex-looking token= value', sanitizeText(bareLongTokenLine).text === 'token=[redacted]');
+    const bareShortTokenLine = 'token=short1';
+    record('sanitizeText leaves a short bare token= value unchanged', sanitizeText(bareShortTokenLine).text === bareShortTokenLine);
   } finally {
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true });

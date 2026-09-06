@@ -2,7 +2,7 @@ Fake credentials for testing only, never real:
 
 API key: sk-FAKESECRETVALUE1234567890
 token=ghp_FAKEFAKEFAKEFAKEFAKE1234567890AB
-password=hunter2value
+password="hunter2value"
 Authorization: Bearer FAKEBEARERTOKENVALUE1234567890ABCDEFGH
 AWS key: AKIAABCDEFGHIJKLMNOP
 -----BEGIN RSA PRIVATE KEY-----
