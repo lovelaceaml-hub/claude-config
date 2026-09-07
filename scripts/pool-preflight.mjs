@@ -61,6 +61,13 @@
 //     see `documentIsCurrent` -- and when the lapsed window's sibling
 //     window is unreadable (`pool.partial`), the reset line appends
 //     `; <partialReason>` so a missing weekly window is never silent.
+//     Correction round, Finding 2: `pool.lapsed` is now sticky in
+//     poolStateFor, so a live sibling window can win the reduce (a real
+//     nonzero percent) while `pool.lapsed` still reads true. That case
+//     is not the reset branch above -- it bands on the live percent as
+//     usual, but the printed line appends `; lapsed <keys>, not a
+//     confirmed live reading` so it is never mistaken for a fully
+//     confirmed live reading.
 //   - missing, stale, suspect, or otherwise unreadable, including an
 //     expired window whose own provider entry is stale or unreadable:
 //     "unknown: not headroom, ask" -- unknown is never treated as
@@ -209,19 +216,30 @@ export function decideForModel(modelId, statusDoc, nowMs = Date.now()) {
         reason: `the status document is ${ageMinutes} minutes old; a lapsed window is only reset on a current document`,
       };
     }
-    return {
-      modelId,
-      unknown: false,
-      lapsed: true,
-      percent: pool.percent,
-      decision: 'reset',
-      lapsedKeys: lapsedWindowKeysFor(modelId, statusDoc),
-      resetsAt: pool.resetsAt,
-      resetsFriendly: pool.resetsFriendly,
-      resetsCountdown: pool.resetsCountdown,
-      partial: pool.partial,
-      partialReason: pool.partialReason,
-    };
+    if (pool.percent === 0) {
+      return {
+        modelId,
+        unknown: false,
+        lapsed: true,
+        percent: pool.percent,
+        decision: 'reset',
+        lapsedKeys: lapsedWindowKeysFor(modelId, statusDoc),
+        resetsAt: pool.resetsAt,
+        resetsFriendly: pool.resetsFriendly,
+        resetsCountdown: pool.resetsCountdown,
+        partial: pool.partial,
+        partialReason: pool.partialReason,
+      };
+    }
+    // A live sibling window won poolStateFor's reduce (Pool Reset Rule
+    // plan correction round, Finding 2): `pool.percent` is that live
+    // window's real reading, not the lapsed window's 0, so this falls
+    // through to the ordinary band logic below rather than the reset
+    // branch above. `pool.lapsed` stays `true` (it is sticky in
+    // poolStateFor now), so the record built below still carries
+    // `lapsed: true` and `lapsedKeys`, and `formatLine` appends a note
+    // that the pool state rests partly on a lapsed window, never a
+    // fully confirmed live reading.
   }
 
   const model = findModel(modelId);
@@ -229,7 +247,7 @@ export function decideForModel(modelId, statusDoc, nowMs = Date.now()) {
   const record = {
     modelId,
     unknown: false,
-    lapsed: false,
+    lapsed: Boolean(pool.lapsed),
     percent: pool.percent,
     decision,
     resetsFriendly: pool.resetsFriendly,
@@ -237,6 +255,9 @@ export function decideForModel(modelId, statusDoc, nowMs = Date.now()) {
     partial: pool.partial,
     partialReason: pool.partialReason,
   };
+  if (pool.lapsed) {
+    record.lapsedKeys = lapsedWindowKeysFor(modelId, statusDoc);
+  }
   if (decision === 'spill') {
     record.spillTarget = spillTargetFor(model ? model.provider : null);
   }
@@ -247,22 +268,31 @@ function formatResets(d) {
   return d.resetsFriendly ? `resets ${d.resetsFriendly}${d.resetsCountdown ? ' (' + d.resetsCountdown + ')' : ''}` : 'reset time unknown';
 }
 
+function lapsedKeyLabel(d) {
+  return d.lapsedKeys && d.lapsedKeys.length > 0 ? d.lapsedKeys.join(' and ') : 'window';
+}
+
 function formatLine(d) {
   if (d.unknown) {
     return `${d.modelId}: unknown: not headroom, ask (${d.reason})`;
   }
-  if (d.lapsed) {
-    const keyLabel = d.lapsedKeys && d.lapsedKeys.length > 0 ? d.lapsedKeys.join(' and ') : 'window';
+  if (d.decision === 'reset') {
     const stamp = d.resetsFriendly || d.resetsAt || 'unknown';
     const partialNote = d.partial ? `; ${d.partialReason}, shown percent is from the other window` : '';
-    return `${d.modelId}: 0% -> reset (lapsed ${keyLabel}, resets recorded ${stamp}${partialNote})`;
+    return `${d.modelId}: 0% -> reset (lapsed ${lapsedKeyLabel(d)}, resets recorded ${stamp}${partialNote})`;
   }
   const percentText = `${Math.round(d.percent)}%`;
+  // Pool Reset Rule plan correction round, Finding 2: a live sibling
+  // window can win poolStateFor's reduce while a companion window is
+  // still lapsed, so `d.lapsed` can be true here even though the
+  // decision is an ordinary band, not `reset`. Note it explicitly so
+  // this line is never mistaken for a fully confirmed live reading.
+  const lapsedNote = d.lapsed ? `; lapsed ${lapsedKeyLabel(d)}, not a confirmed live reading` : '';
   if (d.decision === 'spill') {
-    return `${d.modelId}: ${percentText} -> spill: ${d.spillTarget} (pool full, ${formatResets(d)})`;
+    return `${d.modelId}: ${percentText} -> spill: ${d.spillTarget} (pool full, ${formatResets(d)}${lapsedNote})`;
   }
   const partialNote = d.partial ? `; ${d.partialReason}, shown percent is from the other window` : '';
-  return `${d.modelId}: ${percentText} -> ${d.decision} (${formatResets(d)}${partialNote})`;
+  return `${d.modelId}: ${percentText} -> ${d.decision} (${formatResets(d)}${partialNote}${lapsedNote})`;
 }
 
 // Pure: given a list of model ids and an already-parsed status document,
@@ -309,6 +339,7 @@ function runCheck() {
   const resetWindow = load('status-reset-window.json');
   const resetLimitReached = load('status-reset-window-limit-reached.json');
   const resetPartial = load('status-reset-partial-window.json');
+  const lapsedLiveSibling = load('status-lapsed-live-sibling.json');
 
   // Real catalog model ids only (Lane 4 addendum 1): no effort suffix.
   record(
@@ -420,6 +451,34 @@ function runCheck() {
       resetPartialPreflight.lines[0].startsWith('gemini-3.8-flash: 0% -> reset') &&
       resetPartialPreflight.lines[0].includes('gemini_weekly_bucket'),
     `got exit ${resetPartialPreflight.exitCode}: "${resetPartialPreflight.lines[0]}"`
+  );
+
+  // Pool Reset Rule plan correction round, Finding 2: `pool.lapsed` is
+  // sticky in poolStateFor now, so a live sibling window can win the
+  // reduce (a real nonzero percent) while a companion window is still
+  // lapsed. This is not the reset branch -- it bands on the live
+  // percent as usual (below 80% here) -- but the record and the printed
+  // line must still say the pool state rests partly on a lapsed window,
+  // not a fully confirmed live reading. gemini_bucket is expired on a
+  // fresh, current antigravity provider entry; gemini_weekly_bucket is
+  // live at 5%, which wins the reduce and sets the percent and decision.
+  const lapsedLiveSiblingInsideFloor = Date.parse(lapsedLiveSibling.generatedAt) + 5 * 60 * 1000;
+  const lapsedLiveSiblingDecision = decideForModel('gemini-3.8-flash', lapsedLiveSibling, lapsedLiveSiblingInsideFloor);
+  record(
+    'a live sibling window that wins the reduce still carries lapsed true and bands on its own percent, not reset',
+    lapsedLiveSiblingDecision.unknown === false &&
+      lapsedLiveSiblingDecision.lapsed === true &&
+      lapsedLiveSiblingDecision.percent === 5 &&
+      lapsedLiveSiblingDecision.decision === 'primary',
+    `got ${JSON.stringify(lapsedLiveSiblingDecision)}`
+  );
+  const lapsedLiveSiblingPreflight = runPreflight(['gemini-3.8-flash'], lapsedLiveSibling, lapsedLiveSiblingInsideFloor);
+  record(
+    'runPreflight exits 0 for a live sibling win, and the line carries the lapsed-not-confirmed note',
+    lapsedLiveSiblingPreflight.exitCode === 0 &&
+      lapsedLiveSiblingPreflight.lines[0].startsWith('gemini-3.8-flash: 5% -> primary') &&
+      lapsedLiveSiblingPreflight.lines[0].includes('lapsed gemini_bucket, not a confirmed live reading'),
+    `got exit ${lapsedLiveSiblingPreflight.exitCode}: "${lapsedLiveSiblingPreflight.lines[0]}"`
   );
 
   // runPreflight: exit code and line-per-lane behavior, one case per

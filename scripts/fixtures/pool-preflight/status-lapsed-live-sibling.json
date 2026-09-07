@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-07T18:19:55.156Z",
+  "providers": {
+    "antigravity": {
+      "ok": true,
+      "stale": false,
+      "lastSuccessAt": "2026-09-07T18:19:54.781Z",
+      "windows": [
+        { "key": "gemini_bucket", "utilization": 0, "resetsAt": "2026-09-06T10:07:34.000Z", "expired": true, "resetsFriendly": "Sun 3:07 AM", "resetsCountdown": null },
+        { "key": "gemini_weekly_bucket", "utilization": 5, "resetsAt": "2026-09-11T10:20:00.000Z", "expired": false, "resetsFriendly": "Fri 3:20 AM", "resetsCountdown": null }
+      ]
+    }
+  }
+}
