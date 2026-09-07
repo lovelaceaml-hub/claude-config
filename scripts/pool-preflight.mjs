@@ -42,13 +42,36 @@
 //     so whether that rung itself has headroom, and the blocked-with-
 //     reset-time fallback if it also refuses, is the caller's job (in this
 //     plan, lane-launch.mjs and the coordinator).
-//   - missing, expired, stale, suspect, or otherwise unreadable: "unknown:
-//     not headroom, ask" -- unknown is never treated as headroom.
+//   - a lapsed window (Pool Reset Rule plan, 2026-09-07): poolStateFor
+//     reports `lapsed: true` when a window carries `expired: true` on a
+//     provider entry that is otherwise fresh. This is entered into the
+//     bands at 0 percent, recorded as a lapsed window, not a confirmed
+//     live reading, banded with "below 80%: primary" (routing.md rule
+//     3's reset exception), but printed as its own decision, "reset
+//     (lapsed <window key>, resets recorded <stamp>)", so it is never
+//     confused with a confirmed live 0 percent reading. Counts as
+//     known, not unknown, for the exit code below. This script reads
+//     the lapsed window key(s) straight off the status document for
+//     display only; the reset/unknown test itself still lives only in
+//     poolStateFor. Two guards narrow this further, both added by the
+//     Pool Reset Rule plan's correction round (M6, coordinator note):
+//     an absolute freshness floor at this one live reader refuses
+//     reset (falls back to unknown) when the status document's own
+//     `generatedAt` is more than 10 minutes behind the wall clock --
+//     see `documentIsCurrent` -- and when the lapsed window's sibling
+//     window is unreadable (`pool.partial`), the reset line appends
+//     `; <partialReason>` so a missing weekly window is never silent.
+//   - missing, stale, suspect, or otherwise unreadable, including an
+//     expired window whose own provider entry is stale or unreadable:
+//     "unknown: not headroom, ask" -- unknown is never treated as
+//     headroom.
 //
-// Exit code: 0 when every requested lane resolved to a known decision, 2
-// when any requested lane came back unknown (including an unrecognized
-// model id, or a status file that could not be read at all), 1 on a usage
-// error (no --lane given, bad argv).
+// Exit code: 0 when every requested lane resolved to a known decision (a
+// lapsed/reset window counts as known only when the status document
+// itself is current -- see `documentIsCurrent`), 2 when any requested
+// lane came back unknown (including an unrecognized model id, or a
+// status file that could not be read at all), 1 on a usage error (no
+// --lane given, bad argv).
 //
 // Node 24, ES module, no dependencies beyond the Lane Planner's own pure
 // rules/catalog modules (also zero-dependency). This file's own source
@@ -61,6 +84,30 @@ import { poolStateFor } from '/Users/anthony/Projects/ai-usage-dashboard/dashboa
 import { findModel } from '/Users/anthony/Projects/ai-usage-dashboard/dashboard/lane-planner/catalog.js';
 
 const REAL_STATUS_PATH = '/Users/anthony/Projects/ai-usage-dashboard/data/status.json';
+
+// M6 (Pool Reset Rule plan correction round): an absolute wall-clock
+// freshness floor, applied only here at the one live reader.
+// poolStateFor's own staleness guard (in rules.js) is document-relative
+// -- measured against status.generatedAt -- so fixtures stay
+// deterministic, but that comparison is close to a tautology on a live
+// document, since generatedAt and lastSuccessAt are stamped in the same
+// collector cycle. If the collector daemon dies, status.json stops
+// changing and that relative delta freezes small forever, so a lapsed
+// window would read reset indefinitely. This floor catches that case by
+// checking the document's own age against the real clock. 10 minutes
+// matches pool-status-hook.py's STALE_SECONDS = 600 constant.
+const DOCUMENT_FRESHNESS_GUARD_MS = 10 * 60 * 1000;
+
+// Pure: true when statusDoc.generatedAt parses and is no more than 10
+// minutes behind nowMs. nowMs defaults to the real clock; --check passes
+// a fixed value so the assertion is deterministic. Exported so a caller
+// can reuse the same floor rather than reimplementing it.
+export function documentIsCurrent(statusDoc, nowMs = Date.now()) {
+  if (!statusDoc || typeof statusDoc.generatedAt !== 'string') return false;
+  const generatedTime = Date.parse(statusDoc.generatedAt);
+  if (Number.isNaN(generatedTime)) return false;
+  return nowMs - generatedTime <= DOCUMENT_FRESHNESS_GUARD_MS;
+}
 
 // ---------------------------------------------------------------------
 // The fixed spill chain (Lane 4 addendum 1). Keyed by the requested
@@ -86,6 +133,39 @@ function bandFor(percent) {
   return 'primary';
 }
 
+// Display-only helper: names which of a model's configured window keys
+// the reset test in poolStateFor would actually accept as lapsed --
+// `expired: true`, not `suspect: true`, not `limitReached: true` --  so
+// a reset decision line can say which window lapsed. It is display
+// only: poolStateFor only reports `lapsed` as a boolean on the whole
+// pool state, not which window earned it, and this script's header
+// comment already forbids reimplementing the reset/unknown test itself,
+// so this reads the document's own flags for a label; it does not
+// decide whether the window counts as reset or unknown (it also does
+// not check provider freshness or the document freshness floor -- that
+// stays poolStateFor's and documentIsCurrent's job entirely). Addendum
+// minor (Pool Reset Rule plan correction round): this list must not
+// include a window the reset test would refuse, so a future reader
+// never sees a window labeled "lapsed" that the decision actually
+// treated as unknown.
+function lapsedWindowKeysFor(modelId, statusDoc) {
+  const model = findModel(modelId);
+  if (!model || !statusDoc || !statusDoc.providers) return [];
+  const providerStatus = statusDoc.providers[model.provider];
+  if (!providerStatus || !Array.isArray(providerStatus.windows)) return [];
+  const configuredKeys = model.poolKeys.filter((key) => key != null);
+  return providerStatus.windows
+    .filter(
+      (window) =>
+        window &&
+        configuredKeys.includes(window.key) &&
+        window.expired === true &&
+        window.suspect !== true &&
+        window.limitReached !== true
+    )
+    .map((window) => window.key);
+}
+
 // ---------------------------------------------------------------------
 // Pure decision logic
 // ---------------------------------------------------------------------
@@ -95,10 +175,53 @@ function bandFor(percent) {
 // document both come back through poolStateFor's own "unknown" shape
 // (findModel returning null feeds poolStateFor's own "unknown model id"
 // path) rather than this function reimplementing that check.
-export function decideForModel(modelId, statusDoc) {
+//
+// A lapsed window (poolStateFor's `lapsed: true`, Pool Reset Rule plan,
+// 2026-09-07) is its own branch, ahead of the ordinary band logic: it is
+// entered into the bands at 0 percent (`unknown: false`), recorded as a
+// lapsed window, not a confirmed live reading, and is never labeled
+// "primary" the way a confirmed live 0 percent reading is, so a caller
+// can never mistake a lapsed window for a fresh measurement. It only
+// reads reset when the status document itself is current (M6, Pool
+// Reset Rule plan correction round): see `documentIsCurrent` above. When
+// the lapsed window's sibling window is unreadable (`pool.partial`),
+// the returned record still carries `partial`/`partialReason` so
+// `formatLine` can append the missing-window note rather than staying
+// silent about it (coordinator note, same correction round).
+//
+// `nowMs` defaults to the real wall clock; --check passes a fixed value
+// so the freshness-floor assertions are deterministic. The CLI entry
+// point below never passes it, so the live path always uses the real
+// clock.
+export function decideForModel(modelId, statusDoc, nowMs = Date.now()) {
   const pool = poolStateFor(modelId, statusDoc || { providers: {} });
   if (pool.unknown) {
     return { modelId, unknown: true, reason: pool.reason };
+  }
+
+  if (pool.lapsed) {
+    if (!documentIsCurrent(statusDoc, nowMs)) {
+      const generatedTime = Date.parse(statusDoc.generatedAt);
+      const ageMinutes = Math.round((nowMs - generatedTime) / 60000);
+      return {
+        modelId,
+        unknown: true,
+        reason: `the status document is ${ageMinutes} minutes old; a lapsed window is only reset on a current document`,
+      };
+    }
+    return {
+      modelId,
+      unknown: false,
+      lapsed: true,
+      percent: pool.percent,
+      decision: 'reset',
+      lapsedKeys: lapsedWindowKeysFor(modelId, statusDoc),
+      resetsAt: pool.resetsAt,
+      resetsFriendly: pool.resetsFriendly,
+      resetsCountdown: pool.resetsCountdown,
+      partial: pool.partial,
+      partialReason: pool.partialReason,
+    };
   }
 
   const model = findModel(modelId);
@@ -106,6 +229,7 @@ export function decideForModel(modelId, statusDoc) {
   const record = {
     modelId,
     unknown: false,
+    lapsed: false,
     percent: pool.percent,
     decision,
     resetsFriendly: pool.resetsFriendly,
@@ -127,6 +251,12 @@ function formatLine(d) {
   if (d.unknown) {
     return `${d.modelId}: unknown: not headroom, ask (${d.reason})`;
   }
+  if (d.lapsed) {
+    const keyLabel = d.lapsedKeys && d.lapsedKeys.length > 0 ? d.lapsedKeys.join(' and ') : 'window';
+    const stamp = d.resetsFriendly || d.resetsAt || 'unknown';
+    const partialNote = d.partial ? `; ${d.partialReason}, shown percent is from the other window` : '';
+    return `${d.modelId}: 0% -> reset (lapsed ${keyLabel}, resets recorded ${stamp}${partialNote})`;
+  }
   const percentText = `${Math.round(d.percent)}%`;
   if (d.decision === 'spill') {
     return `${d.modelId}: ${percentText} -> spill: ${d.spillTarget} (pool full, ${formatResets(d)})`;
@@ -138,11 +268,15 @@ function formatLine(d) {
 // Pure: given a list of model ids and an already-parsed status document,
 // returns { lines, exitCode }. Kept separate from any process.argv / fs
 // reads so --check can drive it directly against fixture documents.
-export function runPreflight(modelIds, statusDoc) {
+// `nowMs` is threaded straight through to decideForModel for the same
+// reason it exists there: a fixed value for deterministic --check
+// assertions of the freshness floor, the real clock (the default) on
+// the live CLI path.
+export function runPreflight(modelIds, statusDoc, nowMs = Date.now()) {
   const lines = [];
   let anyUnknown = false;
   for (const modelId of modelIds) {
-    const decision = decideForModel(modelId, statusDoc);
+    const decision = decideForModel(modelId, statusDoc, nowMs);
     if (decision.unknown) anyUnknown = true;
     lines.push(formatLine(decision));
   }
@@ -172,6 +306,9 @@ function runCheck() {
   const expiredWindow = load('status-expired-window.json');
   const missingWindow = load('status-missing-window.json');
   const suspectWindow = load('status-suspect-window.json');
+  const resetWindow = load('status-reset-window.json');
+  const resetLimitReached = load('status-reset-window-limit-reached.json');
+  const resetPartial = load('status-reset-partial-window.json');
 
   // Real catalog model ids only (Lane 4 addendum 1): no effort suffix.
   record(
@@ -202,6 +339,88 @@ function runCheck() {
   record('a window marked suspect is unknown, same as expired', decideForModel('gemini-3.8-flash', suspectWindow).unknown === true);
   record('an unrecognized model id is unknown rather than throwing', decideForModel('not-a-real-model', headroom).unknown === true);
   record('a null status document is unknown, not a throw', decideForModel('sonnet-5', null).unknown === true);
+
+  // Reset case (Pool Reset Rule plan, 2026-09-07): a lapsed window on a
+  // fresh, current provider entry is entered into the bands at 0
+  // percent, never unknown. M6 (correction round) added an absolute
+  // wall-clock freshness floor at this one live reader (documentIsCurrent),
+  // so a fixed-timestamp fixture needs an explicit nowMs inside that
+  // floor to stay deterministic as real time passes -- the default
+  // (the real clock) is for the live CLI path only, never for --check.
+  const resetGeneratedTime = Date.parse(resetWindow.generatedAt);
+  const nowInsideFloor = resetGeneratedTime + 5 * 60 * 1000;
+  const nowOutsideFloor = resetGeneratedTime + 60 * 60 * 1000;
+
+  const resetDecision = decideForModel('gpt-5.6-luna', resetWindow, nowInsideFloor);
+  record(
+    'a lapsed window on a fresh provider entry resolves to reset, not unknown',
+    resetDecision.unknown === false && resetDecision.lapsed === true && resetDecision.decision === 'reset',
+    `got ${JSON.stringify(resetDecision)}`
+  );
+  record(
+    'a reset decision line names the lapsed window and the recorded reset stamp',
+    formatLine(resetDecision) === 'gpt-5.6-luna: 0% -> reset (lapsed primary, resets recorded today 3:18 PM)',
+    `got "${formatLine(resetDecision)}"`
+  );
+  const resetPreflight = runPreflight(['gpt-5.6-luna'], resetWindow, nowInsideFloor);
+  record('runPreflight exits 0 for a lapsed window, never 2', resetPreflight.exitCode === 0, `got exit ${resetPreflight.exitCode}`);
+
+  // M6 (Pool Reset Rule plan correction round): the freshness floor
+  // itself. Read with nowMs an hour after the fixture's own generatedAt
+  // (well outside the 10 minute floor), the same fixture becomes
+  // unknown and exits 2, even though poolStateFor's own document-relative
+  // guard never fires (generatedAt and lastSuccessAt are only 68 seconds
+  // apart in the fixture) -- this is the case a dead collector produces:
+  // a frozen document whose internal deltas stay small forever.
+  const resetOutsideFloor = runPreflight(['gpt-5.6-luna'], resetWindow, nowOutsideFloor);
+  record(
+    'the same fixture read an hour later becomes unknown with exit 2',
+    resetOutsideFloor.exitCode === 2 && resetOutsideFloor.lines[0].includes('unknown: not headroom, ask'),
+    `got exit ${resetOutsideFloor.exitCode}: "${resetOutsideFloor.lines[0]}"`
+  );
+
+  // M5 (Pool Reset Rule plan correction round): limitReached on the
+  // lapsed window's own provider entry still refuses reset, since the
+  // provider itself is reporting the limit reached (the Spark-incident
+  // field, mechanically enforced rather than only honoured in prose).
+  const limitReachedDecision = decideForModel('gpt-5.6-luna', resetLimitReached);
+  record(
+    'a lapsed window whose provider also reports limitReached stays unknown, not reset',
+    limitReachedDecision.unknown === true,
+    `got ${JSON.stringify(limitReachedDecision)}`
+  );
+  const limitReachedPreflight = runPreflight(['gpt-5.6-luna'], resetLimitReached);
+  record(
+    'runPreflight exits 2 for a lapsed window whose provider reports limitReached',
+    limitReachedPreflight.exitCode === 2,
+    `got exit ${limitReachedPreflight.exitCode}`
+  );
+
+  // Coordinator note (Pool Reset Rule plan correction round, Lane 2
+  // review): a lapsed window whose sibling window is unreadable still
+  // resolves to reset (locked decision 1: a lapsed window counts as
+  // readable for the partial logic), but the reset line carries the
+  // partial reason so a missing weekly window is never silent. Shaped
+  // like the live Antigravity entry: gemini_bucket expired on a fresh
+  // provider, gemini_weekly_bucket absent entirely.
+  const resetPartialInsideFloor = Date.parse(resetPartial.generatedAt) + 5 * 60 * 1000;
+  const resetPartialDecision = decideForModel('gemini-3.8-flash', resetPartial, resetPartialInsideFloor);
+  record(
+    'a lapsed window with an unreadable sibling still resolves to reset, carrying the partial reason',
+    resetPartialDecision.unknown === false &&
+      resetPartialDecision.lapsed === true &&
+      resetPartialDecision.decision === 'reset' &&
+      resetPartialDecision.partial === true,
+    `got ${JSON.stringify(resetPartialDecision)}`
+  );
+  const resetPartialPreflight = runPreflight(['gemini-3.8-flash'], resetPartial, resetPartialInsideFloor);
+  record(
+    "runPreflight exits 0 for a lapsed window with a partial sibling, and the line names the missing window",
+    resetPartialPreflight.exitCode === 0 &&
+      resetPartialPreflight.lines[0].startsWith('gemini-3.8-flash: 0% -> reset') &&
+      resetPartialPreflight.lines[0].includes('gemini_weekly_bucket'),
+    `got exit ${resetPartialPreflight.exitCode}: "${resetPartialPreflight.lines[0]}"`
+  );
 
   // runPreflight: exit code and line-per-lane behavior, one case per
   // unknown fixture, each must exit 2 (Lane 4 addendum 1).

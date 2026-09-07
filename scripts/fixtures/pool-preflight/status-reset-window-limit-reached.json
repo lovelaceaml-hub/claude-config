@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-07T18:21:30.000Z",
+  "providers": {
+    "codex": {
+      "ok": true,
+      "stale": false,
+      "lastSuccessAt": "2026-09-07T18:20:22.000Z",
+      "windows": [
+        { "key": "primary", "utilization": 0, "resetsAt": "2026-09-07T22:18:20.000Z", "expired": true, "limitReached": true, "resetsFriendly": "today 3:18 PM", "resetsCountdown": null }
+      ]
+    }
+  }
+}
