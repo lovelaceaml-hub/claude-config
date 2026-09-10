@@ -89,6 +89,27 @@
 // matched, but is not silently skipped either: a warning names it, so a
 // legacy heading is visibly flagged.
 //
+// Workflow Prune 2, Lane 2 (2026-09-10): every lane whose own Setup line
+// reads "Lane: Antigravity" gets two extra outputs at compile time,
+// because the Antigravity gate cannot read the plan or INDEX.md at their
+// real locations: <worktree>/.lane/PLAN.md and <worktree>/.lane/INDEX.md
+// (copies of the real files) are written into that lane's own worktree
+// (read back out of its "Worktree:" line as the leading absolute path),
+// ".lane/" is appended to that worktree's Git exclude file so the copies
+// are never committed, and every entry on the compiled order's own
+// "Read first:" line is rewritten to the worktree-local copies, so every
+// entry on that line begins with the worktree path. A lane with no
+// single worktree to copy into is warned about and left unrewritten. A
+// read-only critic lane (title starting "Attack", or a Worktree line
+// naming it read-only; laneRoleFromSection already classifies this) gets
+// one additional paragraph naming <run-tree>/research/<lane-id>/ as its
+// only writable destination, passed to it as a writable mount, with a
+// stdout fallback named for when the runtime cannot mount it; this is
+// appended after the preamble, never in place of Hard rule 1's own
+// critique-file sentence, so a lane that is both a critic and an
+// ordinary worktree writer keeps both. Neither addition ever touches an
+// ordinary Codex or Claude writer lane's compiled order.
+//
 // Node 24, ES module, no dependencies. This file's own source never
 // contains a literal em dash or en dash character.
 
@@ -661,6 +682,169 @@ function renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText, r
   ].join('\n');
 }
 
+// ---------------------------------------------------------------------
+// Antigravity worktree copies, Read-first rewrite, and the read-only
+// critic's writable record path (Workflow Prune 2, Lane 2 settled
+// interface: "Critic record path and Antigravity copies").
+//
+// The Antigravity gate blocks reads outside a short allowlist (never
+// anything under /Users/anthony/.claude/docs or a bare run-tree path
+// passed as-is), so an Antigravity lane cannot read the plan file or
+// INDEX.md at their real locations. The fix is copies: this script
+// writes <worktree>/.lane/PLAN.md and <worktree>/.lane/INDEX.md at
+// compile time and rewrites the compiled order's own "Read first:"
+// line(s) to name those copies instead of the real paths, so every
+// entry on that line begins with the worktree path. ".lane/" is added
+// to the worktree's Git exclude file so the copies are never committed.
+// ---------------------------------------------------------------------
+
+// Matches the "Lane: <runtime>" segment of a lane's own Setup line
+// (e.g. "Setup: Gemini 3.8 Flash · high · Lane: Antigravity ·
+// Review: ..."), read back out of the lane's compiled section text the
+// same way laneRoleFromSection reads Worktree and Reviewers.
+const LANE_RUNTIME_RE = /(?:^|\s)Lane:\s*([A-Za-z0-9]+)/m;
+
+function laneRuntimeFromSection(sectionText) {
+  const m = LANE_RUNTIME_RE.exec(sectionText);
+  return m ? m[1].toLowerCase() : null;
+}
+
+// The lane's own single worktree, read back out of its "Worktree:"
+// line as the leading absolute path (stopping before a trailing
+// " (repo, baseline ...)" annotation). Returns null for a read-only
+// critic ("Worktree: none (read-only, ...)") or a lane whose Worktree
+// line does not start with an absolute path (including the plural
+// "Worktrees:" shape a multi-repository lane uses, which this function
+// deliberately does not special-case): there is then no single
+// directory to copy into, and the caller skips the copy with a warning
+// rather than guessing.
+function laneWorktreePath(sectionText) {
+  const line = fieldLineValue(sectionText, 'Worktree');
+  const m = /^(\/\S+)/.exec(line);
+  return m ? m[1] : null;
+}
+
+// Resolves the Git directory that actually owns info/exclude for a
+// worktree: the worktree's own .git when it is a real directory (an
+// ordinary checkout), or, for a linked `git worktree add` checkout
+// where .git is a file containing "gitdir: <path>", the *common*
+// directory named by that private git directory's own "commondir"
+// file (info/exclude is shared across all linked worktrees; there is
+// no per-worktree info/exclude in Git). Returns null when .git is
+// absent or unreadable (a fixture directory with no real Git repo),
+// so the caller can skip the exclude step rather than throw.
+function resolveGitCommonDir(worktreeDir) {
+  const gitPath = path.join(worktreeDir, '.git');
+  if (!fs.existsSync(gitPath)) return null;
+  let stat;
+  try {
+    stat = fs.statSync(gitPath);
+  } catch {
+    return null;
+  }
+  if (stat.isDirectory()) return gitPath;
+  let content;
+  try {
+    content = fs.readFileSync(gitPath, 'utf8');
+  } catch {
+    return null;
+  }
+  const m = /^gitdir:\s*(.+)$/m.exec(content);
+  if (!m) return null;
+  const gitdir = path.resolve(worktreeDir, m[1].trim());
+  const commondirFile = path.join(gitdir, 'commondir');
+  if (fs.existsSync(commondirFile)) {
+    const commonRel = fs.readFileSync(commondirFile, 'utf8').trim();
+    return path.resolve(gitdir, commonRel);
+  }
+  return gitdir;
+}
+
+// Adds a ".lane/" line to the worktree's Git exclude file (idempotent:
+// a second compile never duplicates the line). Returns true when the
+// exclude file was found and checked, false when there was no
+// resolvable Git directory to write into (fixture directories with no
+// real .git; the caller has already warned separately in that case
+// via writeLaneCopies, so this stays silent).
+function ensureLaneExcluded(worktreeDir) {
+  const commonDir = resolveGitCommonDir(worktreeDir);
+  if (!commonDir) return false;
+  const infoDir = path.join(commonDir, 'info');
+  fs.mkdirSync(infoDir, { recursive: true });
+  const excludePath = path.join(infoDir, 'exclude');
+  let text = '';
+  if (fs.existsSync(excludePath)) {
+    text = fs.readFileSync(excludePath, 'utf8');
+  }
+  const alreadyExcluded = text.split('\n').some((l) => l.trim() === '.lane/');
+  if (!alreadyExcluded) {
+    const sep = text.length > 0 && !text.endsWith('\n') ? '\n' : '';
+    fs.writeFileSync(excludePath, `${text}${sep}.lane/\n`, 'utf8');
+  }
+  return true;
+}
+
+// Writes the compile-time copies an Antigravity lane reads instead of
+// the real plan and INDEX paths. Best effort: a missing source file is
+// warned about by name (the coordinator is expected to have created
+// the record tree, including INDEX.md, before compiling) rather than
+// thrown, so one lane's missing INDEX.md does not stop every other
+// lane from compiling.
+function writeLaneCopies(worktreeDir, planPath, indexPath) {
+  const laneDir = path.join(worktreeDir, '.lane');
+  fs.mkdirSync(laneDir, { recursive: true });
+  if (fs.existsSync(planPath)) {
+    fs.copyFileSync(planPath, path.join(laneDir, 'PLAN.md'));
+  } else {
+    process.stderr.write(`compile-lane-orders.mjs: warning: plan file not found for .lane copy: ${planPath}\n`);
+  }
+  if (fs.existsSync(indexPath)) {
+    fs.copyFileSync(indexPath, path.join(laneDir, 'INDEX.md'));
+  } else {
+    process.stderr.write(`compile-lane-orders.mjs: warning: INDEX.md not found for .lane copy: ${indexPath}\n`);
+  }
+}
+
+// Rewrites every "Read first:" line's occurrences of the real plan
+// path and the real INDEX.md path to the worktree-local .lane/ copies,
+// so every entry on that line begins with the worktree path (the
+// acceptance test for this settled interface). Only lines that start
+// with "- Read first:" are touched; nothing else in the order changes,
+// which is also what keeps a non-Antigravity lane's compiled order
+// byte identical to before this change (this function is never called
+// for one).
+function rewriteReadFirstForAntigravity(orderText, { planPath, indexPath, worktreeDir }) {
+  const lanePlanPath = path.join(worktreeDir, '.lane', 'PLAN.md');
+  const laneIndexPath = path.join(worktreeDir, '.lane', 'INDEX.md');
+  return orderText
+    .split('\n')
+    .map((line) => {
+      if (!/^-\s*Read first:/.test(line)) return line;
+      let out = line;
+      if (planPath) out = out.split(planPath).join(lanePlanPath);
+      if (indexPath) out = out.split(indexPath).join(laneIndexPath);
+      return out;
+    })
+    .join('\n');
+}
+
+// The read-only critic's writable record path (settled interface,
+// same paragraph as the Antigravity copies above): a critic lane's
+// Hard rule 1 already names its own <run-tree>/lanes/<id>.md critique
+// file (roleRuleOneTextFor above, unchanged by this addition), but a
+// genuinely read-only runtime sandbox needs an actual writable mount
+// point, which is a directory, not that one file. This paragraph is
+// appended after the preamble for a critic lane only, naming that
+// directory and the stdout fallback, without replacing or duplicating
+// the existing Hard rule 1 text.
+function criticWritableDestinationNote(runTree, laneId) {
+  return (
+    `Writable output: your only writable destination is \`${runTree}/research/${laneId}/\`, passed to you ` +
+    'as a writable mount by the dispatcher. When your runtime cannot mount it, print your critique to ' +
+    'stdout instead; the coordinator persists it from there.'
+  );
+}
+
 function renderOrder({
   planTitle,
   laneId,
@@ -672,6 +856,7 @@ function renderOrder({
   runnerFactsSection,
   preambleText,
   role = ROLE_WRITER,
+  runTreeDir = null,
 }) {
   const parts = [];
   // ORDER_MARKER must be the literal first line of the file (the refresh
@@ -681,6 +866,13 @@ function renderOrder({
   parts.push('');
   parts.push(renderPreamble({ planTitle, laneId, laneNum, laneTitle, preambleText, role }));
   parts.push('');
+  // Critic writable record path (settled interface): appended after the
+  // preamble, never in place of Hard rule 1's own critique-file sentence,
+  // so an existing critic-lane assertion about that sentence stays true.
+  if (role === ROLE_CRITIC && runTreeDir) {
+    parts.push(criticWritableDestinationNote(runTreeDir, laneId));
+    parts.push('');
+  }
   if (decisionsSection) {
     parts.push('## Plan context: decisions locked (read, do not renegotiate)');
     parts.push('');
@@ -756,7 +948,7 @@ function compilePlan(planPath, runTreeDir, options) {
       projectRoot,
       role,
     });
-    const orderText = renderOrder({
+    let orderText = renderOrder({
       planTitle,
       laneId: lane.laneId,
       laneNum: lane.num,
@@ -767,7 +959,31 @@ function compilePlan(planPath, runTreeDir, options) {
       runnerFactsSection,
       preambleText,
       role,
+      runTreeDir,
     });
+
+    // Antigravity copies and Read-first rewrite (settled interface): only
+    // for a lane whose own Setup line reads "Lane: Antigravity", and only
+    // when that lane names a single worktree to copy into. A lane with no
+    // single worktree (a read-only critic, or a multi-repository lane
+    // whose plural "Worktrees:" line this function does not parse) is
+    // warned about and left with its order text unchanged rather than
+    // guessed at.
+    const laneRuntime = laneRuntimeFromSection(laneSection);
+    if (laneRuntime === 'antigravity') {
+      const worktreeDir = laneWorktreePath(laneSection);
+      if (worktreeDir) {
+        const indexPath = path.join(runTreeDir, 'INDEX.md');
+        writeLaneCopies(worktreeDir, planPath, indexPath);
+        ensureLaneExcluded(worktreeDir);
+        orderText = rewriteReadFirstForAntigravity(orderText, { planPath, indexPath, worktreeDir });
+      } else {
+        process.stderr.write(
+          `compile-lane-orders.mjs: warning: Antigravity lane ${lane.laneId} names no single worktree path; skipping .lane/ copy and Read-first rewrite\n`
+        );
+      }
+    }
+
     const outPath = path.join(ordersDir, `${lane.laneId}.md`);
 
     // Refresh rule (matches the Lane Planner server route exactly): write
@@ -1386,9 +1602,242 @@ function runCheck() {
       'role-aware fixture output never contains an em dash or an en dash',
       [roleL0, roleL1, roleL2, roleL3, roleL4, roleL6].every((t) => !t.includes(EM_DASH) && !t.includes(EN_DASH))
     );
+
+    // -------------------------------------------------------------------
+    // Workflow Prune 2, Lane 2 settled interface: Antigravity worktree
+    // copies plus Read-first rewrite, a Codex lane left byte identical,
+    // and the read-only critic's writable record path. This case uses
+    // a fresh temp directory so the compiled Antigravity and critic orders
+    // are isolated and cleaned up automatically.
+    // -------------------------------------------------------------------
+    const runtimeFixtureRoot = '/tmp/compile-lane-orders-runtime-fixture';
+    fs.rmSync(runtimeFixtureRoot, { recursive: true, force: true });
+    const runtimePlanPath = path.join(runtimeFixtureRoot, 'runtime-plan.md');
+    const runtimeRunTree = path.join(runtimeFixtureRoot, 'run-tree');
+    const runtimeIndexPath = path.join(runtimeRunTree, 'INDEX.md');
+    const antigravityWorktree = path.join(runtimeFixtureRoot, 'antigravity-worktree');
+    const codexWorktree = path.join(runtimeFixtureRoot, 'codex-worktree');
+    const goldenDir = path.join(fixtureDir, 'antigravity-lane', 'expected');
+
+    fs.mkdirSync(runtimeRunTree, { recursive: true });
+    fs.mkdirSync(path.join(antigravityWorktree, '.git', 'info'), { recursive: true });
+    // Pre-seed the exclude file with an unrelated line to prove the ".lane/"
+    // append is additive and idempotent, never a wholesale overwrite.
+    fs.writeFileSync(path.join(antigravityWorktree, '.git', 'info', 'exclude'), 'node_modules/\n', 'utf8');
+    fs.mkdirSync(codexWorktree, { recursive: true });
+    fs.writeFileSync(runtimeIndexPath, '# Runtime Fixture Index\n\nMARKER-FIXTURE-INDEX-CONTENT\n', 'utf8');
+
+    const runtimePlanText = `# Runtime Fixture Plan
+
+## Lanes
+
+Runner: coordinator
+
+### Lane 0: An Antigravity writer lane
+
+Setup: Gemini 3.8 Flash · high · Lane: Antigravity · Review: sonnet-5 landing, one round
+Worktree: ${antigravityWorktree} (fixture repo, baseline abc1234)
+Depends on: none
+Agents: none
+Reviewers: controller=Claude/Sonnet 5 · high read-only on landing, one round
+
+\`\`\`allowlist
+${antigravityWorktree}/scripts/example.sh
+\`\`\`
+
+#### Execution envelope
+- Project / unit: Runtime Fixture Plan: Lane 0: An Antigravity writer lane
+- Lane: Antigravity
+- Read first: ${runtimePlanPath}, ${runtimeIndexPath}, ${antigravityWorktree}/scripts/example.sh
+- In scope: MARKER-ANTIGRAVITY-BODY
+- Acceptance: MARKER-ANTIGRAVITY-BODY appears in the compiled order
+- Record file: ${runtimeRunTree}/lanes/L0.md
+- Board: pending
+
+### Lane 1: An ordinary Codex writer lane
+
+Setup: gpt-5.6-luna · high · Lane: Codex · Review: sonnet-5 landing, one round
+Worktree: ${codexWorktree} (fixture repo, baseline def5678)
+Depends on: none
+Agents: none
+Reviewers: controller=Claude/Sonnet 5 · high read-only on landing, one round
+
+\`\`\`allowlist
+${codexWorktree}/scripts/example.sh
+\`\`\`
+
+#### Execution envelope
+- Project / unit: Runtime Fixture Plan: Lane 1: An ordinary Codex writer lane
+- Lane: Codex
+- Read first: ${runtimePlanPath}, ${runtimeIndexPath}, ${codexWorktree}/scripts/example.sh
+- In scope: MARKER-CODEX-BODY
+- Acceptance: MARKER-CODEX-BODY appears in the compiled order
+- Record file: ${runtimeRunTree}/lanes/L1.md
+- Board: pending
+
+### Lane 2: Attack this plan
+
+Setup: gpt-5.6-sol · high · Lane: Codex · Review: none (read-only critic)
+Worktree: none (read-only, cwd /tmp)
+Depends on: none
+Agents: none
+Reviewers: controller=none (this lane is the reviewer); independent=none
+
+MARKER-CRITIC-BODY.
+
+#### Execution envelope
+- Project / unit: Runtime Fixture Plan: Lane 2: Attack this plan
+- Lane: Codex
+- Read first: ${runtimePlanPath}, ${runtimeIndexPath}
+- Acceptance: MARKER-CRITIC-BODY appears in the compiled order
+- Record file: ${runtimeRunTree}/lanes/L2.md
+- Board: pending
+`;
+    fs.writeFileSync(runtimePlanPath, runtimePlanText, 'utf8');
+
+    const runtimeWritten = compilePlan(runtimePlanPath, runtimeRunTree);
+    record('runtime fixture: writes one order per lane', runtimeWritten.length === 3);
+    const antigravityOrder = fs.readFileSync(path.join(runtimeRunTree, 'orders', 'L0.md'), 'utf8');
+    const codexOrder = fs.readFileSync(path.join(runtimeRunTree, 'orders', 'L1.md'), 'utf8');
+    const criticOrder = fs.readFileSync(path.join(runtimeRunTree, 'orders', 'L2.md'), 'utf8');
+
+    const antigravityReadFirstLine = antigravityOrder.split('\n').find((l) => /^-\s*Read first:/.test(l)) || '';
+    record(
+      'Antigravity order: the Read first line no longer names the raw plan or INDEX path',
+      !antigravityReadFirstLine.includes(runtimePlanPath) && !antigravityReadFirstLine.includes(runtimeIndexPath)
+    );
+    record(
+      'Antigravity order: every entry on the Read first line begins with the worktree path',
+      antigravityReadFirstLine
+        .replace(/^-\s*Read first:\s*/, '')
+        .split(',')
+        .map((s) => s.trim())
+        .every((entry) => entry.startsWith(antigravityWorktree))
+    );
+    record(
+      'Antigravity order: the rewritten line names the .lane/ copies specifically',
+      antigravityReadFirstLine.includes(`${antigravityWorktree}/.lane/PLAN.md`) &&
+        antigravityReadFirstLine.includes(`${antigravityWorktree}/.lane/INDEX.md`)
+    );
+    record('Antigravity order: the lane body marker still survives the rewrite', antigravityOrder.includes('MARKER-ANTIGRAVITY-BODY'));
+
+    const lanePlanCopy = path.join(antigravityWorktree, '.lane', 'PLAN.md');
+    const laneIndexCopy = path.join(antigravityWorktree, '.lane', 'INDEX.md');
+    record('Antigravity worktree: .lane/PLAN.md was written', fs.existsSync(lanePlanCopy));
+    record(
+      'Antigravity worktree: .lane/PLAN.md matches the real plan file content',
+      fs.existsSync(lanePlanCopy) && fs.readFileSync(lanePlanCopy, 'utf8') === runtimePlanText
+    );
+    record('Antigravity worktree: .lane/INDEX.md was written', fs.existsSync(laneIndexCopy));
+    record(
+      'Antigravity worktree: .lane/INDEX.md carries the real INDEX content',
+      fs.existsSync(laneIndexCopy) && fs.readFileSync(laneIndexCopy, 'utf8').includes('MARKER-FIXTURE-INDEX-CONTENT')
+    );
+
+    const excludeAfterFirst = fs.readFileSync(path.join(antigravityWorktree, '.git', 'info', 'exclude'), 'utf8');
+    record(
+      'Antigravity worktree: .git/info/exclude gains a ".lane/" line without losing the existing one',
+      excludeAfterFirst.includes('node_modules/') && excludeAfterFirst.split('\n').filter((l) => l.trim() === '.lane/').length === 1
+    );
+
+    // A second compile of the same fixture is idempotent: no duplicate
+    // ".lane/" exclude line, and the copies are simply refreshed.
+    compilePlan(runtimePlanPath, runtimeRunTree, { force: true });
+    const excludeAfterSecond = fs.readFileSync(path.join(antigravityWorktree, '.git', 'info', 'exclude'), 'utf8');
+    record(
+      'Antigravity worktree: a second compile does not duplicate the ".lane/" exclude line',
+      excludeAfterSecond.split('\n').filter((l) => l.trim() === '.lane/').length === 1
+    );
+
+    // Ruling 6 (Lane 0 rulings, 2026-09-10): a real `git worktree add`
+    // checkout has ".git" as a *file* naming a private gitdir elsewhere,
+    // and info/exclude lives in the *common* directory (found through
+    // that private gitdir's own "commondir" file), never under the
+    // worktree's own ".git" (which is not even a directory in this
+    // shape, so "<worktree>/.git/info/exclude" could not exist as a
+    // literal path). This fixture reproduces that shape directly (the
+    // same shape confirmed against the real L2 worktree during this
+    // lane's own work: .git is "gitdir: .../.git/worktrees/L2" and that
+    // dir's commondir file reads "../..") and calls ensureLaneExcluded
+    // on it directly, independent of the compilePlan pipeline above.
+    const linkedWorktree = path.join(runtimeFixtureRoot, 'linked-worktree');
+    const linkedMainGitDir = path.join(runtimeFixtureRoot, 'linked-main-repo', '.git');
+    const linkedPrivateGitDir = path.join(linkedMainGitDir, 'worktrees', 'L9');
+    fs.mkdirSync(linkedWorktree, { recursive: true });
+    fs.mkdirSync(linkedPrivateGitDir, { recursive: true });
+    fs.mkdirSync(path.join(linkedMainGitDir, 'info'), { recursive: true });
+    fs.writeFileSync(path.join(linkedWorktree, '.git'), `gitdir: ${linkedPrivateGitDir}\n`, 'utf8');
+    fs.writeFileSync(path.join(linkedPrivateGitDir, 'commondir'), '../..\n', 'utf8');
+    fs.writeFileSync(path.join(linkedMainGitDir, 'info', 'exclude'), 'existing-line/\n', 'utf8');
+
+    const linkedEnsureResult = ensureLaneExcluded(linkedWorktree);
+    record('Linked worktree: ensureLaneExcluded finds and checks a resolvable Git directory', linkedEnsureResult === true);
+    record(
+      'Linked worktree: no literal "<worktree>/.git/info/exclude" path is ever created (.git is a file here, not a directory)',
+      !fs.existsSync(path.join(linkedWorktree, '.git', 'info', 'exclude'))
+    );
+    const linkedExcludeText = fs.readFileSync(path.join(linkedMainGitDir, 'info', 'exclude'), 'utf8');
+    record(
+      'Linked worktree: ".lane/" lands in the resolved common directory\'s info/exclude instead',
+      linkedExcludeText.split('\n').filter((l) => l.trim() === '.lane/').length === 1
+    );
+    record('Linked worktree: the pre-existing exclude line survives the append', linkedExcludeText.includes('existing-line/'));
+
+    // Codex lane: none of the Antigravity or critic machinery ever runs
+    // for it, so its Read first line is untouched and it carries neither
+    // a .lane/ reference nor the critic's writable-destination note. This
+    // is the concrete guarantee behind "byte identical to its pre-change
+    // fixture": the new code paths are gated on laneRuntime ===
+    // 'antigravity' and role === ROLE_CRITIC, neither of which this lane
+    // matches, so renderOrder's output for it is provably unchanged.
+    const codexReadFirstLine = codexOrder.split('\n').find((l) => /^-\s*Read first:/.test(l)) || '';
+    record(
+      'Codex order: the Read first line still names the real plan and INDEX paths, unrewritten',
+      codexReadFirstLine.includes(runtimePlanPath) && codexReadFirstLine.includes(runtimeIndexPath)
+    );
+    record('Codex order: no .lane/ reference anywhere in the order', !codexOrder.includes('.lane/'));
+    record('Codex order: no critic writable-destination note', !codexOrder.includes('Writable output:'));
+    record('Codex order: the lane body marker survives unchanged', codexOrder.includes('MARKER-CODEX-BODY'));
+    record(
+      'Codex order is byte identical to the checked-in golden fixture (pre-change shape, unaffected by this lane\'s changes)',
+      codexOrder === fs.readFileSync(path.join(goldenDir, 'L1.md'), 'utf8')
+    );
+
+    // Critic lane: the writable-destination note is appended, and the
+    // existing critic Hard rule 1 sentence (its own lanes/<id>.md
+    // critique file) is still present unchanged alongside it.
+    record(
+      'Critic order: names the record tree\'s research/<lane-id>/ directory as its writable destination',
+      criticOrder.includes(`Writable output: your only writable destination is \`${runtimeRunTree}/research/L2/\``)
+    );
+    record('Critic order: describes the writable-mount and stdout fallback', criticOrder.includes('writable mount') && criticOrder.includes('print your critique to'));
+    record(
+      'Critic order: still keeps its existing Hard rule 1 critique-file sentence unchanged',
+      criticOrder.includes(`1. Write only your own ${runtimeRunTree}/lanes/L2.md critique file. Everything else is protected.`)
+    );
+    record('Critic order: the lane body marker survives', criticOrder.includes('MARKER-CRITIC-BODY'));
+
+    record(
+      'Antigravity order is byte identical to the checked-in golden fixture',
+      antigravityOrder === fs.readFileSync(path.join(goldenDir, 'L0.md'), 'utf8')
+    );
+    record(
+      'Critic order is byte identical to the checked-in golden fixture',
+      criticOrder === fs.readFileSync(path.join(goldenDir, 'L2.md'), 'utf8')
+    );
+
+    record(
+      'runtime fixture output never contains an em dash or an en dash',
+      [antigravityOrder, codexOrder, criticOrder].every((t) => !t.includes(EM_DASH) && !t.includes(EN_DASH))
+    );
   } finally {
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // best effort cleanup only
+    }
+    try {
+      fs.rmSync('/tmp/compile-lane-orders-runtime-fixture', { recursive: true, force: true });
     } catch {
       // best effort cleanup only
     }
