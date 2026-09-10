@@ -1,0 +1,7 @@
+{"job":"fixture-healthy-heartbeat","ts":"2026-01-01 12:00:00","ok":true,"detail":"exit 0"}
+{"job":"fixture-stale-heartbeat","ts":"2026-01-01 00:00:00","ok":true,"detail":"exit 0"}
+{"job":"fixture-failed-heartbeat","ts":"2026-01-01 12:00:00","ok":false,"detail":"exit 1"}
+{"timestamp":"2026-01-01T12:00:00Z","job":"fixture-format-b","status":"ok"}
+{"job":"fixture-healthy-heartbeat","ts":"2026-01-01 06:00:00","ok":false,"detail":"an older, superseded line; the newest line for this job is the one above and must win"}
+{"timestamp":"2026-01-01T12:00:00Z","job":"fixture-format-b-failed","status":"failed"}
+{"job":"fixture-zoneless-heartbeat","ts":"2026-01-01 12:00:00","ok":true,"detail":"no zone given, ruling 4 says this is UTC, not this machine's local zone"}

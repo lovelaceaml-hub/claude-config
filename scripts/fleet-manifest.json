@@ -1,0 +1,232 @@
+{
+  "_comment": "Fleet health manifest. One entry per com.anthony.*/com.lvzion.* LaunchAgent plus the health check itself. evidence.kind is heartbeat (newest matching line in the heartbeat file, ok must be true), log_mtime (file modification time), launchd_running (launchctl list <label> reports a PID; for continuous KeepAlive daemons whose log only writes at startup, added by ruling 2 in decisions/2026-09-10T15-45Z-L0-rulings.md), or manual (never flagged, listed for completeness). owner_note records where the evidence path was confirmed: the script's own source (it writes the heartbeat or the log line itself), the plist's StandardOutPath, Watchman's existing config.json (expected_intervals_hours / default_max_age_hours 30h), which already carried Anthony-set staleness limits for the heartbeat jobs and was reused here rather than re-guessed, or the plist copy's KeepAlive key for launchd_running entries. Entries with no \"loaded\" key are loaded; \"loaded\": false marks the three deliberately unloaded agents, which are never flagged.",
+  "jobs": [
+    {
+      "label": "com.anthony.song-ingest",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "song-ingest"},
+      "cadence_minutes": 5,
+      "stale_after_minutes": 60,
+      "owner_note": "run-ingest.sh appends the heartbeat line itself (StartInterval 300s); stale_after from Watchman config.json expected_intervals_hours.song-ingest (1h)"
+    },
+    {
+      "label": "com.anthony.church-announcements",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "church-announcements"},
+      "cadence_minutes": 5,
+      "stale_after_minutes": 60,
+      "owner_note": "run-organizer.sh appends the heartbeat line itself (StartInterval 300s), not organizer.js; stale_after from Watchman config.json (1h)"
+    },
+    {
+      "label": "com.anthony.church-announcements-summary",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "church-announcements-summary"},
+      "cadence_minutes": 10080,
+      "stale_after_minutes": 12000,
+      "owner_note": "summary.js writes its own heartbeat line (run-summary.sh stays minimal, per its own header comment); weekly, Friday 22:00; stale_after from Watchman config.json (200h)"
+    },
+    {
+      "label": "com.anthony.ai-system-audit",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "ai-system-audit"},
+      "cadence_minutes": 43200,
+      "stale_after_minutes": 50400,
+      "owner_note": "run-monthly-audit.sh appends the heartbeat line itself; monthly (Day 1, 10:00), 43200 min is a 30-day approximation; stale_after from Watchman config.json (840h)"
+    },
+    {
+      "label": "com.anthony.projects-map",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "projects-map"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "generate-projects-map.py writes its own heartbeat line; daily 07:30; stale_after from Watchman config.json (30h)"
+    },
+    {
+      "label": "com.anthony.organize-downloads",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "organize-downloads"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "organize_downloads.py writes its own heartbeat line; daily 23:00; stale_after from Watchman config.json (30h)"
+    },
+    {
+      "label": "com.anthony.watchman",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "watchman"},
+      "cadence_minutes": 720,
+      "stale_after_minutes": 1800,
+      "owner_note": "watchman.py writes its own heartbeat line; runs 03:00 and 08:00 (720 min is a nominal average of an uneven twice-daily schedule); stale_after from Watchman config.json (30h)"
+    },
+    {
+      "label": "com.anthony.file-organizer-scan",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "file-organizer-scan"},
+      "cadence_minutes": 10080,
+      "stale_after_minutes": 12000,
+      "owner_note": "organizer.py writes its own heartbeat line; weekly, Sunday 09:30; stale_after from Watchman config.json (200h)"
+    },
+    {
+      "label": "com.anthony.docs-scout-daily",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "docs-scout-daily"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "writer/daily.mjs writes one heartbeat on every exit path (const JOB); daily 08:20; stale_after from Watchman config.json (30h)"
+    },
+    {
+      "label": "com.anthony.docs-scout-weekly",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "docs-scout-weekly"},
+      "cadence_minutes": 10080,
+      "stale_after_minutes": 12000,
+      "owner_note": "writer/weekly.mjs writes one heartbeat on every exit path (const JOB); weekly, Sunday 08:40; stale_after from Watchman config.json (200h)"
+    },
+    {
+      "label": "com.anthony.zoom-reports",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "zoom-reports"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "zoom_participant_reports.py writes its own heartbeat line; daily 09:00; stale_after from Watchman config.json (30h)"
+    },
+    {
+      "label": "com.anthony.church-data-backup",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "church-data-backup"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "scripts/lib.mjs heartbeat() writes its own line (imported by backup.mjs); daily 03:30; stale_after from Watchman config.json (30h)"
+    },
+    {
+      "label": "com.anthony.om-reporting-ingest",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "om-reporting-base-ingest"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 12000,
+      "owner_note": "ingest_drop.py writes its own heartbeat line under job name om-reporting-base-ingest, not the launchd label; WatchPaths-triggered (drop folder), not a fixed schedule, so cadence_minutes is nominal; stale_after from Watchman config.json (200h)"
+    },
+    {
+      "label": "com.anthony.ai-usage-claude-refresh",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Projects/ai-usage-dashboard/data/claude-refresh.log"},
+      "cadence_minutes": 240,
+      "stale_after_minutes": 480,
+      "owner_note": "refresh-claude-auth.sh's own log() writes here on every run including a skip, not the plist's StandardOutPath (launchd-claude-refresh.log); StartInterval 14400s; stale_after is 2x cadence"
+    },
+    {
+      "label": "com.anthony.ai-usage-collector",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Projects/ai-usage-dashboard/data/launchd-collector.log"},
+      "cadence_minutes": 5,
+      "stale_after_minutes": 30,
+      "owner_note": "the plist's own StandardOutPath; KeepAlive daemon with several short internal poll loops (claude/codex/gemini/antigravity limits); observed writing every few seconds; cadence is nominal, stale_after allows for a quiet poll cycle"
+    },
+    {
+      "label": "com.anthony.claudechatarchive",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Claude Chat Archive/archive-log.txt"},
+      "cadence_minutes": 360,
+      "stale_after_minutes": 720,
+      "owner_note": "run_all.sh writes to $ARCHIVE_DIR/archive-log.txt, not the plist's StandardOutPath (launchd-out.txt); StartInterval 21600s; stale_after is 2x cadence"
+    },
+    {
+      "label": "com.anthony.email-cleaner-sync",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Projects/email-cleaner/logs/sync.log"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "the plist's own StandardOutPath; daily 02:00; stale_after matches Watchman config.json default_max_age_hours (30h)"
+    },
+    {
+      "label": "com.anthony.waple-to-music",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/.waple-to-music/agent.out"},
+      "cadence_minutes": 30,
+      "stale_after_minutes": 90,
+      "owner_note": "the plist's own StandardOutPath; StartInterval 1800s; stale_after is 3x cadence"
+    },
+    {
+      "label": "com.anthony.browser-shield.refresh-archive",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Library/Application Support/Browser Shield/archive-logs/refresh-archive.out.log"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "the plist's own StandardOutPath; daily 00:10; stale_after matches Watchman config.json default (30h). Real evidence file is currently several days old (a genuine stale condition this check is meant to surface, not a fixture)"
+    },
+    {
+      "label": "com.anthony.browser-shield.refresh-watv-truth",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Library/Application Support/Browser Shield/archive-logs/refresh-watv-truth.out.log"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "the plist's own StandardOutPath; daily 00:40; stale_after matches Watchman config.json default (30h). Real evidence file is currently several days old (a genuine stale condition this check is meant to surface, not a fixture)"
+    },
+    {
+      "label": "com.anthony.browser-shield.watv-emergency-archive",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Library/Application Support/Browser Shield/archive-logs/watv-org.out.log"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "the plist's own StandardOutPath; daily 01:10; stale_after matches Watchman config.json default (30h). Real evidence file is currently over a week old (a genuine stale condition this check is meant to surface, not a fixture)"
+    },
+    {
+      "label": "com.anthony.browser-shield.helper",
+      "evidence": {"kind": "launchd_running"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the plist copy) HTTP daemon that logs mainly at startup, so log_mtime cannot show current health; evidence is now launchctl list com.anthony.browser-shield.helper reporting a PID, checked every run instead of trusted from a stale mtime"
+    },
+    {
+      "label": "com.anthony.personal-flow",
+      "evidence": {"kind": "launchd_running"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the plist copy) uvicorn daemon that logs mainly at startup and on request; evidence is now launchctl list com.anthony.personal-flow reporting a PID, not its quiet log file"
+    },
+    {
+      "label": "com.anthony.personal-plaud",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Projects/personal-plaud/data/service.out.log"},
+      "cadence_minutes": 60,
+      "stale_after_minutes": 1800,
+      "owner_note": "the plist's own StandardOutPath; KeepAlive uvicorn daemon with observed daily request traffic, so stale_after matches Watchman config.json default (30h) rather than the generous idle-daemon threshold"
+    },
+    {
+      "label": "com.anthony.preaching-companion",
+      "evidence": {"kind": "launchd_running"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the plist copy) pilot server that logs mainly at startup; evidence is now launchctl list com.anthony.preaching-companion reporting a PID"
+    },
+    {
+      "label": "com.anthony.video-transcriber",
+      "evidence": {"kind": "launchd_running"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the plist copy) helper server that logs mainly at startup; evidence is now launchctl list com.anthony.video-transcriber reporting a PID"
+    },
+    {
+      "label": "com.anthony.ai-usage-app",
+      "evidence": {"kind": "manual", "path": "/Users/anthony/Projects/ai-usage-dashboard/data/launchd-app.log"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "RunAtLoad menu bar GUI app (AIUsageMenuBar); its stdout log is essentially never written to, so there is no periodic evidence signal to check. Listed for completeness, never flagged, per the manual evidence kind"
+    },
+    {
+      "label": "com.anthony.left-bar",
+      "evidence": {"kind": "manual", "path": "/Users/anthony/Library/Logs/left-bar.log"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "RunAtLoad menu bar GUI app (LeftBar); logs only around startup/display changes, no periodic evidence signal. Path shown is the post-integration path (Lane 6 glue moves it from /tmp/left-bar.log). Listed for completeness, never flagged, per the manual evidence kind"
+    },
+    {
+      "label": "com.anthony.the-room",
+      "loaded": false,
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Projects/the-room/data/launchd.log"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "deliberately unloaded; the plist's own StandardOutPath, listed for completeness only, never flagged"
+    },
+    {
+      "label": "com.anthony.claude-remote-control",
+      "loaded": false,
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Library/Logs/claude-remote-control.log"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "deliberately unloaded; the plist's own StandardOutPath, listed for completeness only, never flagged"
+    },
+    {
+      "label": "com.lvzion.academy-quiz-sync",
+      "loaded": false,
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "academy-quiz-sync"},
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "deliberately unloaded since 2026-08-28 (launchctl disable + bootout, per Watchman config.json's _paused_jobs_comment); its own heartbeat job name, listed for completeness only, never flagged"
+    },
+    {
+      "label": "com.anthony.fleet-health",
+      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Library/Logs/fleet-health.log"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "this health check's own LaunchAgent template (scripts/launchagents/com.anthony.fleet-health.plist), daily 06:40; installed and bootstrapped by the Lane 6 coordinator at integration, so this evidence file will not exist until the first real run after that"
+    }
+  ]
+}

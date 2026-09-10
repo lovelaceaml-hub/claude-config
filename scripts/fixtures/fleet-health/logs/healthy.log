@@ -1,0 +1,1 @@
+fixture log for the healthy log_mtime case; content does not matter, only mtime does. touch -t sets the mtime fresh on every test run.
