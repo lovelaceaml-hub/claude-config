@@ -24,7 +24,7 @@
 //
 // --preamble <path> supplies the hard-rules block to embed in place of the
 // WORK_ORDER_PREAMBLE constant below; when omitted, this script looks for
-// /Users/anthony/.claude/skills/steps/references/helper-preamble.md (the
+// /Users/anthony/.claude/skills/parallel-runner/references/helper-preamble.md (the
 // "single source of the hard rules every work order restates", Lane
 // Planner Wave 2 decision 8) and uses it when present, falling back to the
 // WORK_ORDER_PREAMBLE constant only when neither the flag nor that default
@@ -589,7 +589,7 @@ function applyPreambleTokens(text, { runTree, laneId, projectRoot, role = ROLE_W
 // Planner Wave 2 decision 8). Kept as a named constant rather than inlined
 // so --check can prove the CLI default matches this exact path without
 // duplicating the literal.
-const DEFAULT_PREAMBLE_PATH = '/Users/anthony/.claude/skills/steps/references/helper-preamble.md';
+const DEFAULT_PREAMBLE_PATH = '/Users/anthony/.claude/skills/parallel-runner/references/helper-preamble.md';
 
 // The sentence WORK_ORDER_PREAMBLE (and helper-preamble.md, by the same
 // provenance) both start with. Used to find where a preamble file's
