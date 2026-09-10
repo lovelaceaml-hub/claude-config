@@ -1,5 +1,5 @@
 #!/bin/bash
-# daily-brief-collect.sh — the zero-AI fact sheet behind Anthony's Morning Brief.
+# daily-brief-collect.sh -- the zero-AI fact sheet behind Anthony's Morning Brief.
 #
 # WHAT IT IS
 #   Prints a plain-text fact sheet for one day: what got committed, what you and
@@ -595,6 +595,64 @@ if [ -f "$FL" ]; then
 			fi
 		fi
 	done
+fi
+echo
+
+# ---------------------------------------------------------------------------
+# 11. Fleet (Workflow Prune 2, Lane 1)
+# ---------------------------------------------------------------------------
+# Read-only per rule 1: only ever reads FLEET_STATUS_FILE, never writes it,
+# and the one date computation below (generated_at's age) is a pure read
+# through python3, no writes. FLEET_STATUS_FILE defaults to the real
+# fleet-health.sh output; the env var exists so a test can point this at a
+# fixture instead of touching ~/Automation.
+#
+# Ruling 1 (decisions/2026-09-10T15-45Z-L0-rulings.md) supersedes this
+# section's original behavior: the block used to be skipped entirely,
+# byte-identical to before it existed, when the status file was absent. A
+# silent fleet-health checker must not go unreported, so the block now
+# always prints, with a one-line exception when the status file is absent
+# and another when it is present but stale (its own checker has not run in
+# over 26 hours). Ruling 11 keeps the rest of the contract: exceptions only,
+# one line per job that is not ok, one summary line when every job is ok.
+FLEET_STATUS_FILE="${FLEET_STATUS_FILE:-$HOME/Automation/fleet-status.json}"
+echo "## Fleet"
+if [ ! -f "$FLEET_STATUS_FILE" ]; then
+	echo "* fleet-health has never run, or its status file is absent."
+elif [ "$have_jq" -ne 1 ]; then
+	echo "  (skipped -- jq missing, cannot read $FLEET_STATUS_FILE)"
+else
+	generated_at=$(jq -r '.generated_at // empty' "$FLEET_STATUS_FILE" 2>/dev/null)
+	if [ -n "$generated_at" ]; then
+		gen_epoch=$(python3 -c "
+import sys
+from datetime import datetime, timezone
+text = sys.argv[1].strip().replace('Z', '+00:00')
+try:
+    dt = datetime.fromisoformat(text)
+except ValueError:
+    sys.exit(1)
+if dt.tzinfo is None:
+    dt = dt.replace(tzinfo=timezone.utc)
+print(int(dt.astimezone(timezone.utc).timestamp()))
+" "$generated_at" 2>/dev/null)
+		if [ -n "$gen_epoch" ]; then
+			now_epoch=$(date -u +%s)
+			age_seconds=$((now_epoch - gen_epoch))
+			if [ "$age_seconds" -gt 93600 ]; then
+				echo "* fleet-health has not run since $generated_at" | scrub
+			fi
+		fi
+	fi
+	not_ok_count=$(jq '[.jobs[] | select(.state != "ok" and .state != "unloaded")] | length' "$FLEET_STATUS_FILE" 2>/dev/null)
+	monitored_count=$(jq '[.jobs[] | select(.state != "unloaded")] | length' "$FLEET_STATUS_FILE" 2>/dev/null)
+	if [ -n "$not_ok_count" ] && [ "$not_ok_count" -gt 0 ] 2>/dev/null; then
+		jq -r '.jobs[] | select(.state != "ok" and .state != "unloaded") | "* " + .label + ": " + .state' "$FLEET_STATUS_FILE" 2>/dev/null | scrub
+	elif [ -n "$monitored_count" ]; then
+		echo "* All $monitored_count fleet $(plural "$monitored_count" job jobs) ok."
+	else
+		echo "* Could not read $FLEET_STATUS_FILE."
+	fi
 fi
 echo
 
