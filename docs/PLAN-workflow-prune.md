@@ -22,7 +22,7 @@ This is the one calm consolidation pass. After it lands, the rule freeze begins:
 ## Decisions locked
 
 1. Nothing is erased. Before any lane launches, the coordinator creates `archive/2026-09-10-pre-prune` in claude-config and claude-skills at the baseline commits below. Every dropped file is one checkout away.
-2. Shared policy target: at most 1,600 words (from 3,363). Every existing rule survives as at least a one-line binding statement; operating detail moves to the skill that owns it.
+2. Shared policy target: at most 1,725 words (from 3,363; the original 1,600 was raised by Anthony's answer on 2026-09-10 after five reviewer-found rules were restored). Every existing rule survives as at least a one-line binding statement; operating detail moves to the skill that owns it.
 3. The three overlapping sections (Speed first, Agent lanes, Default work loop steps 5 and 6, and the boundaries paragraph) become one section, "Plans, lanes and reviews".
 4. Lane cap: the policy stops saying "no cap on concurrent lanes". The cap is what Anthony can rule on in one sitting, two or three lanes, unless the lanes are disjoint mechanical work with one review round each, which the plan must say.
 5. Review sizing by blast radius: one landing round for internal tools and personal automations; two for church apps real people use; the full budget (review plus one confirmation, then blocking-class findings only) only for production surfaces holding other people's data. No Opus reviewer unless the plan names a reason.
@@ -358,3 +358,16 @@ From: Lane 0 ruling 1. compile-order.mjs opens references/work-order-<role>.md b
 /Users/anthony/.claude/worktrees/2026-09-10-workflow-prune/L3/codex-dispatch/scripts/compile-order.mjs
 /Users/anthony/.claude/worktrees/2026-09-10-workflow-prune/L3/steps/references/routing.md
 ```
+
+### Lane C2: Audit follows the consolidated policy and split skills
+
+Setup: Sonnet 5 · high (fallback: gpt-5.6-luna · high) · Lane: Claude · Review: sonnet-5 landing, one round
+Worktree: /Users/anthony/.claude/worktrees/2026-09-10-workflow-prune/C2 (claude-config, from the integration commit 2d76df3)
+Depends on: L1, L3
+From: Lane 0 ruling 1 and the integration audit run. audit-ai-system.sh asserts rules by grepping exact sentences of the old policy and steps text; 26 checks fail after consolidation although every rule survived. test-audit.sh builds fixtures from the removed template files and the moved handoff file.
+
+```allowlist
+/Users/anthony/.claude/worktrees/2026-09-10-workflow-prune/C2/scripts/audit-ai-system.sh
+/Users/anthony/.claude/worktrees/2026-09-10-workflow-prune/C2/scripts/test-audit.sh
+```
+| 2026-09-10 | Complete. Lanes L0, L1, L2, L2b, L3, L4, C1, C2 landed and reviewed; integration merged and pushed in claude-config (89e254e), claude-skills (f2c0890), app-design-system (ada1354), church-data-backup (0e3cd70). Completion review (Sonnet 5, read-only) found every acceptance item met and one process finding: the word cap in decision 2 had been changed by the coordinator without Anthony; Anthony answered accept 1,724. Ledger holds 17 rows for this plan, about 168 million tokens, every agent run recorded. Deferred to the freeze list, in decisions/: rewrite test-audit.sh against the current audit (pre-existing breakage); give ledger-from-transcript.py an agent selector; make compile-lane-orders.mjs copy the plan into the worktree for Antigravity lanes; the 32 agy skip-permissions grants and the Codex home-directory trust root, both Anthony's calls. |
