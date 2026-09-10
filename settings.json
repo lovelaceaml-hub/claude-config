@@ -15,21 +15,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "fable[1m]",
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/bin/python3 /Users/anthony/.claude/scripts/pool-status-hook.py",
-            "timeout": 10,
-            "statusMessage": "Reading provider pools"
-          }
-        ]
-      }
-    ]
-  },
+  "model": "claude-opus-5",
   "enableWorkflows": true,
   "statusLine": {
     "type": "command",
@@ -47,11 +33,6 @@
         "source": "github",
         "repo": "anthropics/claude-plugins-official"
       }
-    }
-  },
-  "modelSettings": {
-    "claude-fable-5": {
-      "effortLevel": "high"
     }
   },
   "tui": "fullscreen",
@@ -73,6 +54,20 @@
       "Workspace context: /Users/anthony/Projects is where Anthony's projects reside. This does not extend the Local Operations exception beyond the repository the session started in, authorize cross-repository edits, or expand the current task scope.",
       "Secrets management: macOS Keychain, Firebase environment/config secret storage, and Vercel environment variables for the project in scope. Never place secret values in repositories, instructions, documentation, logs, screenshots, or chat transcripts.",
       "Deployment context: Firebase and Vercel projects documented inside each repository. Treat firebase deploy, vercel --prod, equivalent CLI deploys, and edits that repoint firebase.json, vercel.json, .firebaserc, project aliases, or deployment exposure as production-relevant unless a preview or staging target is explicitly named and its documentation is visible in the transcript; an agent assertion alone does not establish a non-production target."
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 /Users/anthony/.claude/scripts/pool-status-hook.py",
+            "timeout": 10,
+            "statusMessage": "Reading provider pools"
+          }
+        ]
+      }
     ]
   }
 }
