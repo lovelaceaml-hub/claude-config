@@ -189,13 +189,13 @@ run_codex_orchestration_checks() {
   contains "$config_root/policy/AGY-ADAPTER.md" 'Do not start a reviewer automatically' 'Antigravity review is not automatic'
   contains "$config_root/docs/CREATION-GUIDE.md" 'add an independent review only when the plan or Anthony requests it' 'Creation guide keeps independent review opt-in'
 
-  contains "$skills_root/steps/SKILL.md" '**Helper agents** — use only when Anthony or the approved plan explicitly authorizes' 'Steps helpers require explicit authorization'
-  contains "$skills_root/steps/SKILL.md" '**Full fan-out** — opt-in only' 'Steps fan-out is opt-in'
-  contains "$skills_root/steps/SKILL.md" "Run the section's declared review tier once" 'Steps runs one declared review tier'
-  contains "$skills_root/steps/SKILL.md" 'Ask Anthony only after five consecutive unsuccessful results for the same gate' 'Steps enforces five-failure review retries'
-  contains "$skills_root/steps/SKILL.md" 'Do not create a background-task chip automatically' 'Steps does not create chips automatically'
-  contains "$skills_root/steps/SKILL.md" 'Create exactly one only after Anthony explicitly asks' 'Steps creates one chip only after explicit approval'
-  contains "$skills_root/steps/SKILL.md" 'Do not auto-archive, call session-management tools' 'Steps does not auto-archive chats'
+  contains "$skills_root/steps/SKILL.md" 'use only when Anthony or the approved plan explicitly authorizes a bounded helper' 'Steps helpers require explicit authorization'
+  contains "$skills_root/steps/SKILL.md" 'Full fan-out**: opt-in only' 'Steps fan-out is opt-in'
+  contains "$skills_root/lane-handoff/SKILL.md" "Run the section's declared review tier once" 'Steps runs one declared review tier'
+  contains "$skills_root/lane-handoff/SKILL.md" 'Ask Anthony only after five consecutive unsuccessful results for the same gate' 'Steps enforces five-failure review retries'
+  contains "$skills_root/lane-handoff/SKILL.md" 'Do not create a background-task chip automatically' 'Steps does not create chips automatically'
+  contains "$skills_root/lane-handoff/SKILL.md" 'Create exactly one only after Anthony explicitly asks' 'Steps creates one chip only after explicit approval'
+  contains "$skills_root/lane-handoff/SKILL.md" 'Do not auto-archive, call session-management tools' 'Steps does not auto-archive chats'
 
   contains "$skills_root/finish-and-verify/SKILL.md" "Routine completions use the controller's review once and do not start an independent reviewer automatically" 'Finish-and-verify uses one routine controller review'
   contains "$skills_root/finish-and-verify/SKILL.md" 'five-consecutive-failure correction and retry loop' 'Finish-and-verify enforces five-failure review retries'
@@ -204,15 +204,15 @@ run_codex_orchestration_checks() {
 
   # Keep the isolation and provider-boundary checks in the skill that is loaded
   # only for review work, rather than bloating every Claude prompt with them.
-  contains "$skills_root/steps/SKILL.md" 'history-free isolated review tree containing only the authorized, verdict-sanitized payload' 'Review payload is isolated and verdict-sanitized'
-  contains "$skills_root/steps/SKILL.md" '--safe-mode --strict-mcp-config' 'Review disables project customizations'
-  contains "$skills_root/steps/SKILL.md" '--disable-slash-commands --tools "" --no-session-persistence' 'Review disables model-visible tools'
-  contains "$skills_root/steps/SKILL.md" 'Credentials never cross providers or enter reviewer payloads' 'Review keeps credentials out of payloads'
-  contains "$skills_root/steps/SKILL.md" 'Plan mode alone in the live repository is insufficient' 'Plan mode is not write isolation'
-  contains "$skills_root/steps/SKILL.md" 'Delete every isolated review root and prompt after the final verdict or abandonment' 'Review payloads are deleted after use'
-  contains "$skills_root/steps/SKILL.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Steps uses the fixed Codex Claude review launcher'
-  contains "$skills_root/steps/SKILL.md" 'sandbox_permissions: require_escalated' 'Steps crosses the Keychain boundary for Claude review'
-  contains "$skills_root/steps/SKILL.md" 'Claude implementation is a lane assignment, not a hidden agent call' 'Steps keeps Claude implementation in the declared lane'
+  contains "$skills_root/steps/references/runtime-cards.md" 'history-free isolated review tree containing only the authorized, verdict-sanitized payload' 'Review payload is isolated and verdict-sanitized'
+  contains "$skills_root/steps/references/runtime-cards.md" '--safe-mode --strict-mcp-config' 'Review disables project customizations'
+  contains "$skills_root/steps/references/runtime-cards.md" '--disable-slash-commands --tools "" --no-session-persistence' 'Review disables model-visible tools'
+  contains "$skills_root/steps/references/runtime-cards.md" 'Credentials never cross providers or enter reviewer payloads' 'Review keeps credentials out of payloads'
+  contains "$skills_root/steps/references/runtime-cards.md" 'Plan mode alone in the live repository is insufficient' 'Plan mode is not write isolation'
+  contains "$skills_root/steps/references/runtime-cards.md" 'Delete every isolated review root and prompt after the final verdict or abandonment' 'Review payloads are deleted after use'
+  contains "$skills_root/steps/references/runtime-cards.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Steps uses the fixed Codex Claude review launcher'
+  contains "$skills_root/steps/references/runtime-cards.md" 'sandbox_permissions: require_escalated' 'Steps crosses the Keychain boundary for Claude review'
+  contains "$skills_root/steps/references/runtime-cards.md" 'Claude implementation is a lane assignment, not a hidden agent call' 'Steps keeps Claude implementation in the declared lane'
 
   if [ -x "$codex_claude_review_launcher" ]; then
     pass 'Codex Claude review launcher is executable'
@@ -255,7 +255,7 @@ run_codex_orchestration_checks() {
   contains "$codex_claude_agent_launcher" 'result file appeared before the atomic write' 'Agent launcher rechecks the new result path before rename'
 
   forbidden='Automatic Codex fan-out supersedes|selects that topology automatically inside an approved section|automatic fan-out.*no keyword|retry in a fresh thread with a sharpened work order and a new canary'
-  if grep -Eiq -- "$forbidden"       "$config_root/policy/CODEX-ADAPTER.md"       "$config_root/policy/CLAUDE-ADAPTER.md"       "$config_root/policy/AGY-ADAPTER.md"       "$skills_root/steps/SKILL.md"       "$skills_root/steps/CODEX-HANDOFF.md"       "$skills_root/steps/references/routing.md"       "$skills_root/finish-and-verify/SKILL.md"; then
+  if grep -Eiq -- "$forbidden"       "$config_root/policy/CODEX-ADAPTER.md"       "$config_root/policy/CLAUDE-ADAPTER.md"       "$config_root/policy/AGY-ADAPTER.md"       "$skills_root/steps/SKILL.md"       "$skills_root/lane-handoff/SKILL.md"       "$skills_root/parallel-runner/SKILL.md"       "$skills_root/lane-handoff/CODEX-HANDOFF.md"       "$skills_root/steps/references/routing.md"       "$skills_root/finish-and-verify/SKILL.md"; then
     fail 'Usage guardrails contain no automatic fan-out or retry rule'
   else
     pass 'Usage guardrails contain no automatic fan-out or retry rule'
@@ -310,13 +310,13 @@ fi
 
 contains "$config_root/CLAUDE.md" '@policy/SHARED-INSTRUCTIONS.md' 'Claude imports the shared policy'
 contains "$config_root/CLAUDE.md" '@policy/CLAUDE-ADAPTER.md' 'Claude imports only its native adapter'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" '## Agent lanes' 'Shared policy declares agent lanes'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Codex is the default' 'Shared policy defaults implementation to Codex'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" '## Plans, lanes and reviews' 'Shared policy declares agent lanes'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Codex is default writer' 'Shared policy defaults implementation to Codex'
 contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'docs/HANDOFF.md' 'Shared policy uses the slim project documentation contract'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Implemented-by: <runtime/model>' 'Shared policy requires provenance trailers'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Routine sections and completions remain controller-only unless their plan says otherwise' 'Shared policy keeps routine completion review controller-only'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" "inside the work's authorized privacy, data, provider, and permission boundary" 'Shared completion review preserves authorization boundaries'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Interim sections follow their declared review tier' 'Shared completion gate preserves interim section commits'
+contains "$skills_root/lane-handoff/SKILL.md" 'Implemented-by: <runtime/model>' 'Shared policy requires provenance trailers'
+contains "$skills_root/steps/SKILL.md" 'routine completions stay controller-only unless the plan or Anthony says otherwise' 'Shared policy keeps routine completion review controller-only'
+contains "$skills_root/finish-and-verify/SKILL.md" "inside the work's authorized privacy, data, provider, and permission boundary" 'Shared completion review preserves authorization boundaries'
+contains "$skills_root/lane-handoff/SKILL.md" 'Interim commits follow their declared controller, independent, or deferred review tier' 'Shared completion gate preserves interim section commits'
 contains "$config_root/policy/CODEX-ADAPTER.md" 'read the closest project `AGENTS.md`' 'Codex reads the repository contract on entry'
 contains "$config_root/policy/CODEX-ADAPTER.md" 'Delegate disjoint capsules or use `coordinator_terra` only when Anthony explicitly asks' 'Codex routes helpers only when explicitly authorized'
 contains "$config_root/policy/CODEX-ADAPTER.md" "native \`/review\`" 'Codex uses native review'
@@ -466,9 +466,9 @@ else
 fi
 contains "$skills_root/build-polished-apps/SKILL.md" 'external-asset-system.md' 'Shared polished-app skill loads the external asset system'
 contains "$skills_root/build-polished-apps/assets/external-assets/source-catalog.json" '"externalWrites": "explicit-request-only"' 'External asset catalog keeps writes explicit-request-only'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'complete clickable phone/desktop journey' 'Shared policy requires clickable phone and desktop design evidence'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'make that link the first thing he sees' 'Shared policy leads local-file actions with a clickable link'
-contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'fidelity, accessibility, function, and performance gates' 'Shared policy blocks false interface completion'
+contains "$skills_root/build-polished-apps/SKILL.md" 'complete clickable phone and desktop journey' 'Shared policy requires clickable phone and desktop design evidence'
+contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'that link comes before any explanation' 'Shared policy leads local-file actions with a clickable link'
+contains "$skills_root/build-polished-apps/SKILL.md" 'fidelity, accessibility, function, and performance gates' 'Shared policy blocks false interface completion'
 contains "$skills_root/build-polished-apps/SKILL.md" 'HOSTING-DECISION.md' 'Shared polished-app skill loads the hosting decision contract'
 contains "$skills_root/build-polished-apps/SKILL.md" 'performance:verify' 'Shared polished-app skill loads the production performance gate'
 contains "$skills_root/build-polished-apps/SKILL.md" 'at least five direct item links' 'Shared polished-app skill requires organized reference choices'
