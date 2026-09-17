@@ -363,7 +363,7 @@ if run_codex_only; then
 fi
 cp "$source_root/policy/CLAUDE-ADAPTER.md" "$config/policy/CLAUDE-ADAPTER.md"
 
-sed -i '' 's/Fresh chats and background tasks are opt-in/Fresh chats and background tasks are always automatic/' "$config/policy/CLAUDE-ADAPTER.md"
+sed -i '' 's/Handoffs start the next chat/Handoffs wait for a copy-paste only/' "$config/policy/CLAUDE-ADAPTER.md"
 if run_codex_only; then
   echo 'Audit failed to detect a stale Claude delegation gate inside approved sections.' >&2
   exit 1

@@ -177,7 +177,7 @@ run_codex_orchestration_checks() {
   contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Setup guide uses the canonical Claude review launcher path'
   contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-agent.sh' 'Setup guide uses the canonical Claude agent launcher path'
 
-  contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Fresh chats and background tasks are opt-in' 'Claude background chats are opt-in'
+  contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Handoffs start the next chat' 'Claude handoffs start the next chat'
   contains "$config_root/policy/CLAUDE-ADAPTER.md" 'only when Anthony or the approved plan explicitly authorizes that work' 'Fable helper dispatch is explicitly authorized'
   contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Claude stays solo by default' 'Claude stays solo by default'
   contains "$config_root/policy/CLAUDE-ADAPTER.md" '`ultracode` is an explicit opt-in' 'Claude fan-out requires explicit ultracode opt-in'
@@ -193,8 +193,8 @@ run_codex_orchestration_checks() {
   contains "$skills_root/steps/SKILL.md" 'Full fan-out**: opt-in only' 'Steps fan-out is opt-in'
   contains "$skills_root/lane-handoff/SKILL.md" "Run the section's declared review tier once" 'Steps runs one declared review tier'
   contains "$skills_root/lane-handoff/SKILL.md" 'Ask Anthony only after five consecutive unsuccessful results for the same gate' 'Steps enforces five-failure review retries'
-  contains "$skills_root/lane-handoff/SKILL.md" 'Do not create a background-task chip automatically' 'Steps does not create chips automatically'
-  contains "$skills_root/lane-handoff/SKILL.md" 'Create exactly one only after Anthony explicitly asks' 'Steps creates one chip only after explicit approval'
+  contains "$skills_root/lane-handoff/SKILL.md" 'one chat per handoff, at most five automatic handoffs in a row' 'Steps starts one next chat per handoff with a cap of five'
+  contains "$skills_root/lane-handoff/SKILL.md" 'actions, production deploys, and Anthony-only decisions still stop and ask' 'Steps handoff keeps the stop-and-ask gates'
   contains "$skills_root/lane-handoff/SKILL.md" 'Do not auto-archive, call session-management tools' 'Steps does not auto-archive chats'
 
   contains "$skills_root/finish-and-verify/SKILL.md" "Routine completions use the controller's review once and do not start an independent reviewer automatically" 'Finish-and-verify uses one routine controller review'
