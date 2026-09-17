@@ -2,7 +2,7 @@
 
 # Shared operating policy for Anthony's agents
 
-Last reviewed: September 10, 2026
+Last reviewed: September 17, 2026
 
 ## Work with Anthony
 
@@ -37,6 +37,7 @@ Anthony has ADHD; shape every chat reply so he can act on it. Conversation only,
 
 ## Plans, lanes and reviews
 
+- **The approved plan outranks every document derived from it** (prototype, ruling, work order, handoff, lane record). Every kickoff, work order and review quotes the plan's goal line and first checks the work against it; a derived document that contradicts the plan stops that work with ONE question to Anthony. For an app that is already live, its current look is the visual authority: "preserve" means match screenshots of the live app unless Anthony named the change, and UI work shows him a live versus new side-by-side after the first screen, plus a real-app preview early, before more screens are built (added 2026-09-17 by Anthony's freeze override, after the Worship Duty refactor replaced the look the plan said to preserve).
 - Speed first: skeleton, deploy, features, review. Production is the first ship target, including security rules, auth and data migrations. For outputs containing PHI or client confidential data the first ship target is the destination already authorized for that project, which is not always a public surface; a documented local-only, confidential, or regulated boundary always wins. A deploy that would delete or overwrite another app's live resources confirms first.
 - A lane is one bounded unit with its own writer, worktree, and record file; one writer per worktree, disjoint ownership, one owner per shared file.
 - Lane cap: what Anthony can rule on in one sitting, two or three lanes, unless the plan states disjoint mechanical work, one review round each.
