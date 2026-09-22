@@ -336,8 +336,8 @@
         "job": "wmc-filepull"
       },
       "cadence_minutes": 1440,
-      "stale_after_minutes": 12000,
-      "owner_note": "Added by Lane Z, plan 2026-09-10-stale-fleet-jobs. wmc_pull.py writes its own heartbeat under job wmc-filepull, not the launchd label. WatchPaths-triggered on the app's folders, not a fixed schedule, so cadence_minutes is nominal and stale_after is generous, the same pattern as com.anthony.om-reporting-ingest. Before this plan the job was missing from the manifest entirely and had skipped all 20 runs since 2026-09-15 while exiting 0, so nothing ever flagged it. An unresolved Drive skip now stays ok:false across later no-op runs so a burst cannot erase it."
+      "stale_after_minutes": 20160,
+      "owner_note": "Added by Lane Z, plan 2026-09-10-stale-fleet-jobs. wmc_pull.py writes its own heartbeat under job wmc-filepull, not the launchd label. WatchPaths-triggered on the app's folders, not a fixed schedule, so cadence_minutes is nominal and stale_after is generous, the same pattern as com.anthony.om-reporting-ingest. stale_after raised from 12000 to 20160 (14 days) at the completion review: the plist is WatchPaths-only with RunAtLoad false and no StartInterval, and the folders genuinely sat idle from 2026-09-12 to 2026-09-22, ten days, so 12000 minutes would have produced a false stale and a phone ping with nothing wrong. com.anthony.om-reporting-ingest has the same shape and the same latent defect; recorded as a follow-up, not changed here. Before this plan the job was missing from the manifest entirely and had skipped all 20 runs since 2026-09-15 while exiting 0, so nothing ever flagged it. An unresolved Drive skip now stays ok:false across later no-op runs so a burst cannot erase it."
     },
     {
       "label": "com.anthony.fleet-health",
