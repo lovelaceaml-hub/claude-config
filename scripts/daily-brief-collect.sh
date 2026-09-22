@@ -633,7 +633,7 @@ try:
 except ValueError:
     sys.exit(1)
 if dt.tzinfo is None:
-    dt = dt.replace(tzinfo=timezone.utc)
+    dt = dt.astimezone()
 print(int(dt.astimezone(timezone.utc).timestamp()))
 " "$generated_at" 2>/dev/null)
 		if [ -n "$gen_epoch" ]; then

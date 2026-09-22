@@ -1,5 +1,5 @@
 {
-  "_comment": "Fleet health manifest. One entry per com.anthony.*/com.lvzion.* LaunchAgent plus the health check itself. evidence.kind is heartbeat (newest matching line in the heartbeat file, ok must be true), log_mtime (file modification time), launchd_running (launchctl list <label> reports a PID; for continuous KeepAlive daemons whose log only writes at startup, added by ruling 2 in decisions/2026-09-10T15-45Z-L0-rulings.md), or manual (never flagged, listed for completeness). owner_note records where the evidence path was confirmed: the script's own source (it writes the heartbeat or the log line itself), the plist's StandardOutPath, Watchman's existing config.json (expected_intervals_hours / default_max_age_hours 30h), which already carried Anthony-set staleness limits for the heartbeat jobs and was reused here rather than re-guessed, or the plist copy's KeepAlive key for launchd_running entries. Entries with no \"loaded\" key are loaded; \"loaded\": false marks the three deliberately unloaded agents, which are never flagged.",
+  "_comment": "Fleet health manifest. One entry per com.anthony.*/com.lvzion.*/com.family.*/com.wmcacademy.* LaunchAgent plus the health check itself. evidence.kind is heartbeat (newest matching line in the heartbeat file, ok must be true), log_mtime (file modification time), launchd_running (launchctl list <label> reports a PID; for continuous KeepAlive daemons whose log only writes at startup, added by ruling 2 in decisions/2026-09-10T15-45Z-L0-rulings.md), or manual (never flagged, listed for completeness). owner_note records where the evidence path was confirmed: the script's own source (it writes the heartbeat or the log line itself), the plist's StandardOutPath, Watchman's existing config.json (expected_intervals_hours / default_max_age_hours 30h), which already carried Anthony-set staleness limits for the heartbeat jobs and was reused here rather than re-guessed, or the plist copy's KeepAlive key for launchd_running entries. Entries with no \"loaded\" key are loaded; \"loaded\": false marks the three deliberately unloaded agents, which are never flagged.",
   "jobs": [
     {
       "label": "com.anthony.song-ingest",
@@ -213,6 +213,13 @@
       "cadence_minutes": null,
       "stale_after_minutes": null,
       "owner_note": "deliberately unloaded since 2026-08-28 (launchctl disable + bootout, per Watchman config.json's _paused_jobs_comment); its own heartbeat job name, listed for completeness only, never flagged"
+    },
+    {
+      "label": "com.family.budget.cloud-backup",
+      "evidence": {"kind": "heartbeat", "path": "/Users/anthony/Automation/heartbeats.jsonl", "job": "family-budget-backup"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "daily cloud backup; stale_after from Watchman config.json (30h)"
     },
     {
       "label": "com.anthony.fleet-health",

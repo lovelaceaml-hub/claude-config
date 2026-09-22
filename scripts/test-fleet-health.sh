@@ -80,6 +80,27 @@ cat >"$HB_MANIFEST" <<JSON
       "stale_after_minutes": 60
     },
     {
+      "label": "com.fixture.attention-heartbeat",
+      "evidence": {"kind": "heartbeat", "path": "$FIXTURES_DIR/heartbeats.jsonl", "job": "fixture-attention-heartbeat"},
+      "stale_after_minutes": 60
+    },
+    {
+      "label": "com.fixture.zoneless-attention-heartbeat",
+      "evidence": {"kind": "heartbeat", "path": "$FIXTURES_DIR/heartbeats.jsonl", "job": "fixture-zoneless-attention-heartbeat"},
+      "stale_after_minutes": 60
+    },
+    {
+      "label": "com.family.budget.cloud-backup",
+      "evidence": {"kind": "heartbeat", "path": "$FIXTURES_DIR/heartbeats.jsonl", "job": "family-budget-backup"},
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800
+    },
+    {
+      "label": "com.fixture.old-and-failing",
+      "evidence": {"kind": "heartbeat", "path": "$FIXTURES_DIR/heartbeats.jsonl", "job": "fixture-old-failed-heartbeat"},
+      "stale_after_minutes": 60
+    },
+    {
       "label": "com.fixture.missing-heartbeat",
       "evidence": {"kind": "heartbeat", "path": "$FIXTURES_DIR/heartbeats.jsonl", "job": "fixture-does-not-exist"},
       "stale_after_minutes": 60
@@ -114,9 +135,13 @@ fi
 
 assert_state "$HB_STATUS" "com.fixture.healthy-heartbeat" "ok" "healthy heartbeat job"
 assert_state "$HB_STATUS" "com.fixture.stale-heartbeat" "stale" "stale heartbeat job"
-assert_state "$HB_STATUS" "com.fixture.failed-heartbeat" "stale" "ok:false latest heartbeat is treated as not ok"
+assert_state "$HB_STATUS" "com.fixture.failed-heartbeat" "failing" "ok:false latest heartbeat is treated as failing (Q2)"
 assert_state "$HB_STATUS" "com.fixture.format-b-heartbeat" "ok" "timestamp/status heartbeat shape (ai-system-audit style) parses"
-assert_state "$HB_STATUS" "com.fixture.format-b-failed-heartbeat" "stale" "status:failed without an ok key is treated as not ok"
+assert_state "$HB_STATUS" "com.fixture.format-b-failed-heartbeat" "failing" "status:failed without an ok key is treated as failing (Q2)"
+assert_state "$HB_STATUS" "com.fixture.old-and-failing" "failing" "a heartbeat that is both far outside its staleness window and ok:false reads failing, not stale (Q2 precedence)"
+assert_state "$HB_STATUS" "com.fixture.attention-heartbeat" "attention" "ok:true plus status:attention reads as attention with no ping (Q3)"
+assert_state "$HB_STATUS" "com.fixture.zoneless-attention-heartbeat" "attention" "zoneless status:attention with no ok key reads as attention (Q3)"
+assert_state "$HB_STATUS" "com.family.budget.cloud-backup" "ok" "com.family.budget.cloud-backup reads ok from fresh ok:true heartbeat (Item 4)"
 assert_state "$HB_STATUS" "com.fixture.missing-heartbeat" "missing-evidence" "no heartbeat line for this job"
 assert_state "$HB_STATUS" "com.fixture.unloaded" "unloaded" "unloaded job never flagged, even pointed at stale evidence"
 assert_state "$HB_STATUS" "com.fixture.manual" "ok" "manual evidence kind is always ok"
@@ -171,13 +196,10 @@ assert_state "$LOG_STATUS" "com.fixture.stale-log" "stale" "stale log-mtime job"
 assert_state "$LOG_STATUS" "com.fixture.missing-log" "missing-evidence" "missing evidence file (log_mtime)"
 
 # ---------------------------------------------------------------------------
-# Group 2b: ruling 4 (decisions/2026-09-10T15-45Z-L0-rulings.md) -- a
-# zoneless heartbeat time is UTC, not this machine's local zone. Chosen so
-# the two interpretations disagree on the verdict, not just the sign of
-# minutes_since: interpreted as UTC the evidence is 60 minutes before "now"
-# (stale, since the limit is 30); misread as this machine's local zone it
-# would land hours in the future relative to "now", which always satisfies
-# "minutes_since <= stale_after" and would wrongly read as ok.
+# Group 2b: Plan 2026-09-10-stale-fleet-jobs (Q1 = A) -- a zoneless heartbeat
+# time is this Mac's local zone, not UTC. Under TZ=America/Los_Angeles,
+# 2026-01-01 12:00:00 is 12:00 PST (20:00 UTC). When now is 20:04 UTC, the
+# heartbeat is 4 minutes old and reads ok.
 # ---------------------------------------------------------------------------
 ZONELESS_MANIFEST="$WORK/manifest-zoneless.json"
 cat >"$ZONELESS_MANIFEST" <<JSON
@@ -192,10 +214,10 @@ cat >"$ZONELESS_MANIFEST" <<JSON
 }
 JSON
 ZONELESS_STATUS="$WORK/status-zoneless.json"
-bash "$FLEET_HEALTH" --manifest "$ZONELESS_MANIFEST" --status-out "$ZONELESS_STATUS" \
-	--ping-state "$WORK/ping-zoneless.json" --no-ping --now "2026-01-01T13:00:00Z" \
+TZ=America/Los_Angeles bash "$FLEET_HEALTH" --manifest "$ZONELESS_MANIFEST" --status-out "$ZONELESS_STATUS" \
+	--ping-state "$WORK/ping-zoneless.json" --no-ping --now "2026-01-01T20:04:00Z" \
 	>"$WORK/zoneless.stdout" 2>"$WORK/zoneless.stderr"
-assert_state "$ZONELESS_STATUS" "com.fixture.zoneless-heartbeat" "stale" "zoneless heartbeat time is assumed UTC, not local"
+assert_state "$ZONELESS_STATUS" "com.fixture.zoneless-heartbeat" "ok" "local zoneless heartbeat 4 minutes old reads ok under TZ=America/Los_Angeles (Q1=A)"
 
 # ---------------------------------------------------------------------------
 # Group 2c: ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md) -- the
@@ -328,6 +350,61 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# Group 3b: ping titles separate failing from stale (Q2), and attention
+# jobs never fire a ping (Q3).
+# ---------------------------------------------------------------------------
+PING_FAIL_MANIFEST="$WORK/manifest-ping-fail.json"
+cat >"$PING_FAIL_MANIFEST" <<JSON
+{
+  "jobs": [
+    {
+      "label": "com.fixture.failing-heartbeat",
+      "evidence": {"kind": "heartbeat", "path": "$FIXTURES_DIR/heartbeats.jsonl", "job": "fixture-failed-heartbeat"},
+      "stale_after_minutes": 60
+    },
+    {
+      "label": "com.fixture.attention-no-ping",
+      "evidence": {"kind": "heartbeat", "path": "$FIXTURES_DIR/heartbeats.jsonl", "job": "fixture-attention-heartbeat"},
+      "stale_after_minutes": 60
+    }
+  ]
+}
+JSON
+PING_FAIL_STATUS="$WORK/status-ping-fail.json"
+PING_FAIL_STATE="$WORK/ping-fail-state.json"
+NOTIFY_LOG_FAIL="$WORK/notify-log-fail.txt"
+rm -f "$NOTIFY_LOG_FAIL"
+
+# The real notify script's dry-run log records only a timestamp, a kind and a
+# severity, never the title, so a title assertion cannot be made against it.
+# Use a stub that records the exact argument vector it was called with, which
+# is what this group is actually asserting on.
+ARGV_NOTIFY="$WORK/argv-notify.sh"
+cat >"$ARGV_NOTIFY" <<'STUB'
+#!/bin/bash
+printf '%s\n' "$*" >>"$ORCH_NOTIFY_LOG"
+STUB
+chmod +x "$ARGV_NOTIFY"
+
+ORCH_NOTIFY_CONFIG="$FIXTURES_DIR/notify-config.json" ORCH_NOTIFY_LOG="$NOTIFY_LOG_FAIL" \
+	bash "$FLEET_HEALTH" --manifest "$PING_FAIL_MANIFEST" --status-out "$PING_FAIL_STATUS" \
+	--ping-state "$PING_FAIL_STATE" --notify-script "$ARGV_NOTIFY" --notify-dry-run \
+	--now "2026-01-01T12:05:00Z" >"$WORK/ping-fail.stdout" 2>"$WORK/ping-fail.stderr"
+
+if grep -q "Fleet: com.fixture.failing-heartbeat failing" "$NOTIFY_LOG_FAIL" 2>/dev/null; then
+	ok "failing job pings with exact title 'Fleet: <label> failing' (Q2)"
+else
+	bad "expected ping with title 'Fleet: com.fixture.failing-heartbeat failing' in notify log"
+fi
+
+if grep -q "com.fixture.attention-no-ping" "$NOTIFY_LOG_FAIL" 2>/dev/null; then
+	bad "attention job triggered a ping (should have no ping per Q3)"
+else
+	ok "attention job triggers no ping (Q3)"
+fi
+
+
+# ---------------------------------------------------------------------------
 # Group 4: ruling 1 (decisions/2026-09-10T15-45Z-L0-rulings.md) -- a missing
 # or unparseable manifest exits nonzero. Every other case (tested above)
 # still exits 0, state in the file.
@@ -455,6 +532,186 @@ else
 	bad "Fleet block (mixed state) did not match exactly. Got:
 $MIXED_BRIEF_BLOCK"
 fi
+
+# -- daily brief with failing and attention states (Q2 and Q3)
+FAILING_BRIEF_STATUS="$WORK/status-brief-failing.json"
+cat >"$FAILING_BRIEF_STATUS" <<JSON
+{
+  "generated_at": "$FRESH_GENERATED_AT",
+  "jobs": [
+    {"label": "com.fixture.brief-ok", "state": "ok", "last_evidence_time": null, "minutes_since": null},
+    {"label": "com.fixture.brief-failing", "state": "failing", "last_evidence_time": null, "minutes_since": null},
+    {"label": "com.fixture.brief-attention", "state": "attention", "last_evidence_time": null, "minutes_since": null},
+    {"label": "com.fixture.brief-unloaded", "state": "unloaded", "last_evidence_time": null, "minutes_since": null}
+  ]
+}
+JSON
+FAILING_BRIEF_BLOCK=$(fleet_block "$FAILING_BRIEF_STATUS")
+EXPECTED_FAILING_BRIEF_BLOCK="## Fleet
+* com.fixture.brief-failing: failing
+* com.fixture.brief-attention: attention"
+if [ "$FAILING_BRIEF_BLOCK" = "$EXPECTED_FAILING_BRIEF_BLOCK" ]; then
+	ok "Fleet block: failing and attention states print as exceptions (Q2 and Q3), exact match"
+else
+	bad "Fleet block (failing/attention state) did not match exactly. Got:
+$FAILING_BRIEF_BLOCK"
+fi
+
+# ---------------------------------------------------------------------------
+# Group 6: Manifest validation test (critic objection response, item 5)
+# Parses scripts/fleet-manifest.json and fails loudly on invalid JSON or any
+# missing required key, preventing unnoticed breakage from future edits.
+# ---------------------------------------------------------------------------
+MANIFEST_FILE="$SCRIPT_DIR/fleet-manifest.json"
+MANIFEST_VAL_OUTPUT=$(python3 -c "
+import json, sys
+
+path = sys.argv[1]
+try:
+    with open(path, 'r', encoding='utf-8') as fh:
+        doc = json.load(fh)
+except Exception as exc:
+    print('INVALID_JSON: {}'.format(exc))
+    sys.exit(1)
+
+jobs = doc.get('jobs')
+if not isinstance(jobs, list) or len(jobs) == 0:
+    print('MISSING_JOBS_LIST')
+    sys.exit(1)
+
+required_keys = {'label', 'evidence', 'cadence_minutes', 'stale_after_minutes', 'owner_note'}
+valid_kinds = {'heartbeat', 'log_mtime', 'launchd_running', 'manual'}
+labels = set()
+
+for idx, job in enumerate(jobs):
+    if not isinstance(job, dict):
+        print('JOB_NOT_DICT at index {}'.format(idx))
+        sys.exit(1)
+    missing = required_keys - set(job.keys())
+    if missing:
+        print('JOB_MISSING_KEYS at index {}: {}'.format(idx, sorted(missing)))
+        sys.exit(1)
+    label = job['label']
+    if not isinstance(label, str) or not label.strip():
+        print('INVALID_LABEL at index {}'.format(idx))
+        sys.exit(1)
+    if label in labels:
+        print('DUPLICATE_LABEL: {}'.format(label))
+        sys.exit(1)
+    labels.add(label)
+    ev = job['evidence']
+    if not isinstance(ev, dict):
+        print('INVALID_EVIDENCE_DICT for {}'.format(label))
+        sys.exit(1)
+    kind = ev.get('kind')
+    if kind not in valid_kinds:
+        print('INVALID_EVIDENCE_KIND for {}: {}'.format(label, kind))
+        sys.exit(1)
+    if kind == 'heartbeat':
+        if not ev.get('path') or not ev.get('job'):
+            print('INCOMPLETE_HEARTBEAT_EVIDENCE for {}'.format(label))
+            sys.exit(1)
+    elif kind == 'log_mtime':
+        if not ev.get('path'):
+            print('INCOMPLETE_LOG_MTIME_EVIDENCE for {}'.format(label))
+            sys.exit(1)
+
+if 'com.family.budget.cloud-backup' not in labels:
+    print('MISSING_REQUIRED_ENTRY: com.family.budget.cloud-backup')
+    sys.exit(1)
+
+print('VALID:{} jobs checked'.format(len(jobs)))
+" "$MANIFEST_FILE" 2>&1)
+MANIFEST_VAL_RC=$?
+
+if [ "$MANIFEST_VAL_RC" -eq 0 ]; then
+	ok "fleet-manifest.json schema validation passed ($MANIFEST_VAL_OUTPUT)"
+else
+	bad "fleet-manifest.json schema validation failed: $MANIFEST_VAL_OUTPUT"
+fi
+
+# ---------------------------------------------------------------------------
+# Group 7: run-monthly-audit.sh behavior under MONTHLY_AUDIT_DRY_RUN=1 (Q3)
+# Tests that when the audit report contains a Summary: line, ok:true is
+# written with status:ok (exit 0) or status:attention (exit != 0), and that
+# the harness line keeps its current meaning.
+# ---------------------------------------------------------------------------
+MONTHLY_AUDIT="$SCRIPT_DIR/run-monthly-audit.sh"
+AUDIT_TEST_DIR="$WORK/audit-mock"
+mkdir -p "$AUDIT_TEST_DIR/scripts" "$AUDIT_TEST_DIR/audit-reports"
+
+# Mock harness script (always passes)
+cat >"$AUDIT_TEST_DIR/scripts/test-audit.sh" <<'SH'
+#!/bin/bash
+exit 0
+SH
+chmod +x "$AUDIT_TEST_DIR/scripts/test-audit.sh"
+
+# Case A: audit report contains Summary: and audit exits 1 (attention)
+cat >"$AUDIT_TEST_DIR/scripts/audit-ai-system.sh" <<'SH'
+#!/bin/bash
+echo "Checks found 2 items to review"
+echo "Summary: attention required"
+exit 1
+SH
+chmod +x "$AUDIT_TEST_DIR/scripts/audit-ai-system.sh"
+
+AUDIT_OUT_A=$(MONTHLY_AUDIT_DRY_RUN=1 AUDIT_CONFIG_ROOT="$AUDIT_TEST_DIR" \
+	AUDIT_REPORT_DIR="$AUDIT_TEST_DIR/audit-reports" \
+	bash "$MONTHLY_AUDIT" 2>"$WORK/audit-a.stderr" || true)
+
+HB_LINE_A=$(printf '%s\n' "$AUDIT_OUT_A" | grep '"job":"ai-system-audit"' | head -1)
+OK_A=$(python3 -c "import json, sys; d=json.loads(sys.argv[1]); print(d.get('ok'), d.get('status'))" "$HB_LINE_A" 2>/dev/null || echo "parse_error")
+
+if [ "$OK_A" = "True attention" ]; then
+	ok "run-monthly-audit writes ok:true and status:attention when Summary: is present and exit!=0 (Q3)"
+else
+	bad "expected 'True attention', got '$OK_A' from line: $HB_LINE_A"
+fi
+
+# Case B: audit report contains Summary: and audit exits 0 (clean ok)
+cat >"$AUDIT_TEST_DIR/scripts/audit-ai-system.sh" <<'SH'
+#!/bin/bash
+echo "All audit checks passed cleanly"
+echo "Summary: all ok"
+exit 0
+SH
+chmod +x "$AUDIT_TEST_DIR/scripts/audit-ai-system.sh"
+
+AUDIT_OUT_B=$(MONTHLY_AUDIT_DRY_RUN=1 AUDIT_CONFIG_ROOT="$AUDIT_TEST_DIR" \
+	AUDIT_REPORT_DIR="$AUDIT_TEST_DIR/audit-reports" \
+	bash "$MONTHLY_AUDIT" 2>"$WORK/audit-b.stderr" || true)
+
+HB_LINE_B=$(printf '%s\n' "$AUDIT_OUT_B" | grep '"job":"ai-system-audit"' | head -1)
+OK_B=$(python3 -c "import json, sys; d=json.loads(sys.argv[1]); print(d.get('ok'), d.get('status'))" "$HB_LINE_B" 2>/dev/null || echo "parse_error")
+
+if [ "$OK_B" = "True ok" ]; then
+	ok "run-monthly-audit writes ok:true and status:ok when Summary: is present and exit==0 (Q3)"
+else
+	bad "expected 'True ok', got '$OK_B' from line: $HB_LINE_B"
+fi
+
+# Case C: audit aborts before Summary: line (crash / incomplete) -> ok:false
+cat >"$AUDIT_TEST_DIR/scripts/audit-ai-system.sh" <<'SH'
+#!/bin/bash
+echo "Fatal crash before summary"
+exit 2
+SH
+chmod +x "$AUDIT_TEST_DIR/scripts/audit-ai-system.sh"
+
+AUDIT_OUT_C=$(MONTHLY_AUDIT_DRY_RUN=1 AUDIT_CONFIG_ROOT="$AUDIT_TEST_DIR" \
+	AUDIT_REPORT_DIR="$AUDIT_TEST_DIR/audit-reports" \
+	bash "$MONTHLY_AUDIT" 2>"$WORK/audit-c.stderr" || true)
+
+HB_LINE_C=$(printf '%s\n' "$AUDIT_OUT_C" | grep '"job":"ai-system-audit"' | head -1)
+OK_C=$(python3 -c "import json, sys; d=json.loads(sys.argv[1]); print(d.get('ok'))" "$HB_LINE_C" 2>/dev/null || echo "parse_error")
+
+if [ "$OK_C" = "False" ]; then
+	ok "run-monthly-audit writes ok:false when Summary: line is missing (Q3)"
+else
+	bad "expected ok:false when Summary is missing, got '$OK_C' from line: $HB_LINE_C"
+fi
+
 
 # ---------------------------------------------------------------------------
 # Result
