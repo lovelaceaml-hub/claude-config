@@ -30,8 +30,9 @@ SKILL = HOME / ".claude" / "skills" / "anthony-projects-map" / "SKILL.md"
 BEGIN = "<!-- BEGIN GENERATED INVENTORY -->"
 END = "<!-- END GENERATED INVENTORY -->"
 
-# Folders in ~/Projects that are not projects.
-SKIP = {"docs", "images", "deliverables", ".agents", ".claude", ".git"}
+# Folders in ~/Projects that are not projects. "Archive" holds finished
+# projects; build_inventory lists them on one line of their own.
+SKIP = {"docs", "images", "deliverables", ".agents", ".claude", ".git", "Archive"}
 SKIP_PREFIXES = ("the-room-teamtest",)
 
 STATUS_RE = re.compile(r"^\s*[-*]?\s*\*\*Status:?\*\*\s*(.+?)\s*$", re.M)
@@ -138,6 +139,16 @@ def build_inventory() -> str:
         if info["flags"]:
             parts.append(f" · {' · '.join(info['flags'])}")
         lines.append("".join(parts))
+
+    archive = PROJECTS / "Archive"
+    if archive.is_dir():
+        archived = sorted(p for p in archive.iterdir() if p.is_dir() and not p.name.startswith("."))
+        if archived:
+            names = []
+            for p in archived:
+                last = describe(p)["last"]
+                names.append(f"{p.name} (last changed {last})" if last else p.name)
+            lines += ["", f"**Archived** (finished, kept in `~/Projects/Archive`, still on GitHub): {' · '.join(names)}"]
 
     lines += ["", END]
     return "\n".join(lines)
