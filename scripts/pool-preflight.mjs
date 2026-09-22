@@ -85,12 +85,101 @@
 // never contains a literal em dash or en dash character.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { poolStateFor } from '/Users/anthony/Projects/ai-usage-dashboard/dashboard/lane-planner/rules.js';
 import { findModel } from '/Users/anthony/Projects/ai-usage-dashboard/dashboard/lane-planner/catalog.js';
 
 const REAL_STATUS_PATH = '/Users/anthony/Projects/ai-usage-dashboard/data/status.json';
+
+// ---------------------------------------------------------------------
+// Section B2 (Keep Organized Automations plan, Agent launch guard): a
+// low-disk guard, separate from the pool-routing decisions above. Before
+// approving a new lane launch, this refuses when free space on
+// /System/Volumes/Data is under the urgent level recorded in Watchman's
+// config.json (disk_warn_gb / disk_urgent_gb, D3 (a): urgent is 10 GB
+// free). B1 adds that key to watchman's own config.json on its own
+// branch and it merges to the live file later (Section B2 "Depends on:
+// B1 (shares the thresholds)"), so the live file may not carry the key
+// yet -- the default of 10 GB applies whenever the file or key is
+// missing or unreadable. An explicit --ignore-disk flag lets Anthony
+// override. If the disk read itself fails, this never blocks the
+// launch; it only reports that free space could not be checked.
+// ---------------------------------------------------------------------
+
+const WATCHMAN_CONFIG_PATH = '/Users/anthony/Projects/watchman/config.json';
+const DISK_VOLUME_PATH = '/System/Volumes/Data';
+const DEFAULT_DISK_URGENT_GB = 10;
+
+// Reads disk_urgent_gb from the Watchman config file. Returns the default
+// (10 GB) whenever the file is missing, unreadable, not valid JSON, or the
+// key itself is missing or not a finite number -- never throws.
+// `configPath` is injectable so --check can point at a fixture or a
+// deliberately missing path instead of the real Watchman config.
+export function readDiskUrgentGb(configPath = WATCHMAN_CONFIG_PATH) {
+  try {
+    const raw = fs.readFileSync(configPath, 'utf8');
+    const config = JSON.parse(raw);
+    if (typeof config.disk_urgent_gb === 'number' && Number.isFinite(config.disk_urgent_gb)) {
+      return config.disk_urgent_gb;
+    }
+    return DEFAULT_DISK_URGENT_GB;
+  } catch {
+    return DEFAULT_DISK_URGENT_GB;
+  }
+}
+
+// Reads free space in GB on the given volume path via fs.statfsSync
+// (bavail, the count available to a non-privileged process, times
+// bsize). Returns null, rather than throwing, when the read itself
+// fails, so the caller can choose not to block a launch on a broken
+// disk read. `volumePath` is injectable for the same reason as
+// `configPath` above.
+export function readFreeSpaceGb(volumePath = DISK_VOLUME_PATH) {
+  try {
+    const stats = fs.statfsSync(volumePath);
+    const freeBytes = stats.bavail * stats.bsize;
+    return freeBytes / 1024 ** 3;
+  } catch {
+    return null;
+  }
+}
+
+// Pure decision: given free space in GB (or null when the disk read
+// failed) and the urgent threshold in GB, decide whether to block a new
+// lane launch. `ignoreDisk` is Anthony's --ignore-disk override and
+// always allows. Never throws.
+export function decideDiskGuard(freeGb, urgentGb, ignoreDisk = false) {
+  if (freeGb === null) {
+    return {
+      blocked: false,
+      message: 'Free space could not be checked on this Mac; launching without a disk safety check.',
+    };
+  }
+  if (ignoreDisk) {
+    return { blocked: false, message: null };
+  }
+  if (freeGb < urgentGb) {
+    return {
+      blocked: true,
+      message: `Not launching: only ${freeGb.toFixed(1)} GB free on this Mac, under the ${urgentGb} GB safety line. Free up space first, or rerun with --ignore-disk to override.`,
+    };
+  }
+  return { blocked: false, message: null };
+}
+
+// Combines the three pieces above for the CLI entry point: reads the
+// urgent threshold from Watchman's config (or the default), reads free
+// space from the real disk unless a test overrides it with `freeGb`, and
+// returns the same decision shape as decideDiskGuard. All three inputs
+// are injectable so --check never touches the real disk or the real
+// Watchman config.
+export function runDiskGuard({ freeGb, configPath = WATCHMAN_CONFIG_PATH, volumePath = DISK_VOLUME_PATH, ignoreDisk = false } = {}) {
+  const urgentGb = readDiskUrgentGb(configPath);
+  const resolvedFreeGb = freeGb === undefined ? readFreeSpaceGb(volumePath) : freeGb;
+  return decideDiskGuard(resolvedFreeGb, urgentGb, ignoreDisk);
+}
 
 // M6 (Pool Reset Rule plan correction round): an absolute wall-clock
 // freshness floor, applied only here at the one live reader.
@@ -501,6 +590,70 @@ function runCheck() {
   const mixed = runPreflight(['gemini-3.8-flash', 'gpt-5.6-luna'], missingWindow);
   record('runPreflight still prints a line for a known lane alongside an unknown one', mixed.lines.some((l) => l.startsWith('gemini-3.8-flash:')));
 
+  // ---------------------------------------------------------------------
+  // Section B2 (Agent launch guard): the low-disk guard. All cases inject
+  // free space and/or the config path so none of them touch the real
+  // disk or the real Watchman config.json (Acceptance: "All existing
+  // --check fixture cases ... still pass unchanged" -- these are new
+  // cases, not changes to the ones above).
+  // ---------------------------------------------------------------------
+
+  const refused = decideDiskGuard(5, DEFAULT_DISK_URGENT_GB, false);
+  record(
+    '5 GB free is refused with the plain sentence',
+    refused.blocked === true &&
+      refused.message === 'Not launching: only 5.0 GB free on this Mac, under the 10 GB safety line. Free up space first, or rerun with --ignore-disk to override.',
+    `got ${JSON.stringify(refused)}`
+  );
+
+  const allowed = decideDiskGuard(30, DEFAULT_DISK_URGENT_GB, false);
+  record('30 GB free is allowed', allowed.blocked === false && allowed.message === null, `got ${JSON.stringify(allowed)}`);
+
+  const overridden = decideDiskGuard(5, DEFAULT_DISK_URGENT_GB, true);
+  record('--ignore-disk allows launch at 5 GB free', overridden.blocked === false, `got ${JSON.stringify(overridden)}`);
+
+  record(
+    'a missing or unreadable Watchman config falls back to the 10 GB default',
+    readDiskUrgentGb('/definitely/does/not/exist/watchman-config.json') === DEFAULT_DISK_URGENT_GB
+  );
+
+  record(
+    'an unreadable disk volume path reads as null free space, not a throw',
+    readFreeSpaceGb('/definitely/does/not/exist/volume') === null
+  );
+
+  const unreadableDiskDecision = decideDiskGuard(null, DEFAULT_DISK_URGENT_GB, false);
+  record(
+    'a disk read that could not be checked never blocks the launch',
+    unreadableDiskDecision.blocked === false && unreadableDiskDecision.message.includes('could not be checked'),
+    `got ${JSON.stringify(unreadableDiskDecision)}`
+  );
+
+  const guardViaRunDiskGuard = runDiskGuard({ freeGb: 5, configPath: '/definitely/does/not/exist/watchman-config.json' });
+  record(
+    'runDiskGuard combines an injected free space with the default urgent threshold',
+    guardViaRunDiskGuard.blocked === true && guardViaRunDiskGuard.message.includes('10 GB safety line'),
+    `got ${JSON.stringify(guardViaRunDiskGuard)}`
+  );
+
+  // A real (temp, non-fixture) config file, to prove readDiskUrgentGb
+  // actually reads disk_urgent_gb off disk rather than only exercising
+  // the fallback path above. Written under the OS temp dir, never under
+  // scripts/fixtures/pool-preflight/, and removed immediately after.
+  const tmpConfigPath = path.join(os.tmpdir(), `pool-preflight-disk-guard-check-${process.pid}.json`);
+  try {
+    fs.writeFileSync(tmpConfigPath, JSON.stringify({ disk_urgent_gb: 20 }), 'utf8');
+    record('a config file carrying disk_urgent_gb is read and used as the threshold', readDiskUrgentGb(tmpConfigPath) === 20);
+    const customThreshold = runDiskGuard({ freeGb: 15, configPath: tmpConfigPath });
+    record(
+      '15 GB free is refused when the config threshold is 20 GB',
+      customThreshold.blocked === true && customThreshold.message.includes('20 GB safety line'),
+      `got ${JSON.stringify(customThreshold)}`
+    );
+  } finally {
+    fs.rmSync(tmpConfigPath, { force: true });
+  }
+
   const failures = results.filter((r) => !r.pass);
   if (failures.length > 0) {
     throw new Error(`${failures.length} of ${results.length} --check assertion(s) failed`);
@@ -513,24 +666,27 @@ function runCheck() {
 // ---------------------------------------------------------------------
 
 function usage() {
-  console.error('Usage: pool-preflight.mjs --lane <model-id> [--lane <model-id> ...] [--status <path>]');
+  console.error('Usage: pool-preflight.mjs --lane <model-id> [--lane <model-id> ...] [--status <path>] [--ignore-disk]');
   console.error('       pool-preflight.mjs --check');
 }
 
 function parseArgv(argv) {
   const lanes = [];
   let statusPath = REAL_STATUS_PATH;
+  let ignoreDisk = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--lane') {
       lanes.push(argv[++i]);
     } else if (a === '--status') {
       statusPath = argv[++i];
+    } else if (a === '--ignore-disk') {
+      ignoreDisk = true;
     } else {
       throw new Error(`unrecognized argument: ${a}`);
     }
   }
-  return { lanes, statusPath };
+  return { lanes, statusPath, ignoreDisk };
 }
 
 function main() {
@@ -554,6 +710,15 @@ function main() {
   if (opts.lanes.length === 0) {
     usage();
     process.exitCode = 1;
+    return;
+  }
+
+  const diskGuard = runDiskGuard({ ignoreDisk: opts.ignoreDisk });
+  if (diskGuard.message) {
+    console.log(diskGuard.message);
+  }
+  if (diskGuard.blocked) {
+    process.exitCode = 3;
     return;
   }
 
