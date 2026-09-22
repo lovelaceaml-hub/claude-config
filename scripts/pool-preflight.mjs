@@ -114,14 +114,15 @@ const DEFAULT_DISK_URGENT_GB = 10;
 
 // Reads disk_urgent_gb from the Watchman config file. Returns the default
 // (10 GB) whenever the file is missing, unreadable, not valid JSON, or the
-// key itself is missing or not a finite number -- never throws.
-// `configPath` is injectable so --check can point at a fixture or a
-// deliberately missing path instead of the real Watchman config.
+// key itself is missing, not a finite number, or not greater than 0 --
+// never throws. `configPath` is injectable so --check can point at a
+// fixture or a deliberately missing path instead of the real Watchman
+// config.
 export function readDiskUrgentGb(configPath = WATCHMAN_CONFIG_PATH) {
   try {
     const raw = fs.readFileSync(configPath, 'utf8');
     const config = JSON.parse(raw);
-    if (typeof config.disk_urgent_gb === 'number' && Number.isFinite(config.disk_urgent_gb)) {
+    if (typeof config.disk_urgent_gb === 'number' && Number.isFinite(config.disk_urgent_gb) && config.disk_urgent_gb > 0) {
       return config.disk_urgent_gb;
     }
     return DEFAULT_DISK_URGENT_GB;
@@ -149,16 +150,18 @@ export function readFreeSpaceGb(volumePath = DISK_VOLUME_PATH) {
 // Pure decision: given free space in GB (or null when the disk read
 // failed) and the urgent threshold in GB, decide whether to block a new
 // lane launch. `ignoreDisk` is Anthony's --ignore-disk override and
-// always allows. Never throws.
+// always allows, checked first and ahead of the freeGb === null case, so
+// --ignore-disk allows a launch even when the disk read itself failed.
+// Never throws.
 export function decideDiskGuard(freeGb, urgentGb, ignoreDisk = false) {
+  if (ignoreDisk) {
+    return { blocked: false, message: null };
+  }
   if (freeGb === null) {
     return {
       blocked: false,
       message: 'Free space could not be checked on this Mac; launching without a disk safety check.',
     };
-  }
-  if (ignoreDisk) {
-    return { blocked: false, message: null };
   }
   if (freeGb < urgentGb) {
     return {
@@ -174,8 +177,14 @@ export function decideDiskGuard(freeGb, urgentGb, ignoreDisk = false) {
 // space from the real disk unless a test overrides it with `freeGb`, and
 // returns the same decision shape as decideDiskGuard. All three inputs
 // are injectable so --check never touches the real disk or the real
-// Watchman config.
+// Watchman config. When `ignoreDisk` is true, this skips both the config
+// read and the disk read entirely -- Anthony's override needs neither to
+// take effect, and it must work even when the disk or the config file is
+// itself the reason a read would fail.
 export function runDiskGuard({ freeGb, configPath = WATCHMAN_CONFIG_PATH, volumePath = DISK_VOLUME_PATH, ignoreDisk = false } = {}) {
+  if (ignoreDisk) {
+    return { blocked: false, message: null };
+  }
   const urgentGb = readDiskUrgentGb(configPath);
   const resolvedFreeGb = freeGb === undefined ? readFreeSpaceGb(volumePath) : freeGb;
   return decideDiskGuard(resolvedFreeGb, urgentGb, ignoreDisk);
@@ -612,6 +621,27 @@ function runCheck() {
   const overridden = decideDiskGuard(5, DEFAULT_DISK_URGENT_GB, true);
   record('--ignore-disk allows launch at 5 GB free', overridden.blocked === false, `got ${JSON.stringify(overridden)}`);
 
+  // Landing review fix 1: --ignore-disk must short-circuit ahead of the
+  // freeGb === null case too, since a null free-space reading is only
+  // one of the reasons a disk read can fail -- the override should not
+  // depend on the read having succeeded, or even having been attempted.
+  const ignoreDiskWithNullFree = decideDiskGuard(null, DEFAULT_DISK_URGENT_GB, true);
+  record(
+    '--ignore-disk short-circuits ahead of a null (unreadable) free-space reading',
+    ignoreDiskWithNullFree.blocked === false && ignoreDiskWithNullFree.message === null,
+    `got ${JSON.stringify(ignoreDiskWithNullFree)}`
+  );
+  const runDiskGuardIgnoreSkipsReads = runDiskGuard({
+    freeGb: null,
+    configPath: '/definitely/does/not/exist/watchman-config.json',
+    ignoreDisk: true,
+  });
+  record(
+    'runDiskGuard with --ignore-disk allows with no message, skipping the disk and config reads entirely',
+    runDiskGuardIgnoreSkipsReads.blocked === false && runDiskGuardIgnoreSkipsReads.message === null,
+    `got ${JSON.stringify(runDiskGuardIgnoreSkipsReads)}`
+  );
+
   record(
     'a missing or unreadable Watchman config falls back to the 10 GB default',
     readDiskUrgentGb('/definitely/does/not/exist/watchman-config.json') === DEFAULT_DISK_URGENT_GB
@@ -652,6 +682,31 @@ function runCheck() {
     );
   } finally {
     fs.rmSync(tmpConfigPath, { force: true });
+  }
+
+  // Landing review fix 3: disk_urgent_gb of 0 or negative falls back to
+  // the 10 GB default, not to a non-positive threshold that would never
+  // refuse a launch.
+  const tmpZeroConfigPath = path.join(os.tmpdir(), `pool-preflight-disk-guard-check-zero-${process.pid}.json`);
+  try {
+    fs.writeFileSync(tmpZeroConfigPath, JSON.stringify({ disk_urgent_gb: 0 }), 'utf8');
+    record(
+      'disk_urgent_gb of 0 falls back to the 10 GB default, not 0',
+      readDiskUrgentGb(tmpZeroConfigPath) === DEFAULT_DISK_URGENT_GB
+    );
+  } finally {
+    fs.rmSync(tmpZeroConfigPath, { force: true });
+  }
+
+  const tmpNegativeConfigPath = path.join(os.tmpdir(), `pool-preflight-disk-guard-check-negative-${process.pid}.json`);
+  try {
+    fs.writeFileSync(tmpNegativeConfigPath, JSON.stringify({ disk_urgent_gb: -5 }), 'utf8');
+    record(
+      'a negative disk_urgent_gb falls back to the 10 GB default',
+      readDiskUrgentGb(tmpNegativeConfigPath) === DEFAULT_DISK_URGENT_GB
+    );
+  } finally {
+    fs.rmSync(tmpNegativeConfigPath, { force: true });
   }
 
   const failures = results.filter((r) => !r.pass);
@@ -714,12 +769,16 @@ function main() {
   }
 
   const diskGuard = runDiskGuard({ ignoreDisk: opts.ignoreDisk });
-  if (diskGuard.message) {
-    console.log(diskGuard.message);
-  }
   if (diskGuard.blocked) {
+    // The refusal is the whole point of the run, so it stays on stdout.
+    console.log(diskGuard.message);
     process.exitCode = 3;
     return;
+  }
+  if (diskGuard.message) {
+    // Non-blocking ("could not be checked"): stderr, so stdout line 1
+    // stays the pool line lane-launch.mjs reads.
+    console.error(diskGuard.message);
   }
 
   let statusDoc = null;
