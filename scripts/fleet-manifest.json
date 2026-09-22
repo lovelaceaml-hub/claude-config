@@ -114,13 +114,6 @@
       "owner_note": "run_all.sh writes to $ARCHIVE_DIR/archive-log.txt, not the plist's StandardOutPath (launchd-out.txt); StartInterval 21600s; stale_after is 2x cadence"
     },
     {
-      "label": "com.anthony.email-cleaner-sync",
-      "evidence": {"kind": "log_mtime", "path": "/Users/anthony/Projects/email-cleaner/logs/sync.log"},
-      "cadence_minutes": 1440,
-      "stale_after_minutes": 1800,
-      "owner_note": "the plist's own StandardOutPath; daily 02:00; stale_after matches Watchman config.json default_max_age_hours (30h)"
-    },
-    {
       "label": "com.anthony.waple-to-music",
       "evidence": {"kind": "log_mtime", "path": "/Users/anthony/.waple-to-music/agent.out"},
       "cadence_minutes": 30,
