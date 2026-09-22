@@ -13,6 +13,6 @@ You are running the Claude–Codex Orchestrator "weekly report" procedure (orche
 
 4. FALLBACK: only if publishing in step 2 fails, copy the markdown to /Users/anthony/Projects/docs/daily-briefs/orchestrator-weekly-<date>.md and send the step-3 ping with that file path in --message instead of --url.
 
-5. RECORD: `cd /Users/anthony/Projects && git add docs/orchestrator-reports/weekly-<date>.md docs/orchestrator-reports/weekly-latest.html docs/orchestrator-reports/notify-log.txt && git commit -m "Orchestrator weekly report <date> (scheduled)"`. Commit only; do not push. Do not stage anything else.
+5. RECORD: `cd /Users/anthony/Projects && git add docs/orchestrator-reports/weekly-<date>.md docs/orchestrator-reports/weekly-latest.html docs/orchestrator-reports/notify-log.txt docs/daily-briefs docs/orchestrator-ledger.csv && git commit -m "Orchestrator weekly report <date> (scheduled)"`. Commit only; do not push. Do not stage anything else. The daily briefs and the agent ledger ride along here because no other job commits them (Anthony's approval, efficiency sweep 2026-09-22).
 
 Finish with a 3-line summary: report path, Artifact URL (same as above), ping result line from /Users/anthony/Projects/docs/orchestrator-reports/notify-log.txt. Do not open other files, do not edit the queue, do not dispatch anything.
