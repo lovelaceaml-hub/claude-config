@@ -23,8 +23,9 @@
 # installs (the LaunchAgent) omit it.
 #
 # The ping fires at most once per job per calendar day (tracked in the
-# ping-state file), title "Fleet: <label> stale", a generic body with no
-# paths and no patient-adjacent identifiers.
+# ping-state file), title "Fleet: <label> stale" (or "Fleet: <label> failing"
+# for failing jobs), a generic body with no paths and no patient-adjacent
+# identifiers.
 set -uo pipefail
 
 exec python3 - "$@" <<'PYEOF'
@@ -39,7 +40,7 @@ DEFAULT_STATUS_OUT = "/Users/anthony/Automation/fleet-status.json"
 DEFAULT_PING_STATE = "/Users/anthony/Automation/fleet-ping-state.json"
 DEFAULT_NOTIFY_SCRIPT = "/Users/anthony/Projects/scripts/orchestrator_notify.sh"
 
-VALID_STATES = ("ok", "stale", "missing-evidence", "unloaded")
+VALID_STATES = ("ok", "stale", "failing", "attention", "missing-evidence", "unloaded")
 
 
 def parse_ts(raw):
@@ -59,9 +60,9 @@ def parse_ts(raw):
     except ValueError:
         return None
     if dt.tzinfo is None:
-        # Ruling 4 (decisions/2026-09-10T15-45Z-L0-rulings.md): a zoneless
-        # time is UTC, not this machine's local zone.
-        dt = dt.replace(tzinfo=timezone.utc)
+        # Plan 2026-09-10-stale-fleet-jobs (Q1 = A): a heartbeat time with
+        # no zone is this Mac's local zone, not UTC.
+        dt = dt.astimezone()
     return dt.astimezone(timezone.utc)
 
 
@@ -103,12 +104,15 @@ def launchd_running(label):
 
 
 def newest_heartbeat(path, job):
-    """Newest {ts, ok} for `job` in the heartbeat ledger at `path`.
+    """Newest {ts, ok, is_attention} for `job` in the heartbeat ledger at `path`.
 
-    Normalises both record shapes seen across this fleet's writers: 'ok' is
-    read directly when present, else derived from status == 'ok' (the
-    ai-system-audit / om-reporting-base-ingest shape). Malformed lines are
-    skipped, not fatal -- a health check must not die on one bad line.
+    Normalises the record shapes seen across this fleet's writers:
+    - 'ok' is read directly when present;
+    - if 'ok' is absent, ok is derived from status == 'ok';
+    - attention is recognized when ok:true plus status:attention, or when
+      an older or zoneless line has no ok key but status:attention (Q3).
+    Malformed lines are skipped, not fatal: a health check must not die on
+    one bad line.
     """
     best = None
     try:
@@ -126,9 +130,18 @@ def newest_heartbeat(path, job):
                 ts = parse_ts(rec.get("ts") or rec.get("timestamp") or "")
                 if ts is None:
                     continue
-                ok = rec["ok"] if "ok" in rec else (rec.get("status") == "ok")
+                has_ok = "ok" in rec
+                raw_ok = rec.get("ok")
+                status = rec.get("status")
+                is_attention = (status == "attention" and (raw_ok is True or not has_ok))
+                if has_ok:
+                    ok = bool(raw_ok)
+                elif is_attention:
+                    ok = True
+                else:
+                    ok = (status == "ok")
                 if best is None or ts > best[0]:
-                    best = (ts, bool(ok))
+                    best = (ts, ok, is_attention)
     except FileNotFoundError:
         return None
     return best
@@ -189,14 +202,16 @@ def evaluate_job(entry, now):
                 "last_evidence_time": None,
                 "minutes_since": None,
             }
-        ts, ok = found
+        ts, ok, is_attention = found
         minutes_since = minutes_between(ts, now)
         if not ok:
+            state = "failing"
+        elif stale_after is not None and minutes_since > stale_after:
             state = "stale"
-        elif stale_after is not None and minutes_since <= stale_after:
-            state = "ok"
+        elif is_attention:
+            state = "attention"
         else:
-            state = "stale"
+            state = "ok"
         return {
             "label": label,
             "state": state,
@@ -230,9 +245,12 @@ def load_json(path, default):
         return default
 
 
-def send_ping(notify_script, label, dry_run):
-    title = "Fleet: {} stale".format(label)
-    message = "This job's evidence has not been seen within its staleness window. Check the fleet status file."
+def send_ping(notify_script, label, state, dry_run):
+    title = "Fleet: {} {}".format(label, "failing" if state == "failing" else "stale")
+    if state == "failing":
+        message = "This job reported a failing heartbeat. Check the fleet status file."
+    else:
+        message = "This job's evidence has not been seen within its staleness window. Check the fleet status file."
     cmd = ["bash", notify_script, "failure", "--title", title, "--message", message]
     if dry_run:
         cmd.append("--dry-run")
@@ -281,7 +299,7 @@ def main():
     entry_by_label = {e["label"]: e for e in jobs}
 
     for r in results:
-        if r["state"] not in ("stale", "missing-evidence"):
+        if r["state"] not in ("stale", "failing", "missing-evidence"):
             continue
         entry = entry_by_label.get(r["label"], {})
         if not entry.get("loaded", True):
@@ -293,12 +311,12 @@ def main():
         last_ping_day = ping_state.get(r["label"])
         if last_ping_day == today:
             continue
-        rc, _out = send_ping(args.notify_script, r["label"], args.notify_dry_run)
+        rc, _out = send_ping(args.notify_script, r["label"], r["state"], args.notify_dry_run)
         if rc == 0:
             # Only a call that actually completed (dry-run or real) counts as
             # today's ping. A failed attempt (bad config, timeout) leaves the
-            # state unset so the next run -- later today or the next scheduled
-            # one -- retries instead of silently going quiet for the day.
+            # state unset so the next run (later today or the next scheduled
+            # one) retries instead of silently going quiet for the day.
             ping_state[r["label"]] = today
         else:
             print(
