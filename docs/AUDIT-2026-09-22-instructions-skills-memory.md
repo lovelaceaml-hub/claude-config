@@ -128,3 +128,4 @@ Order:
   - C4 resolved: "a unit that fails review goes at once to a fresh writer one model higher" written into `SHARED-INSTRUCTIONS.md`, `routing.md` and `codex-dispatch`; adapters rendered.
   - Greathouse (Anthony's mid-task request): 9 Greathouse documents from OneDrive (Personal) `gpt files` copied to Google Drive `My Drive/Greathouse Physical Therapy Archive/` with SHA-256 verified and a README; originals moved to the Mac Trash. Nothing else named Greathouse exists on the Mac or in the lovelace.aml Drive.
   - Audit: 0 failures after commit; 2 warnings (GPT-6 default; trust list differs from the 2026-08-26 approved list because newer projects were added).
+  - Switch-on chat started 2026-09-23 in /Users/anthony/AI_Project_Operating_System ("AI Project Operating System: switch-on checks", Fable 5.1, high effort, Remote Control on), with the GPT-6 finding, the new failed-lane rule, B5, and the F7 and PLAN-03 lane states in its kickoff.
