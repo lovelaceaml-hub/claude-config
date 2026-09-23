@@ -113,3 +113,12 @@ Order:
 
 ## 11. Build log
 
+- 2026-09-23, Claude Opus 5.5 in the audit chat:
+  - B1 and B2 fixed: the education recap generators were already Python; the skill and `/Users/anthony/Projects/education-recaps/docs/RECAP-PLAYBOOK.md` now say to run them with the Framework Python 3.13 (python-docx verified; `word-helpers.py` loads). The description and Inputs name the Drive transcript folders.
+  - B3 done except one folder: claude-config, claude-skills and education-recaps pushed; projects-index pushed without `docs/runs/2026-09-22-gmail-cleanup/` (the auto-mode classifier refused it as possible credential leakage; its scripts read Gmail app passwords from Keychain and contain none). `/scheduled-tasks/om-reporting-next-plan/` is now git-ignored because it quotes a claim reference.
+  - B4 partly done: the 8 dead Codex trust entries removed (backup `/Users/anthony/.codex/config.toml.bak-2026-09-23`). The blanket `/Users/anthony` and `/Users/anthony/Projects` entries are waiting on Anthony.
+  - B5 deferred to the cutover: the audit script deliberately requires `/Users/anthony/AGENTS.md` to link to the Codex policy (a stale real file there once contradicted the PHI rule), so the double loading in Claude must be solved in the AI OS install plan, not by deleting the link.
+  - R1: 47 pointer stubs (not 45) moved to `~/.Trash/claude-memory-stubs-2026-09-23/`. R2: two stranded notes moved into the Projects memory, the older agy note merged into `agy-headless-inline-facts`, `files-go-to-cloud` retired. R3 rewritten, R4 retired, R5 updated, C3 retired, C5 and M5 updated; index files and links cleaned; dashes removed from edited notes.
+  - S1, S2, S3 fixed and pushed.
+  - Audit rerun: 2 failures (blanket Codex trust root; the Gmail cleanup folder), 2 warnings (GPT-6 default versus 5.6 roles; trust list drift).
+- Still open: GPT-6 role mapping (there is no GPT-6 Terra), C4, R7, R8, section 7, and everything the cutover will regenerate (sections 3 and 4, S4, S5).
