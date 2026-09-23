@@ -70,3 +70,6 @@
 #                        approved plan into reviewed docs before relying on Git
 #                        backup; do not invite the whole plans folder.
 # =============================================================================
+
+# Mentions OptimuMedicine claim details; work data never goes to GitHub.
+/scheduled-tasks/om-reporting-next-plan/
