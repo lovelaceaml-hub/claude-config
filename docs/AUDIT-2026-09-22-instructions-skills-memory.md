@@ -122,3 +122,9 @@ Order:
   - S1, S2, S3 fixed and pushed.
   - Audit rerun: 2 failures (blanket Codex trust root; the Gmail cleanup folder), 2 warnings (GPT-6 default versus 5.6 roles; trust list drift).
 - Still open: GPT-6 role mapping (there is no GPT-6 Terra), C4, R7, R8, section 7, and everything the cutover will regenerate (sections 3 and 4, S4, S5).
+- 2026-09-23, second round of Anthony's answers: helpers keep their rank on GPT-6; remove both broad Codex entries; a failed lane moves up a model right away; start the cutover chat.
+  - GPT-6 **blocked**: a one-line `codex exec` probe of `gpt-6-luna`, `gpt-6-sol` and `gpt-6-astra` each returned HTTP 400 "model is not supported when using Codex with a ChatGPT account"; `gpt-5.6-luna` answered PROBE_OK. No role or rule was changed. The Codex default `gpt-6-astra` therefore breaks any `codex exec` run that does not pass `-m`.
+  - The broad `/Users/anthony` and `/Users/anthony/Projects` Codex trust entries removed (backup `/Users/anthony/.codex/config.toml.bak-2026-09-23`).
+  - C4 resolved: "a unit that fails review goes at once to a fresh writer one model higher" written into `SHARED-INSTRUCTIONS.md`, `routing.md` and `codex-dispatch`; adapters rendered.
+  - Greathouse (Anthony's mid-task request): 9 Greathouse documents from OneDrive (Personal) `gpt files` copied to Google Drive `My Drive/Greathouse Physical Therapy Archive/` with SHA-256 verified and a README; originals moved to the Mac Trash. Nothing else named Greathouse exists on the Mac or in the lovelace.aml Drive.
+  - Audit: 0 failures after commit; 2 warnings (GPT-6 default; trust list differs from the 2026-08-26 approved list because newer projects were added).
