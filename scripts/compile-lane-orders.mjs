@@ -1656,7 +1656,7 @@ ${antigravityWorktree}/scripts/example.sh
 
 ### Lane 1: An ordinary Codex writer lane
 
-Setup: gpt-5.6-luna · high · Lane: Codex · Review: sonnet-5 landing, one round
+Setup: gpt-6-luna · high · Lane: Codex · Review: sonnet-5 landing, one round
 Worktree: ${codexWorktree} (fixture repo, baseline def5678)
 Depends on: none
 Agents: none
@@ -1677,7 +1677,7 @@ ${codexWorktree}/scripts/example.sh
 
 ### Lane 2: Attack this plan
 
-Setup: gpt-5.6-sol · high · Lane: Codex · Review: none (read-only critic)
+Setup: gpt-6-astra · high · Lane: Codex · Review: none (read-only critic)
 Worktree: none (read-only, cwd /tmp)
 Depends on: none
 Agents: none

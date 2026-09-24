@@ -22,7 +22,7 @@
 // and catalog.js (Lane 1/3's pure, dependency-free modules; "no server, no
 // DOM, no network... must run under plain node"). Model ids this script
 // accepts are exactly the Lane Planner catalog's ids (sonnet-5, opus-5,
-// haiku-4-5, gpt-5.6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-5.3-codex-spark,
+// haiku-4-5, gpt-6-luna, gpt-6-astra, gpt-6-sol, gpt-5.3-codex-spark,
 // gemini-3.8-flash, gemini-3.1-pro, fable-5-1), never an effort-suffixed
 // variant -- effort is a separate concern (lane-launch.mjs's own
 // --effort), not part of the model id.
@@ -456,7 +456,7 @@ function runCheck() {
   record('a Claude model at 100% spills to Gemini 3.8 Flash via agy', claudeFull.decision === 'spill' && claudeFull.spillTarget === 'Gemini 3.8 Flash (via agy)');
   const geminiFull = decideForModel('gemini-3.8-flash', full);
   record('a Gemini model at 100% spills to a Sonnet 5 helper', geminiFull.decision === 'spill' && geminiFull.spillTarget === 'Sonnet 5 helper');
-  const codexFull = decideForModel('gpt-5.6-luna', full);
+  const codexFull = decideForModel('gpt-6-luna', full);
   record('a Codex model at 100% spills to Gemini 3.8 Flash via agy', codexFull.decision === 'spill' && codexFull.spillTarget === 'Gemini 3.8 Flash (via agy)');
   record('a spill decision line names the next rung', formatLine(claudeFull).includes('spill: Gemini 3.8 Flash (via agy)'));
 
@@ -464,7 +464,7 @@ function runCheck() {
   // missing, and suspect, as the addendum requires.
   record('a stale provider is unknown', decideForModel('sonnet-5', staleProvider).unknown === true);
   record('an expired window is unknown, not treated as its last reading', decideForModel('sonnet-5', expiredWindow).unknown === true);
-  record('a window absent from the document is unknown', decideForModel('gpt-5.6-luna', missingWindow).unknown === true);
+  record('a window absent from the document is unknown', decideForModel('gpt-6-luna', missingWindow).unknown === true);
   record('a window marked suspect is unknown, same as expired', decideForModel('gemini-3.8-flash', suspectWindow).unknown === true);
   record('an unrecognized model id is unknown rather than throwing', decideForModel('not-a-real-model', headroom).unknown === true);
   record('a null status document is unknown, not a throw', decideForModel('sonnet-5', null).unknown === true);
@@ -480,7 +480,7 @@ function runCheck() {
   const nowInsideFloor = resetGeneratedTime + 5 * 60 * 1000;
   const nowOutsideFloor = resetGeneratedTime + 60 * 60 * 1000;
 
-  const resetDecision = decideForModel('gpt-5.6-luna', resetWindow, nowInsideFloor);
+  const resetDecision = decideForModel('gpt-6-luna', resetWindow, nowInsideFloor);
   record(
     'a lapsed window on a fresh provider entry resolves to reset, not unknown',
     resetDecision.unknown === false && resetDecision.lapsed === true && resetDecision.decision === 'reset',
@@ -488,10 +488,10 @@ function runCheck() {
   );
   record(
     'a reset decision line names the lapsed window and the recorded reset stamp',
-    formatLine(resetDecision) === 'gpt-5.6-luna: 0% -> reset (lapsed primary, resets recorded today 3:18 PM)',
+    formatLine(resetDecision) === 'gpt-6-luna: 0% -> reset (lapsed primary, resets recorded today 3:18 PM)',
     `got "${formatLine(resetDecision)}"`
   );
-  const resetPreflight = runPreflight(['gpt-5.6-luna'], resetWindow, nowInsideFloor);
+  const resetPreflight = runPreflight(['gpt-6-luna'], resetWindow, nowInsideFloor);
   record('runPreflight exits 0 for a lapsed window, never 2', resetPreflight.exitCode === 0, `got exit ${resetPreflight.exitCode}`);
 
   // M6 (Pool Reset Rule plan correction round): the freshness floor
@@ -501,7 +501,7 @@ function runCheck() {
   // guard never fires (generatedAt and lastSuccessAt are only 68 seconds
   // apart in the fixture) -- this is the case a dead collector produces:
   // a frozen document whose internal deltas stay small forever.
-  const resetOutsideFloor = runPreflight(['gpt-5.6-luna'], resetWindow, nowOutsideFloor);
+  const resetOutsideFloor = runPreflight(['gpt-6-luna'], resetWindow, nowOutsideFloor);
   record(
     'the same fixture read an hour later becomes unknown with exit 2',
     resetOutsideFloor.exitCode === 2 && resetOutsideFloor.lines[0].includes('unknown: not headroom, ask'),
@@ -512,13 +512,13 @@ function runCheck() {
   // lapsed window's own provider entry still refuses reset, since the
   // provider itself is reporting the limit reached (the Spark-incident
   // field, mechanically enforced rather than only honoured in prose).
-  const limitReachedDecision = decideForModel('gpt-5.6-luna', resetLimitReached);
+  const limitReachedDecision = decideForModel('gpt-6-luna', resetLimitReached);
   record(
     'a lapsed window whose provider also reports limitReached stays unknown, not reset',
     limitReachedDecision.unknown === true,
     `got ${JSON.stringify(limitReachedDecision)}`
   );
-  const limitReachedPreflight = runPreflight(['gpt-5.6-luna'], resetLimitReached);
+  const limitReachedPreflight = runPreflight(['gpt-6-luna'], resetLimitReached);
   record(
     'runPreflight exits 2 for a lapsed window whose provider reports limitReached',
     limitReachedPreflight.exitCode === 2,
@@ -588,7 +588,7 @@ function runCheck() {
   for (const [label, doc, modelId] of [
     ['stale provider', staleProvider, 'sonnet-5'],
     ['expired window', expiredWindow, 'sonnet-5'],
-    ['missing window', missingWindow, 'gpt-5.6-luna'],
+    ['missing window', missingWindow, 'gpt-6-luna'],
     ['suspect window', suspectWindow, 'gemini-3.8-flash'],
   ]) {
     const result = runPreflight([modelId], doc);
@@ -596,7 +596,7 @@ function runCheck() {
     record(`runPreflight's ${label} line reads "unknown: not headroom, ask"`, result.lines[0].includes('unknown: not headroom, ask'));
   }
 
-  const mixed = runPreflight(['gemini-3.8-flash', 'gpt-5.6-luna'], missingWindow);
+  const mixed = runPreflight(['gemini-3.8-flash', 'gpt-6-luna'], missingWindow);
   record('runPreflight still prints a line for a known lane alongside an unknown one', mixed.lines.some((l) => l.startsWith('gemini-3.8-flash:')));
 
   // ---------------------------------------------------------------------

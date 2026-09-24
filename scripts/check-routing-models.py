@@ -22,7 +22,7 @@ CODEX_AGENTS = os.path.expanduser("~/.codex/agents")
 CODEX_CACHE = os.path.expanduser("~/.codex/models_cache.json")
 STATUS = "/Users/anthony/Projects/ai-usage-dashboard/data/status.json"
 
-CODEX_SLUG = r"gpt-5\.\d+-[a-z0-9-]+"
+CODEX_SLUG = r"gpt-\d+(?:\.\d+)?-[a-z0-9-]+"
 GEMINI_NAME = r"Gemini \d+\.\d+ (?:Pro|Flash) \(\w+\)"
 
 
@@ -40,8 +40,15 @@ def main():
 
     # --- Codex slugs: must appear in the models cache or a pinned role file ---
     known = set()
+    older = set()
     try:
-        known |= set(re.findall(CODEX_SLUG, open(CODEX_CACHE, encoding="utf-8").read()))
+        cache_text = open(CODEX_CACHE, encoding="utf-8").read()
+        known |= set(re.findall(CODEX_SLUG, cache_text))
+        # Codex labels superseded models "Older ..." in their description; the
+        # 5.6 family sat in the routing table for days after GPT-6 shipped.
+        for entry in json.loads(cache_text).get("models") or []:
+            if str(entry.get("description") or "").startswith("Older"):
+                older.add(entry.get("slug"))
     except Exception:
         emit("warn", "Codex models cache unreadable; slugs checked against role files only")
     try:
@@ -55,6 +62,8 @@ def main():
     for slug in sorted(set(re.findall(CODEX_SLUG, text))):
         if not known:
             emit("warn", "Could not verify Codex model %s (no readable source)" % slug)
+        elif slug in older:
+            emit("warn", "Routing table names %s, which Codex marks as an older model" % slug)
         elif slug in known:
             emit("pass", "Routing table model %s still exists" % slug)
         else:

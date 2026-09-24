@@ -128,11 +128,11 @@ run_codex_orchestration_checks() {
   contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
   contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
 
-  check_codex_role_contract executor_luna gpt-5.6-luna max workspace-write
-  check_codex_role_contract coordinator_terra gpt-5.6-terra high workspace-write
-  check_codex_role_contract capacity_probe_luna gpt-5.6-luna low read-only
-  check_codex_role_contract planner_sol gpt-5.6-sol max read-only
-  check_codex_role_contract reviewer_terra gpt-5.6-terra high read-only
+  check_codex_role_contract executor_luna gpt-6-luna max workspace-write
+  check_codex_role_contract coordinator_terra gpt-6-sol high workspace-write
+  check_codex_role_contract capacity_probe_luna gpt-6-luna low read-only
+  check_codex_role_contract planner_sol gpt-6-astra max read-only
+  check_codex_role_contract reviewer_terra gpt-6-sol high read-only
 
   for role in executor_luna coordinator_terra capacity_probe_luna planner_sol reviewer_terra; do
     if [ ! -f "$codex_role_source/$role.toml" ]; then
@@ -386,14 +386,15 @@ codex_config="$codex_home/config.toml"
 # The orchestration checks above validate every canonical role's exact model,
 # effort, sandbox, source equality, and the retired Sol executor boundary.
 
-# The picker is his to change, but the whole design assumes the 5.6 family.
-# A drop to an older generation is worth saying out loud — as a WARN, not a
-# failure, because it is a legitimate thing for him to choose.
+# The picker is his to change, but the whole design assumes the GPT-6 family
+# (moved from 5.6 on 2026-09-23 at Anthony's request). A drop to an older
+# generation is worth saying out loud, as a WARN, not a failure, because it
+# is a legitimate thing for him to choose.
 codex_default_model="$(grep -E '^[[:space:]]*model[[:space:]]*=' "$codex_config" 2>/dev/null | head -1 | sed 's/.*"\(.*\)".*/\1/')"
 case "$codex_default_model" in
-  gpt-5.6-*) pass "Codex default model is in the 5.6 family ($codex_default_model)" ;;
-  '')        warn 'Codex default model could not be read from config.toml' ;;
-  *)         warn "Codex default model is $codex_default_model, outside the 5.6 family the agent roles assume" ;;
+  gpt-6-*) pass "Codex default model is in the GPT-6 family ($codex_default_model)" ;;
+  '')      warn 'Codex default model could not be read from config.toml' ;;
+  *)       warn "Codex default model is $codex_default_model, outside the GPT-6 family the agent roles assume" ;;
 esac
 for trusted_project in \
   "/Users/anthony/Projects/church-data-backup" \

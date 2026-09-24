@@ -116,7 +116,7 @@ Approve `/Users/anthony/.claude/scripts/run-codex-claude-agent.sh` when Codex fi
 
 Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices. For a clearly separable large task, Codex should also describe Sol leading, Terra handling substantial parallel work, and Luna handling fast, repeatable work.
 
-In that fresh Codex task, ask it to launch a no-file Luna probe. If the launcher does not expose `gpt-5.6-luna`, keep the documented Terra fallback and recheck after the next Codex update.
+In that fresh Codex task, ask it to launch a no-file Luna probe. If the launcher does not expose `gpt-6-luna`, keep the documented Terra fallback and recheck after the next Codex update.
 
 ## Items that require separate restoration
 
