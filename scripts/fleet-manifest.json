@@ -348,6 +348,28 @@
       "cadence_minutes": 1440,
       "stale_after_minutes": 1800,
       "owner_note": "this health check's own LaunchAgent template (scripts/launchagents/com.anthony.fleet-health.plist), daily 06:40; installed and bootstrapped by the Lane 6 coordinator at integration, so this evidence file will not exist until the first real run after that"
+    },
+    {
+      "label": "com.anthony.mymemo-online-mission",
+      "evidence": {
+        "kind": "heartbeat",
+        "path": "/Users/anthony/Automation/heartbeats.jsonl",
+        "job": "mymemo-online-mission"
+      },
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "my-memo-automation/scripts/open-online-mission.sh opens Chrome Profile 5 on the Stage Map with #mmh-autorun at 01:00; the heartbeat only proves Chrome opened, the My Memo Helper extension does the missions (it reports each run to the mymemo-helper companion)"
+    },
+    {
+      "label": "com.anthony.mymemo-helper",
+      "evidence": {
+        "kind": "heartbeat",
+        "path": "/Users/anthony/Automation/heartbeats.jsonl",
+        "job": "mymemo-helper"
+      },
+      "cadence_minutes": 30,
+      "stale_after_minutes": 120,
+      "owner_note": "my-memo-automation/companion/server.js (KeepAlive, 127.0.0.1:8797) writes its own heartbeat at start and every 30 minutes; it reads memo Notes to Self from song-ingest's my-memo tee and texts Anthony back"
     }
   ]
 }
