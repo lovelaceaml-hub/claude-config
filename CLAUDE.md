@@ -1,2 +1,0 @@
-@policy/SHARED-INSTRUCTIONS.md
-@policy/CLAUDE-ADAPTER.md

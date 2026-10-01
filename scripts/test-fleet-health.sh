@@ -616,8 +616,8 @@ for idx, job in enumerate(jobs):
             print('INCOMPLETE_LOG_MTIME_EVIDENCE for {}'.format(label))
             sys.exit(1)
 
-if 'com.family.budget.cloud-backup' not in labels:
-    print('MISSING_REQUIRED_ENTRY: com.family.budget.cloud-backup')
+if 'com.anthony.church-data-backup' not in labels:
+    print('MISSING_REQUIRED_ENTRY: com.anthony.church-data-backup')
     sys.exit(1)
 
 print('VALID:{} jobs checked'.format(len(jobs)))

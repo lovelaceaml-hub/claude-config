@@ -57,17 +57,6 @@
       "owner_note": "generate-projects-map.py writes its own heartbeat line; daily 07:30; stale_after from Watchman config.json (30h)"
     },
     {
-      "label": "com.anthony.organize-downloads",
-      "evidence": {
-        "kind": "heartbeat",
-        "path": "/Users/anthony/Automation/heartbeats.jsonl",
-        "job": "organize-downloads"
-      },
-      "cadence_minutes": 1440,
-      "stale_after_minutes": 1800,
-      "owner_note": "organize_downloads.py writes its own heartbeat line; daily 23:00; stale_after from Watchman config.json (30h)"
-    },
-    {
       "label": "com.anthony.watchman",
       "evidence": {
         "kind": "heartbeat",
@@ -274,16 +263,6 @@
       "owner_note": "RunAtLoad menu bar GUI app (AIUsageMenuBar); its stdout log is essentially never written to, so there is no periodic evidence signal to check. Listed for completeness, never flagged, per the manual evidence kind"
     },
     {
-      "label": "com.anthony.left-bar",
-      "evidence": {
-        "kind": "manual",
-        "path": "/Users/anthony/Library/Logs/left-bar.log"
-      },
-      "cadence_minutes": null,
-      "stale_after_minutes": null,
-      "owner_note": "RunAtLoad menu bar GUI app (LeftBar); logs only around startup/display changes, no periodic evidence signal. Path shown is the post-integration path (Lane 6 glue moves it from /tmp/left-bar.log). Listed for completeness, never flagged, per the manual evidence kind"
-    },
-    {
       "label": "com.anthony.the-room",
       "loaded": false,
       "evidence": {
@@ -316,17 +295,6 @@
       "cadence_minutes": null,
       "stale_after_minutes": null,
       "owner_note": "deliberately unloaded since 2026-08-28 (launchctl disable + bootout, per Watchman config.json's _paused_jobs_comment); its own heartbeat job name, listed for completeness only, never flagged"
-    },
-    {
-      "label": "com.family.budget.cloud-backup",
-      "evidence": {
-        "kind": "heartbeat",
-        "path": "/Users/anthony/Automation/heartbeats.jsonl",
-        "job": "family-budget-backup"
-      },
-      "cadence_minutes": 1440,
-      "stale_after_minutes": 1800,
-      "owner_note": "daily cloud backup; stale_after from Watchman config.json (30h)"
     },
     {
       "label": "com.wmcacademy.filepull",
@@ -370,6 +338,64 @@
       "cadence_minutes": 30,
       "stale_after_minutes": 120,
       "owner_note": "my-memo-automation/companion/server.js (KeepAlive, 127.0.0.1:8797) writes its own heartbeat at start and every 30 minutes; it reads memo Notes to Self from song-ingest's my-memo tee and texts Anthony back"
+    },
+    {
+      "label": "com.anthony.watchman-disk",
+      "evidence": {
+        "kind": "heartbeat",
+        "path": "/Users/anthony/Automation/heartbeats.jsonl",
+        "job": "watchman-disk"
+      },
+      "cadence_minutes": 10,
+      "stale_after_minutes": 60,
+      "owner_note": "watchman.py --disk-only writes its own heartbeat line under job watchman-disk (StartInterval 600s); stale_after from Watchman config.json expected_intervals_hours.watchman-disk (1h)"
+    },
+    {
+      "label": "com.anthony.om-rcm-deposits",
+      "evidence": {
+        "kind": "log_mtime",
+        "path": "/Users/anthony/Library/Logs/om-rcm-deposits.log"
+      },
+      "cadence_minutes": 30,
+      "stale_after_minutes": 90,
+      "owner_note": "the plist's own StandardOutPath; run-deposit-import.sh echoes a '=== <timestamp>' line at the start of every run (the log carries counts and statuses only); StartInterval 1800s plus WatchPaths on ~/Downloads, so it also fires early when a report lands; stale_after is 3x cadence, the same as com.anthony.waple-to-music"
+    },
+    {
+      "label": "com.anthony.om-rcm-insights",
+      "evidence": {
+        "kind": "log_mtime",
+        "path": "/Users/anthony/Library/Logs/om-rcm-insights.log"
+      },
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "the plist's own StandardOutPath; run-insights-scheduled.sh appends a '=== scheduled run' line daily at 07:00 (StartCalendarInterval); stale_after matches Watchman config.json default (30h). Caveat: run-deposit-import.sh (com.anthony.om-rcm-deposits) also appends its per-recipe Insights lines to this same log after each import, so a fresh mtime cannot by itself prove the 07:00 scheduled run fired"
+    },
+    {
+      "label": "com.anthony.household-budget-dashboard",
+      "evidence": {
+        "kind": "launchd_running"
+      },
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the installed plist) local Node server (scripts/start-local.sh execs node on 127.0.0.1:4317) whose service.log, the plist's StandardOutPath, is written only at startup, so log_mtime would go falsely stale; evidence is launchctl list com.anthony.household-budget-dashboard reporting a PID"
+    },
+    {
+      "label": "com.anthony.link-router",
+      "evidence": {
+        "kind": "launchd_running"
+      },
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the installed plist) app run directly by launchd (/Applications/LinkRouter.app), so unlike the RunAtLoad-only manual entries it holds a launchd PID; its StandardErrorPath log (link-router.log) is written only on irregular events, so evidence is launchctl list com.anthony.link-router reporting a PID"
+    },
+    {
+      "label": "com.anthony.menu-launchers",
+      "evidence": {
+        "kind": "launchd_running"
+      },
+      "cadence_minutes": null,
+      "stale_after_minutes": null,
+      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the installed plist) app run directly by launchd (/Applications/Menu Launchers.app), so unlike the RunAtLoad-only manual entries it holds a launchd PID; its StandardErrorPath log (menu-launchers.log) is written only on irregular events, so evidence is launchctl list com.anthony.menu-launchers reporting a PID"
     }
   ]
 }

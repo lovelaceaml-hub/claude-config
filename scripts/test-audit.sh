@@ -4,6 +4,14 @@
 set -euo pipefail
 
 source_root="$(cd "$(dirname "$0")/.." && pwd)"
+
+# Anthony deliberately removed the global policy files on 2026-09-29 (fresh
+# start). Every fixture below is built from them, so skip until they return.
+if [ ! -f "$source_root/policy/SHARED-INSTRUCTIONS.md" ]; then
+  echo "SKIP  global policy intentionally absent (fresh start); harness self-test not applicable"
+  exit 0
+fi
+
 fixture="$(mktemp -d "${TMPDIR:-/tmp}/ai-os-audit-test.XXXXXX")"
 trap 'rm -rf "$fixture"' EXIT
 
