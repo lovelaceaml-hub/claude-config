@@ -50,6 +50,17 @@ policy_contains() {
   contains "$@"
 }
 
+# A skill added by the skills installer (`npx skills add`, tracked in
+# ~/.agents/.skill-lock.json) keeps its real copy in ~/.agents/skills, and the
+# canonical ~/.claude/skills entry links to it; the installer updates it there.
+installer_managed_skill() {
+  [ -L "$skills_root/$1" ] || return 1
+  case "$(readlink "$skills_root/$1")" in
+    *".agents/skills/$1") grep -q "\"$1\"" "$global_skills/../.skill-lock.json" 2>/dev/null ;;
+    *) return 1 ;;
+  esac
+}
+
 link_points_to() {
   link="$1"
   target="$2"
@@ -538,7 +549,11 @@ for skill in "$skills_root"/*; do
   [ -f "$skill/SKILL.md" ] || continue
   name="$(basename "$skill")"
   link_points_to "$workspace/.agents/skills/$name" "$skill" "Workspace skill link: $name"
-  link_points_to "$global_skills/$name" "$skill" "Global Codex skill link: $name"
+  if installer_managed_skill "$name"; then
+    pass "Global Codex skill copy is installer-managed: $name"
+  else
+    link_points_to "$global_skills/$name" "$skill" "Global Codex skill link: $name"
+  fi
   if [ -d "$workspace/plaud-workflow/.agents/skills" ]; then
     link_points_to "$workspace/plaud-workflow/.agents/skills/$name" "$skill" "Plaud workspace skill link: $name"
   fi
@@ -554,6 +569,7 @@ for mirror in "$workspace/.agents/skills" "$global_skills"; do
   for entry in "$mirror"/*; do
     [ -d "$entry" ] || continue
     [ -L "$entry" ] && continue
+    installer_managed_skill "$(basename "$entry")" && continue
     warn "Unmanaged skill copy (real directory, not a symlink): $entry"
   done
 done
