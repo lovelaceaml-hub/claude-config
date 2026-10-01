@@ -25,6 +25,9 @@
 # The standing instructions for every Claude session -- the important one.
 !/CLAUDE.md
 
+# The shared instructions file CLAUDE.md, ~/.codex/AGENTS.md and ~/.gemini/GEMINI.md link to.
+!/INSTRUCTIONS.md
+
 # Claude Code preferences. Checked: contains no passwords.
 !/settings.json
 
@@ -73,3 +76,6 @@
 
 # Mentions OptimuMedicine claim details; work data never goes to GitHub.
 /scheduled-tasks/om-reporting-next-plan/
+
+# Finder metadata, never backed up (rule must stay after the allowlist above).
+.DS_Store
