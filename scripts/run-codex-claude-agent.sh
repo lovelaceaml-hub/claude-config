@@ -93,7 +93,7 @@ set +e
 "$claude_bin" -p --restricted --safe-mode --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
   --disable-slash-commands --tools "Read,Glob,Grep" \
   --disallowedTools "Bash,Edit,Write,WebFetch,WebSearch,NotebookEdit" \
-  --no-session-persistence --max-turns 8 \
+  --no-session-persistence --max-turns 30 \
   --model "$agent_model" --effort high --permission-mode plan \
   --system-prompt "$agent_system_prompt" \
   --output-format json \
@@ -106,6 +106,9 @@ if [ "$claude_status" -ne 0 ]; then
     printf 'Claude agent diagnostic:\n' >&2
     sed -n '1,80p' "$agent_error" >&2
   fi
+  # With --output-format json, Claude reports its own failure reason (for
+  # example error_max_turns) on stdout, not stderr.
+  "$jq_bin" -r '"Claude reported: subtype=\(.subtype // "none") is_error=\(.is_error | tostring) \((.result // "") | tostring | .[0:300])"' "$agent_output" >&2 2>/dev/null || true
   fail "Claude agent exited with status $claude_status."
 fi
 

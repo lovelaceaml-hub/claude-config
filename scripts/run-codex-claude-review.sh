@@ -130,6 +130,9 @@ if [ "$claude_status" -ne 0 ]; then
     printf 'Claude review diagnostic:\n' >&2
     sed -n '1,80p' "$review_error" >&2
   fi
+  # With --output-format json, Claude reports its own failure reason on
+  # stdout, not stderr; the 2026-09-20 review failures showed nothing without it.
+  "$jq_bin" -r '"Claude reported: subtype=\(.subtype // "none") is_error=\(.is_error | tostring) \((.result // "") | tostring | .[0:300])"' "$review_output" >&2 2>/dev/null || true
   fail "Claude review exited with status $claude_status."
 fi
 

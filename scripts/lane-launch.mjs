@@ -432,8 +432,23 @@ export function executeLaunch(plan, { runTree, laneId }) {
 }
 
 // ---------------------------------------------------------------------
-// --collect: read the finished output, set state landed, log it.
+// --collect: read the finished output, set state landed (or blocked when
+// the output shows agy did nothing), log it.
 // ---------------------------------------------------------------------
+
+// agy exits 0 even when it did no work: a tool refused in headless mode
+// ("no output produced ... auto-denied"), a used-up Gemini bucket (429
+// RESOURCE_EXHAUSTED, printed only on stderr), or an empty reply. Runs on
+// 2026-09-10 (mothers-love color polish) and 2026-09-17 (instruction refactor)
+// were recorded landed that way. Such output lands the lane as blocked.
+const FAILED_OUTPUT_PATTERNS = [/no output produced/i, /was auto-denied/i, /RESOURCE_EXHAUSTED/];
+
+export function failedOutputReason(text) {
+  const withoutExitLine = String(text).replace(/^agy exit=\d+\s*$/gm, '');
+  if (!withoutExitLine.trim()) return 'empty output';
+  const hit = FAILED_OUTPUT_PATTERNS.find((re) => re.test(withoutExitLine));
+  return hit ? `output matches ${hit}` : null;
+}
 
 function isPidAlive(pid) {
   if (!Number.isFinite(pid)) return false;
@@ -463,9 +478,11 @@ export function collectLane({ runTree, laneId, outputPath }) {
     return { collected: false, reason: `process still running (pid ${pid})`, outPath };
   }
 
-  runLaneRecord(runTree, ['set', laneId, 'state=landed']);
-  runLaneRecord(runTree, ['log', laneId, 'landed', '--body-file', outPath]);
-  return { collected: true, outPath };
+  const failure = failedOutputReason(fs.readFileSync(outPath, 'utf8'));
+  const state = failure ? 'blocked' : 'landed';
+  runLaneRecord(runTree, ['set', laneId, `state=${state}`]);
+  runLaneRecord(runTree, ['log', laneId, failure ? `blocked, ${failure}` : 'landed', '--body-file', outPath]);
+  return { collected: true, outPath, state, failure };
 }
 
 // ---------------------------------------------------------------------
@@ -827,6 +844,29 @@ async function runCheck() {
     // already exited; nothing to clean up
   }
 
+  // --collect on output that shows agy did nothing records blocked, not landed.
+  record('failedOutputReason: ordinary output is not a failure', failedOutputReason('stub agy output\nagy exit=0\n') === null);
+  record('failedOutputReason: an exit line alone counts as empty output', failedOutputReason('agy exit=0\n') === 'empty output');
+  record('failedOutputReason: a used-up Gemini bucket is a failure', failedOutputReason('Error: 429 RESOURCE_EXHAUSTED\n') !== null);
+  for (const [laneId, script] of [
+    ['L3', 'printf "jetski: no output produced, a tool required the command permission, so it was auto-denied.\\n"; exit 0'],
+    ['L4', 'exit 0'],
+  ]) {
+    const deniedWorktree = path.join(tmpDir, `worktree-${laneId}`);
+    fs.mkdirSync(deniedWorktree, { recursive: true });
+    const laneTemplate = fs.readFileSync(path.join(fixtureDir, 'run-tree', 'lanes', 'L2.md'), 'utf8');
+    fs.writeFileSync(path.join(runTree, 'lanes', `${laneId}.md`), laneTemplate.replaceAll('L2', laneId), 'utf8');
+    const deniedLaunched = executeLaunch(
+      { ...quickPlan, args: ['-c', script], cwd: deniedWorktree, worktree: deniedWorktree },
+      { runTree, laneId }
+    );
+    for (let i = 0; i < 100 && isPidAlive(deniedLaunched.pid); i++) await sleepMs(20);
+    const deniedResult = collectLane({ runTree, laneId });
+    const laneFile = fs.readFileSync(path.join(runTree, 'lanes', `${laneId}.md`), 'utf8');
+    const what = laneId === 'L3' ? 'a refused-tool reply' : 'an empty reply';
+    record(`collectLane records ${what} as blocked`, deniedResult.state === 'blocked' && /^state: blocked$/m.test(laneFile));
+  }
+
   let threwCollectMissingOutput = false;
   try {
     collectLane({ runTree, laneId: 'L1', outputPath: path.join(tmpDir, 'no-such-output.out') });
@@ -909,6 +949,10 @@ async function main() {
       return;
     }
     console.log(result.outPath);
+    if (result.failure) {
+      console.error(`lane ${laneId} recorded blocked: ${result.failure}. Rerun the lane's checks before assuming its worktree changes are lost.`);
+      process.exitCode = 2;
+    }
     return;
   }
 
