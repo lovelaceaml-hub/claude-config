@@ -18,7 +18,7 @@ Since the fresh start on 2026-09-29 there is no default split: whichever AI you 
 
 - Every Claude helper runs on **Opus 5.5** (your ruling, 2026-10-01). Sonnet, Haiku and Fable are retired.
 - Claude uses helpers when the task is wide enough to benefit, or when you or an approved plan ask for them. Type `ultracode` to ask for full multi-helper mode.
-- There are no custom Claude helper files in your setup. The only ones left are in the archived project at `/Users/anthony/Projects/Archive/preaching-curriculum/.claude/agents/`.
+- There are no custom Claude helper files in your setup (the last three, in the archived preaching-curriculum project, were removed on 2026-10-01).
 
 ## Codex
 
