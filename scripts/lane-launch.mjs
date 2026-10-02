@@ -39,12 +39,30 @@
 //   sandbox       accept-edits (the agy --mode)
 //   thread_id     the reply's conversation_id
 //   duration_s    the reply's duration_seconds, else launch to output end
-//   input_tokens, cached_input_tokens (cache_read_tokens), output_tokens
-//                 (agy's own figure, which already includes thinking),
-//                 total_tokens (agy's figure: input plus output, cache reads
-//                 excluded): from the reply's usage block; empty, never 0,
-//                 when agy reported none
+//   token columns agy's raw usage numbers, recorded as reported, never
+//                 recomputed (Lane 1 reads them per row):
+//                   input_tokens        = usage.input_tokens; EXCLUDES cache
+//                                         reads (unlike a Codex row, whose
+//                                         input includes its cached part)
+//                   cached_input_tokens = usage.cache_read_tokens, held
+//                                         separately and NOT inside total
+//                   output_tokens       = usage.output_tokens, which already
+//                                         INCLUDES usage.thinking_tokens
+//                                         (thinking is never added again; it
+//                                         is only named in the notes)
+//                   total_tokens        = usage.total_tokens, which equals
+//                                         input_tokens + output_tokens
+//                 Live check, 2026-10-02 smoke run: input 85021 + output
+//                 6492 = total 91513, thinking 5585, cache reads 333947.
+//                 A missing total is filled as input + output only when agy
+//                 sent no total. All four are empty, never 0, when agy
+//                 reported no usage block.
 //   outcome       landed, or blocked when failedOutputReason finds a reason
+//                 (any status other than SUCCESS, any non-empty error,
+//                 denied_actions, an empty reply, a failure pattern on
+//                 stderr, or no parseable JSON reply from a JSON-mode launch)
+// --collect exits 0 landed, 2 blocked, 3 when the ledger row could not be
+// written (the message prints the row's arguments so it can be re-added).
 //   notes         what was collected and anything not recorded
 // stdout goes to launch/<lane-id>.out and stderr to launch/<lane-id>.err.
 //
@@ -650,6 +668,19 @@ export function mapAgyUsage(usage) {
   };
 }
 
+// Any non-empty `error` value, whatever its type, as one line of text:
+// a string as is, an object or array as JSON (an empty one is no error),
+// a number or true as its string. null, undefined, false and "" are none.
+function errorText(value) {
+  if (value === null || value === undefined || value === false) return null;
+  if (typeof value === 'string') return value.trim() ? value : null;
+  if (typeof value === 'object') {
+    const isEmpty = Array.isArray(value) ? value.length === 0 : Object.keys(value).length === 0;
+    return isEmpty ? null : JSON.stringify(value);
+  }
+  return String(value);
+}
+
 // Parses the captured launch output (stdout, plus stderr when it was kept
 // apart). `structured` is false when no agy reply object was found on
 // stdout (a lane launched before the JSON switch, or agy crashing before it
@@ -700,7 +731,7 @@ export function parseAgyOutput(stdoutText, stderrText = '') {
     finalMessage: finalMessage === null ? '' : finalMessage,
     conversationId,
     status: typeof obj.status === 'string' ? obj.status : null,
-    error: typeof obj.error === 'string' && obj.error ? obj.error : null,
+    error: errorText(obj.error),
     durationSeconds: firstNumber(obj, ['duration_seconds', 'durationSeconds']),
     numTurns: firstNumber(obj, ['num_turns', 'numTurns']),
     deniedActions,
@@ -717,12 +748,25 @@ export function parseAgyOutput(stdoutText, stderrText = '') {
 // that way. Such output lands the lane as blocked.
 const FAILED_OUTPUT_PATTERNS = [/no output produced/i, /was auto-denied/i, /RESOURCE_EXHAUSTED/];
 
-export function failedOutputReason(stdoutText, stderrText = '') {
+// `expectJson` is true for a lane launched by this version (it has a
+// launch metadata file, so agy ran with --output-format json): then stdout
+// without a parseable reply object (truncated or garbled output) is
+// blocked, never landed. Without it (an older text-mode lane), plain text
+// output still lands unless a failure pattern matches.
+//
+// A parsed reply is blocked when, in this order: a failure pattern
+// matches its surroundings or error; it carries any non-empty `error`
+// (string or object); its `status` is present and is not "success"
+// (any case: agy prints "SUCCESS"), so error, timeout, cancelled and the
+// like never land even with reply text; it lists denied_actions; or its
+// final message is empty.
+export function failedOutputReason(stdoutText, stderrText = '', { expectJson = false } = {}) {
   const parsed = parseAgyOutput(stdoutText, stderrText);
   if (!parsed.structured) {
     const hit = FAILED_OUTPUT_PATTERNS.find((re) => re.test(parsed.noise));
     if (hit) return `output matches ${hit}`;
-    return parsed.stdoutEmpty ? 'empty output' : null;
+    if (parsed.stdoutEmpty) return 'empty output';
+    return expectJson ? 'no parseable agy JSON reply on stdout (truncated or garbled output)' : null;
   }
   // With a JSON reply, the pattern checks look only at what surrounds the
   // reply (stderr) and its error field, never the reply text itself, so a
@@ -731,6 +775,7 @@ export function failedOutputReason(stdoutText, stderrText = '') {
   const hit = FAILED_OUTPUT_PATTERNS.find((re) => re.test(around));
   if (hit) return `output matches ${hit}`;
   if (parsed.error) return `agy reported an error: ${parsed.error}`;
+  if (parsed.status !== null && parsed.status.toLowerCase() !== 'success') return `agy status ${parsed.status}, not SUCCESS`;
   if (parsed.deniedActions.length > 0) return `denied_actions: ${parsed.deniedActions.join(', ')}`;
   if (!parsed.finalMessage.trim()) return 'empty reply';
   return null;
@@ -835,7 +880,8 @@ export function collectLane({ runTree, laneId, outputPath, ledger = {} }) {
     // no separate stderr file: a lane launched before the split
   }
   const parsed = parseAgyOutput(outText, errText);
-  const failure = failedOutputReason(outText, errText);
+  const launchedWithJson = fs.existsSync(launchMetaPath(runTree, laneId));
+  const failure = failedOutputReason(outText, errText, { expectJson: launchedWithJson });
   const state = failure ? 'blocked' : 'landed';
 
   // The log body is the final reply (plus any denied actions) when agy
@@ -1243,7 +1289,7 @@ async function runCheck() {
     refused: false,
     runtime: 'agy',
     command: '/bin/sh',
-    args: ['-c', 'printf "stub agy output\\n"; exit 0'],
+    args: ['-c', `printf '%s\\n' '{"status":"SUCCESS","response":"stub agy output"}'; exit 0`],
     cwd: worktree,
     worktree,
     model: 'gemini-3.8-flash',
@@ -1492,6 +1538,51 @@ async function runCheck() {
     legacy.ledger.ok && r7.effort === 'not-recorded' && r7.model === 'gemini-3.8-flash-high' && /no launch metadata/.test(r7.notes || '')
   );
 
+  // Review corrections (coordinator, 2026-10-02): a non-SUCCESS status, an
+  // error of any type, and truncated JSON from a JSON-mode launch all block.
+  for (const st of ['error', 'timeout', 'cancelled']) {
+    record(
+      `failedOutputReason: status ${st.toUpperCase()} with reply text is blocked`,
+      /status/.test(String(reasonFor(`json-status-${st}`)))
+    );
+  }
+  record('failedOutputReason: status "SUCCESS" (agy\'s live casing) is not a failure', failedOutputReason('{"status":"SUCCESS","response":"ok"}') === null);
+  record('failedOutputReason: an object error beside reply text is blocked', /backend unavailable/.test(String(reasonFor('json-object-error'))));
+  record('failedOutputReason: an empty object error is no error', failedOutputReason('{"status":"SUCCESS","response":"ok","error":{}}') === null);
+  record(
+    'failedOutputReason: truncated JSON from a JSON-mode launch is blocked',
+    /no parseable agy JSON reply/.test(String(failedOutputReason(readFixture('json-truncated.out'), '', { expectJson: true })))
+  );
+  record('failedOutputReason: plain text from an older text-mode lane still lands', failedOutputReason('stub agy output\n', '', { expectJson: false }) === null);
+  for (const [laneId, stem] of [['J8', 'json-status-timeout'], ['J9', 'json-object-error'], ['J10', 'json-truncated']]) {
+    const res = await runJsonLane(laneId, stem, { project: 'ai-usage-dashboard', section: `check/${laneId}` });
+    const row = rowFor(`check/${laneId}`) || {};
+    record(`${stem} end to end records blocked, with its ledger row outcome blocked`, res.collected.state === 'blocked' && row.outcome === 'blocked');
+  }
+
+  // A ledger row that cannot be written makes --collect exit 3 with a clear
+  // message (never silently lost); the lane state is still recorded.
+  const failingAppend = path.join(ledgerScratchDir, 'failing-ledger-append.sh');
+  fs.writeFileSync(failingAppend, 'echo "simulated ledger failure" >&2\nexit 7\n', 'utf8');
+  {
+    fs.writeFileSync(path.join(runTree, 'lanes', 'J11.md'), laneTemplateForJson.replaceAll('L2', 'J11'), 'utf8');
+    const wt = path.join(tmpDir, 'worktree-J11');
+    fs.mkdirSync(wt, { recursive: true });
+    const l = executeLaunch(
+      { ...quickPlan, args: ['-c', `cat "${path.join(agyOut, 'json-success.out')}"`], cwd: wt, worktree: wt, ledgerLabels: { section: 'check/J11' } },
+      { runTree, laneId: 'J11' }
+    );
+    for (let i = 0; i < 100 && isPidAlive(l.pid); i++) await sleepMs(20);
+    const rowsBefore = ledgerRows().length;
+    const cli = spawnSync(process.execPath, [fileURLToPath(import.meta.url), runTree, 'J11', '--collect'], {
+      encoding: 'utf8',
+      env: { ...process.env, LANE_LAUNCH_LEDGER_APPEND: failingAppend, LEDGER_PATH: scratchLedger },
+    });
+    record('--collect exits 3 when the ledger append fails', cli.status === 3, `exit ${cli.status}`);
+    record('the failure message says the row was NOT written and names the cause', /NOT written/.test(cli.stderr) && /exited 7/.test(cli.stderr));
+    record('a failed append adds no row and still records the lane state', ledgerRows().length === rowsBefore && /^state: landed$/m.test(fs.readFileSync(path.join(runTree, 'lanes', 'J11.md'), 'utf8')));
+  }
+
   const builtArgs = buildLedgerArgs({ meta: null, parsed: null, state: 'blocked', failure: 'empty output', durationSeconds: null, laneId: 'X1' });
   record('buildLedgerArgs never leaves model or effort blank', builtArgs.includes('model=not-recorded') && builtArgs.includes('effort=not-recorded'));
 
@@ -1582,14 +1673,17 @@ async function main() {
       return;
     }
     console.log(result.outPath);
-    if (result.ledger.ok) {
-      console.log(`ledger row appended: ${result.ledger.args.filter((a) => /^(dispatch_id|model|effort|duration_s|total_tokens|outcome)=/.test(a)).join(' ')}`);
-    } else if (!opts.noLedger) {
-      console.error(`lane-launch.mjs: warning: no ledger row written for lane ${laneId}: ${result.ledger.error}`);
-    }
     if (result.failure) {
       console.error(`lane ${laneId} recorded blocked: ${result.failure}. Rerun the lane's checks before assuming its worktree changes are lost.`);
       process.exitCode = 2;
+    }
+    if (result.ledger.ok) {
+      console.log(`ledger row appended: ${result.ledger.args.filter((a) => /^(dispatch_id|model|effort|duration_s|total_tokens|outcome)=/.test(a)).join(' ')}`);
+    } else if (!opts.noLedger) {
+      // Exit 3 wins over 2: a lost ledger row must never pass silently.
+      console.error(`lane-launch.mjs: ERROR: the ledger row for lane ${laneId} was NOT written: ${result.ledger.error}`);
+      console.error(`The lane state was still recorded. Append the row by hand with ledger-append.sh: ${result.ledger.args ? result.ledger.args.map((a) => JSON.stringify(a)).join(' ') : '(no row built)'}`);
+      process.exitCode = 3;
     }
     return;
   }
