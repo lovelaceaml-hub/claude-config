@@ -1,0 +1,1 @@
+{"conversation_id":"conv-fixture-denied","status":"success","response":"","duration_seconds":30,"num_turns":3,"usage":{"input_tokens":27986,"output_tokens":1249,"thinking_tokens":1147,"cache_read_tokens":0,"total_tokens":29235},"denied_actions":[{"action":"write_file","display_name":"WriteToFile"}]}

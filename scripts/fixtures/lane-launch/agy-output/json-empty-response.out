@@ -1,0 +1,1 @@
+{"conversation_id":"conv-fixture-empty","status":"success","response":"   ","duration_seconds":3,"num_turns":1,"usage":{"input_tokens":50,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":50}}

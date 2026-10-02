@@ -6,9 +6,47 @@
 // Usage:
 //   node lane-launch.mjs <run-tree> <lane-id> --order <order.md> --runtime agy
 //       [--worktree <path>] [--model <id>] [--effort <level>] [--timeout <min>]
+//       [--project <name>] [--section <text>] [--role <role>] [--attempt <n>]
 //       [--agy-settings <path>] [--pool-status <path>]
-//   node lane-launch.mjs <run-tree> <lane-id> --collect [--output <path>]
+//   node lane-launch.mjs <run-tree> <lane-id> --collect [--output <path>] [--no-ledger]
 //   node lane-launch.mjs --check
+//
+// Ledger (Results tab plan, 2026-10, Lane 5): agy runs with
+// --output-format json, so the finished output carries the final reply,
+// any denied_actions, and token usage. --collect parses that JSON and
+// appends one row to the orchestrator ledger through the codex-dispatch
+// skill's ledger-append.sh (model, effort, duration, tokens, outcome
+// landed or blocked). --project and --section label that row; without
+// them the project is read from the run tree's "Plan file:" path and the
+// section is "<Plan ID>/<lane-id>". The ledger path follows ledger-append.sh
+// (LEDGER_PATH, default the real ledger); --no-ledger skips the row, and
+// LANE_LAUNCH_LEDGER_APPEND overrides the ledger-append.sh path. --check
+// always points LEDGER_PATH at a temp file and proves the real ledger is
+// untouched.
+//
+// The agy lane row, field by field (Lane 0 critique ruling 4):
+//   dispatch_id   lane-<Plan ID>-<lane-id>-<launch UTC stamp, YYYYMMDDTHHMMSSZ>,
+//                 fixed at launch in launch/<lane-id>.meta.json, so a
+//                 relaunch of the same lane gets a new id
+//   attempt       1, unless --attempt <n> was passed at launch (a rerun)
+//   project       --project, else the folder under /Users/anthony/Projects
+//                 holding the run tree's "Plan file:", else "unknown"
+//   section       --section, else "<Plan ID>/<lane-id>"
+//   role          executor, unless --role was passed (the lane order says
+//                 otherwise); ledger-append.sh enforces the vocabulary
+//   model, effort the agy model id and --effort used at launch
+//                 ("not-recorded" when no launch metadata exists)
+//   sandbox       accept-edits (the agy --mode)
+//   thread_id     the reply's conversation_id
+//   duration_s    the reply's duration_seconds, else launch to output end
+//   input_tokens, cached_input_tokens (cache_read_tokens), output_tokens
+//                 (agy's own figure, which already includes thinking),
+//                 total_tokens (agy's figure: input plus output, cache reads
+//                 excluded): from the reply's usage block; empty, never 0,
+//                 when agy reported none
+//   outcome       landed, or blocked when failedOutputReason finds a reason
+//   notes         what was collected and anything not recorded
+// stdout goes to launch/<lane-id>.out and stderr to launch/<lane-id>.err.
 //
 // --agy-settings and --pool-status are internal override knobs (this
 // script's own --check uses them against fixtures); production runs never
@@ -31,19 +69,21 @@
 //     "write_file(/Users/anthony/.claude/worktrees/**)". Anything else
 //     (file missing, invalid JSON, a near-miss entry, a differently
 //     shaped glob) fails closed: this script prints the spill instruction
-//     (run the lane directly as a Sonnet 5 - high helper, Lane Planner
+//     (run the lane directly as an Opus 5.5 - high helper; the 2026-10-01
+//     Opus 5.5 only ruling replaced the earlier Sonnet 5 helper, Lane Planner
 //     Wave 2 decision 1) and exits 2, without starting anything. This
 //     check is never bypassable by a flag.
 //
 // (c) The agy command line is built from a fixed flag allowlist (--print,
 //     --add-dir, --mode accept-edits, --model, --effort, --print-timeout,
-//     --disable-slash-commands, --output-format text) and nothing else;
+//     --disable-slash-commands, --output-format json) and nothing else;
 //     buildAgyCommand refuses (throws, caught by the CLI as a refusal,
 //     exit 2) to build a command for any --model that does not match
 //     gemini-* (agy only ever runs a Gemini model in this plan), and
 //     assertOnlyAllowedAgyFlags is a second, independently testable check
 //     that no other flag -- in particular never --dangerously-skip-permissions
-//     or --sandbox -- can appear in the built argv.
+//     or --sandbox -- can appear in the built argv, and that --output-format
+//     only ever carries "json" (the format --collect parses).
 //
 // Both the launched process is started detached via plain nohup (spawn
 // "/usr/bin/nohup <command> <args...>", stdio redirected to the launch
@@ -73,6 +113,11 @@ const DEFAULT_WORKTREE_ROOT = '/Users/anthony/.claude/worktrees';
 const DEFAULT_AGY_SETTINGS_PATH = '/Users/anthony/.gemini/antigravity-cli/settings.json';
 const REAL_STATUS_PATH = '/Users/anthony/Projects/ai-usage-dashboard/data/status.json';
 const CODEX_DISPATCH_SKILL = '/Users/anthony/.claude/skills/codex-dispatch/SKILL.md';
+const DEFAULT_LEDGER_APPEND_SCRIPT = '/Users/anthony/.claude/skills/codex-dispatch/scripts/ledger-append.sh';
+const PROJECTS_ROOT = '/Users/anthony/Projects';
+
+// The one agy output format this script asks for and knows how to parse.
+const AGY_OUTPUT_FORMAT = 'json';
 
 // The exact permissions.allow entry the agy readiness predicate requires
 // (Lane 4 addendum 2b). No prefix match, no glob-family reasoning: the
@@ -130,9 +175,9 @@ export function checkAgyAllowRules(settingsPath) {
 
 export function spillInstruction(laneId) {
   return (
-    `spill: run lane ${laneId} directly as a Sonnet 5 · high helper instead of dispatching to agy ` +
+    `spill: run lane ${laneId} directly as an Opus 5.5 · high helper instead of dispatching to agy ` +
     `(Lane Planner Wave 2 decision 1: agy only once the scoped allow-rules are in place; until then, ` +
-    `Sonnet 5 · high helpers directly, per the gate)`
+    `Claude helpers directly, per the gate; Claude helpers are Opus 5.5 only since 2026-10-01)`
   );
 }
 
@@ -172,18 +217,17 @@ const AGY_VALUE_TAKING_FLAGS = new Set([
 // lets an unlisted flag (in particular --dangerously-skip-permissions or
 // --sandbox) reach the argv, in a real flag position.
 export function assertOnlyAllowedAgyFlags(args) {
-  let skipNext = false;
-  for (const token of args) {
-    if (skipNext) {
-      skipNext = false;
-      continue;
-    }
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i];
     if (typeof token === 'string' && token.startsWith('--')) {
       if (!AGY_ALLOWED_FLAGS.includes(token)) {
         throw new Error(`agy argv carries a flag outside the fixed allowlist: "${token}"`);
       }
+      if (token === '--output-format' && args[i + 1] !== AGY_OUTPUT_FORMAT) {
+        throw new Error(`agy --output-format must be "${AGY_OUTPUT_FORMAT}" (the format --collect parses); got "${args[i + 1]}"`);
+      }
       if (AGY_VALUE_TAKING_FLAGS.has(token)) {
-        skipNext = true;
+        i += 1;
       }
     }
   }
@@ -233,7 +277,7 @@ export function buildAgyCommand({ orderText, worktree, model, effort, timeoutMin
     `${timeoutMin}m`,
     '--disable-slash-commands',
     '--output-format',
-    'text',
+    AGY_OUTPUT_FORMAT,
   ];
   assertOnlyAllowedAgyFlags(args);
   return { command: 'agy', args };
@@ -276,6 +320,10 @@ export function planLaunch({
   timeoutMin,
   agySettingsPath,
   worktreeRoot,
+  project,
+  section,
+  role,
+  attempt,
 }) {
   validateLaneId(laneId);
 
@@ -334,6 +382,12 @@ export function planLaunch({
     model: resolvedModel,
     effort: resolvedEffort,
     timeoutMin: resolvedTimeout,
+    ledgerLabels: {
+      project: project || null,
+      section: section || null,
+      role: role || 'executor',
+      attempt: attempt ? String(attempt) : '1',
+    },
   };
 }
 
@@ -384,19 +438,23 @@ function runLaneRecord(runTree, args) {
 }
 
 // Spawns { command, args } detached via "/usr/bin/nohup <command>
-// <args...>", cwd set to opts.cwd, stdout+stderr redirected to outPath,
-// and returns the child's pid without waiting for it to finish.
-function spawnDetachedViaNohup(command, args, { cwd, outPath }) {
+// <args...>", cwd set to opts.cwd, stdout redirected to outPath and stderr
+// to errPath (kept apart so the agy JSON reply on stdout is never mixed
+// with stderr lines such as a 429 RESOURCE_EXHAUSTED; Lane 0 critique
+// ruling 1), and returns the child's pid without waiting for it to finish.
+function spawnDetachedViaNohup(command, args, { cwd, outPath, errPath }) {
   const outFd = fs.openSync(outPath, 'w');
+  const errFd = fs.openSync(errPath, 'w');
   let child;
   try {
     child = spawn('/usr/bin/nohup', [command, ...args], {
       cwd,
       detached: true,
-      stdio: ['ignore', outFd, outFd],
+      stdio: ['ignore', outFd, errFd],
     });
   } finally {
     fs.closeSync(outFd);
+    fs.closeSync(errFd);
   }
   child.unref();
   return child.pid;
@@ -413,10 +471,13 @@ export function executeLaunch(plan, { runTree, laneId }) {
   const launchDir = path.join(runTree, 'launch');
   fs.mkdirSync(launchDir, { recursive: true });
   const outPath = path.join(launchDir, `${laneId}.out`);
+  const errPath = path.join(launchDir, `${laneId}.err`);
   const pidPath = path.join(launchDir, `${laneId}.pid`);
 
-  const pid = spawnDetachedViaNohup(plan.command, plan.args, { cwd: plan.cwd, outPath });
+  const startedAt = new Date();
+  const pid = spawnDetachedViaNohup(plan.command, plan.args, { cwd: plan.cwd, outPath, errPath });
   fs.writeFileSync(pidPath, `${pid}\n`, 'utf8');
+  writeLaunchMeta(runTree, laneId, plan, startedAt);
 
   runLaneRecord(runTree, [
     'set',
@@ -428,26 +489,251 @@ export function executeLaunch(plan, { runTree, laneId }) {
   ]);
   runLaneRecord(runTree, ['log', laneId, `launched: ${plan.runtime} ${plan.model}`]);
 
-  return { outPath, pidPath, pid };
+  return { outPath, errPath, pidPath, pid };
 }
 
 // ---------------------------------------------------------------------
-// --collect: read the finished output, set state landed (or blocked when
-// the output shows agy did nothing), log it.
+// Launch metadata: what --collect needs to write the ledger row (start
+// time, model, effort, labels). Written next to the pid file at launch.
 // ---------------------------------------------------------------------
 
+function launchMetaPath(runTree, laneId) {
+  return path.join(runTree, 'launch', `${laneId}.meta.json`);
+}
+
+// Reads "Plan ID:" and "Plan file:" from the run tree's INDEX.md. Missing
+// file or fields give nulls, never a throw.
+export function readRunTreeIdentity(runTree) {
+  let text = '';
+  try {
+    text = fs.readFileSync(path.join(runTree, 'INDEX.md'), 'utf8');
+  } catch {
+    return { planId: null, planFile: null };
+  }
+  const field = (name) => {
+    const m = text.match(new RegExp(`^${name}:[ \\t]*(.+?)[ \\t]*$`, 'm'));
+    return m ? m[1] : null;
+  };
+  return { planId: field('Plan ID'), planFile: field('Plan file') };
+}
+
+// The project a ledger row is filed under: the folder right below
+// /Users/anthony/Projects that holds the plan file, else "unknown".
+export function projectFromPlanFile(planFile) {
+  if (!planFile) return 'unknown';
+  const relative = path.relative(PROJECTS_ROOT, path.resolve(planFile));
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return 'unknown';
+  const first = relative.split(path.sep)[0];
+  return first && first !== path.basename(relative) ? first : 'unknown';
+}
+
+function compactUtcStamp(date) {
+  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+}
+
+function writeLaunchMeta(runTree, laneId, plan, startedAt) {
+  const labels = plan.ledgerLabels || {};
+  const identity = readRunTreeIdentity(runTree);
+  const planId = identity.planId || path.basename(path.resolve(runTree));
+  const meta = {
+    laneId,
+    startedAt: startedAt.toISOString(),
+    dispatchId: `lane-${planId}-${laneId}-${compactUtcStamp(startedAt)}`,
+    attempt: labels.attempt || '1',
+    project: labels.project || projectFromPlanFile(identity.planFile),
+    section: labels.section || `${planId}/${laneId}`,
+    role: labels.role || 'executor',
+    model: plan.model,
+    effort: plan.effort,
+    mode: 'accept-edits',
+    timeoutMin: plan.timeoutMin,
+    worktree: plan.worktree,
+  };
+  fs.writeFileSync(launchMetaPath(runTree, laneId), `${JSON.stringify(meta, null, 2)}\n`, 'utf8');
+  return meta;
+}
+
+function readLaunchMeta(runTree, laneId) {
+  try {
+    return JSON.parse(fs.readFileSync(launchMetaPath(runTree, laneId), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------
+// agy JSON output parsing (ported from the retired AI OS antigravity
+// parser, runtime/providers/antigravity/parser.mjs). The real agy reply
+// with --output-format json is one object:
+//   { conversation_id, status, response, duration_seconds, num_turns,
+//     usage: { input_tokens, output_tokens, thinking_tokens,
+//              cache_read_tokens, total_tokens },
+//     denied_actions?: [{ action, display_name }] }
+// stdout (<lane>.out) and stderr (<lane>.err) are captured separately. The
+// LAST reply object on stdout is the one parsed (Lane 0 critique ruling 1);
+// any other stdout text is kept as `noise`. The failure patterns (429
+// RESOURCE_EXHAUSTED, "no output produced", auto-denied) are matched
+// against that noise plus all of stderr, never against the reply text.
+// A lane launched before the split has stderr inside its .out file; the
+// noise check still finds it there.
+// ---------------------------------------------------------------------
+
+const AGY_EXIT_LINE_RE = /^agy exit=\d+\s*$/gm;
+
+function tryParseObject(text) {
+  try {
+    const value = JSON.parse(text);
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+const AGY_REPLY_KEYS = ['response', 'result', 'usage', 'conversation_id', 'denied_actions', 'error', 'status'];
+
+// Finds the LAST agy reply object in stdout: the whole text if it parses,
+// else, scanning line-start "{" positions from the last one backwards, the
+// first slice up to a later "}" that parses as an object carrying at least
+// one agy reply key. The shortest such slice wins for a given start, so two
+// objects in a row are never merged.
+function locateAgyObject(text) {
+  const whole = tryParseObject(text.trim());
+  if (whole) return { object: whole, start: 0, end: text.length };
+  const starts = [];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{' && (i === 0 || text[i - 1] === '\n')) starts.push(i);
+  }
+  for (const start of starts.reverse()) {
+    let end = text.indexOf('}', start);
+    while (end !== -1) {
+      const candidate = tryParseObject(text.slice(start, end + 1));
+      if (candidate && AGY_REPLY_KEYS.some((k) => k in candidate)) {
+        return { object: candidate, start, end: end + 1 };
+      }
+      end = text.indexOf('}', end + 1);
+    }
+  }
+  return null;
+}
+
+function firstNumber(obj, keys) {
+  if (!obj || typeof obj !== 'object') return null;
+  for (const key of keys) {
+    if (typeof obj[key] === 'number' && Number.isFinite(obj[key])) return obj[key];
+  }
+  return null;
+}
+
+// Maps agy's usage block (and the older Gemini API names) onto ledger
+// token columns. Returns null when no usage block was reported at all.
+export function mapAgyUsage(usage) {
+  if (!usage || typeof usage !== 'object' || Array.isArray(usage)) return null;
+  const input = firstNumber(usage, ['input_tokens', 'inputTokens', 'prompt_tokens', 'promptTokenCount']);
+  const output = firstNumber(usage, ['output_tokens', 'outputTokens', 'candidates_tokens', 'candidatesTokenCount']);
+  const thinking = firstNumber(usage, ['thinking_tokens', 'thoughtsTokenCount']);
+  const cached = firstNumber(usage, ['cache_read_tokens', 'cacheReadTokens', 'cached_input_tokens', 'cachedContentTokenCount']);
+  let total = firstNumber(usage, ['total_tokens', 'totalTokenCount']);
+  if (total === null && (input !== null || output !== null)) {
+    total = (input || 0) + (output || 0);
+  }
+  if (input === null && output === null && thinking === null && cached === null && total === null) return null;
+  return {
+    input_tokens: input,
+    cached_input_tokens: cached,
+    // agy's output_tokens already include its thinking tokens: the live
+    // smoke run of 2026-10-02 reported input 85021 + output 6492 = total
+    // 91513 with thinking 5585, so thinking is never added again. It is
+    // only named in the notes. cache_read_tokens sit outside total_tokens.
+    output_tokens: output,
+    thinking_tokens: thinking,
+    total_tokens: total,
+  };
+}
+
+// Parses the captured launch output (stdout, plus stderr when it was kept
+// apart). `structured` is false when no agy reply object was found on
+// stdout (a lane launched before the JSON switch, or agy crashing before it
+// printed one); the text checks still apply then.
+export function parseAgyOutput(stdoutText, stderrText = '') {
+  const raw = String(stdoutText ?? '').replace(AGY_EXIT_LINE_RE, '');
+  const stderr = String(stderrText ?? '');
+  const located = locateAgyObject(raw);
+  if (!located) {
+    return {
+      structured: false,
+      stdoutEmpty: !raw.trim(),
+      finalMessage: raw.trim() ? raw : '',
+      noise: `${raw}\n${stderr}`,
+      deniedActions: [],
+      usage: null,
+    };
+  }
+  const obj = located.object;
+  const noise = `${raw.slice(0, located.start)}\n${raw.slice(located.end)}\n${stderr}`;
+  let finalMessage = null;
+  for (const key of ['response', 'result', 'text', 'content']) {
+    if (typeof obj[key] === 'string') {
+      finalMessage = obj[key];
+      break;
+    }
+  }
+  let conversationId = null;
+  for (const key of ['conversation_id', 'conversationId', 'session_id', 'sessionId']) {
+    if (typeof obj[key] === 'string') {
+      conversationId = obj[key];
+      break;
+    }
+  }
+  let usageBlock = null;
+  for (const key of ['usage', 'usageMetadata', 'usage_metadata']) {
+    if (obj[key] && typeof obj[key] === 'object' && !Array.isArray(obj[key])) {
+      usageBlock = obj[key];
+      break;
+    }
+  }
+  const deniedActions = Array.isArray(obj.denied_actions)
+    ? obj.denied_actions.map((d) => (d && typeof d.action === 'string' ? d.action : 'unknown'))
+    : [];
+  return {
+    structured: true,
+    stdoutEmpty: false,
+    finalMessage: finalMessage === null ? '' : finalMessage,
+    conversationId,
+    status: typeof obj.status === 'string' ? obj.status : null,
+    error: typeof obj.error === 'string' && obj.error ? obj.error : null,
+    durationSeconds: firstNumber(obj, ['duration_seconds', 'durationSeconds']),
+    numTurns: firstNumber(obj, ['num_turns', 'numTurns']),
+    deniedActions,
+    usage: mapAgyUsage(usageBlock),
+    noise,
+  };
+}
+
 // agy exits 0 even when it did no work: a tool refused in headless mode
-// ("no output produced ... auto-denied"), a used-up Gemini bucket (429
-// RESOURCE_EXHAUSTED, printed only on stderr), or an empty reply. Runs on
-// 2026-09-10 (mothers-love color polish) and 2026-09-17 (instruction refactor)
-// were recorded landed that way. Such output lands the lane as blocked.
+// ("no output produced ... auto-denied", or a JSON reply carrying
+// denied_actions), a used-up Gemini bucket (429 RESOURCE_EXHAUSTED, printed
+// only on stderr), or an empty reply. Runs on 2026-09-10 (mothers-love
+// color polish) and 2026-09-17 (instruction refactor) were recorded landed
+// that way. Such output lands the lane as blocked.
 const FAILED_OUTPUT_PATTERNS = [/no output produced/i, /was auto-denied/i, /RESOURCE_EXHAUSTED/];
 
-export function failedOutputReason(text) {
-  const withoutExitLine = String(text).replace(/^agy exit=\d+\s*$/gm, '');
-  if (!withoutExitLine.trim()) return 'empty output';
-  const hit = FAILED_OUTPUT_PATTERNS.find((re) => re.test(withoutExitLine));
-  return hit ? `output matches ${hit}` : null;
+export function failedOutputReason(stdoutText, stderrText = '') {
+  const parsed = parseAgyOutput(stdoutText, stderrText);
+  if (!parsed.structured) {
+    const hit = FAILED_OUTPUT_PATTERNS.find((re) => re.test(parsed.noise));
+    if (hit) return `output matches ${hit}`;
+    return parsed.stdoutEmpty ? 'empty output' : null;
+  }
+  // With a JSON reply, the pattern checks look only at what surrounds the
+  // reply (stderr) and its error field, never the reply text itself, so a
+  // lane whose answer merely mentions RESOURCE_EXHAUSTED is not misread.
+  const around = `${parsed.noise}\n${parsed.error || ''}`;
+  const hit = FAILED_OUTPUT_PATTERNS.find((re) => re.test(around));
+  if (hit) return `output matches ${hit}`;
+  if (parsed.error) return `agy reported an error: ${parsed.error}`;
+  if (parsed.deniedActions.length > 0) return `denied_actions: ${parsed.deniedActions.join(', ')}`;
+  if (!parsed.finalMessage.trim()) return 'empty reply';
+  return null;
 }
 
 function isPidAlive(pid) {
@@ -460,7 +746,67 @@ function isPidAlive(pid) {
   }
 }
 
-export function collectLane({ runTree, laneId, outputPath }) {
+// Reads one front matter value from the lane file (used only when a lane
+// was launched before launch metadata existed).
+function laneFrontMatterValue(runTree, laneId, key) {
+  try {
+    const text = fs.readFileSync(path.join(runTree, 'lanes', `${laneId}.md`), 'utf8');
+    const m = text.match(new RegExp(`^${key}:[ \\t]*"?(.*?)"?[ \\t]*$`, 'm'));
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+// Pure: the key=value arguments ledger-append.sh gets for one collected
+// lane. Token columns stay empty (never 0) when agy reported no usage, and
+// the notes say so; effort is "not-recorded" rather than blank when the
+// launch metadata is missing.
+export function buildLedgerArgs({ meta, legacyModel, parsed, state, failure, durationSeconds, laneId }) {
+  const m = meta || {};
+  const usage = parsed && parsed.usage;
+  const cell = (v) => (v === null || v === undefined ? '' : String(v));
+  const notes = [`agy lane ${laneId} collected by lane-launch.mjs`];
+  if (failure) notes.push(`blocked: ${failure}`);
+  if (!parsed || !parsed.structured) notes.push('no agy JSON reply found; tokens not recorded');
+  else if (!usage) notes.push('agy reported no token usage; tokens not recorded');
+  else if (usage.thinking_tokens) notes.push(`output_tokens includes ${usage.thinking_tokens} thinking tokens (agy counts them there)`);
+  if (!meta) notes.push('no launch metadata; launched by an older lane-launch.mjs');
+  return [
+    `dispatch_id=${m.dispatchId || `lane-${laneId}-${compactUtcStamp(new Date())}`}`,
+    `attempt=${m.attempt || '1'}`,
+    `project=${m.project || 'unknown'}`,
+    `section=${m.section || laneId}`,
+    `role=${m.role || 'executor'}`,
+    `model=${m.model || (legacyModel && legacyModel !== 'pending' ? legacyModel : 'not-recorded')}`,
+    `effort=${m.effort || 'not-recorded'}`,
+    `sandbox=${m.mode || 'accept-edits'}`,
+    `thread_id=${cell(parsed && parsed.conversationId)}`,
+    `duration_s=${durationSeconds === null || durationSeconds === undefined ? '' : Number(durationSeconds).toFixed(1)}`,
+    `input_tokens=${cell(usage && usage.input_tokens)}`,
+    `cached_input_tokens=${cell(usage && usage.cached_input_tokens)}`,
+    `output_tokens=${cell(usage && usage.output_tokens)}`,
+    `total_tokens=${cell(usage && usage.total_tokens)}`,
+    `outcome=${state}`,
+    `notes=${notes.join('; ')}`,
+  ];
+}
+
+// Spawns ledger-append.sh with the row. `ledger.ledgerPath` (when given)
+// becomes the child's LEDGER_PATH; otherwise the child inherits this
+// process's environment, so ledger-append.sh's own default applies.
+function appendLedgerRow(args, ledger = {}) {
+  const script = ledger.appendScript || process.env.LANE_LAUNCH_LEDGER_APPEND || DEFAULT_LEDGER_APPEND_SCRIPT;
+  const env = { ...process.env };
+  if (ledger.ledgerPath) env.LEDGER_PATH = ledger.ledgerPath;
+  if (ledger.quotaStatusPath) env.QUOTA_STATUS_FILE = ledger.quotaStatusPath;
+  const result = spawnSync('/bin/bash', [script, ...args], { encoding: 'utf8', env });
+  if (result.error) return { ok: false, error: result.error.message };
+  if (result.status !== 0) return { ok: false, error: `ledger-append.sh exited ${result.status}: ${(result.stderr || '').trim()}` };
+  return { ok: true, error: null };
+}
+
+export function collectLane({ runTree, laneId, outputPath, ledger = {} }) {
   validateLaneId(laneId);
   const launchDir = path.join(runTree, 'launch');
   const outPath = outputPath || path.join(launchDir, `${laneId}.out`);
@@ -478,11 +824,59 @@ export function collectLane({ runTree, laneId, outputPath }) {
     return { collected: false, reason: `process still running (pid ${pid})`, outPath };
   }
 
-  const failure = failedOutputReason(fs.readFileSync(outPath, 'utf8'));
+  const outText = fs.readFileSync(outPath, 'utf8');
+  const errPath = outputPath
+    ? (outputPath.endsWith('.out') ? `${outputPath.slice(0, -4)}.err` : `${outputPath}.err`)
+    : path.join(launchDir, `${laneId}.err`);
+  let errText = '';
+  try {
+    errText = fs.readFileSync(errPath, 'utf8');
+  } catch {
+    // no separate stderr file: a lane launched before the split
+  }
+  const parsed = parseAgyOutput(outText, errText);
+  const failure = failedOutputReason(outText, errText);
   const state = failure ? 'blocked' : 'landed';
+
+  // The log body is the final reply (plus any denied actions) when agy
+  // returned JSON, else the raw captured output as before.
+  let bodyPath = outPath;
+  if (parsed.structured) {
+    bodyPath = path.join(launchDir, `${laneId}.reply.md`);
+    const lines = [parsed.finalMessage || '(empty reply)'];
+    if (parsed.deniedActions.length > 0) lines.push('', `denied_actions: ${parsed.deniedActions.join(', ')}`);
+    if (parsed.noise.trim()) lines.push('', 'Other output:', parsed.noise.trim());
+    fs.writeFileSync(bodyPath, `${lines.join('\n')}\n`, 'utf8');
+  }
+
   runLaneRecord(runTree, ['set', laneId, `state=${state}`]);
-  runLaneRecord(runTree, ['log', laneId, failure ? `blocked, ${failure}` : 'landed', '--body-file', outPath]);
-  return { collected: true, outPath, state, failure };
+  runLaneRecord(runTree, ['log', laneId, failure ? `blocked, ${failure}` : 'landed', '--body-file', bodyPath]);
+
+  // A lane launched by an older lane-launch.mjs has no metadata file; its
+  // row still gets filed, with the model the lane record holds.
+  const meta = readLaunchMeta(runTree, laneId);
+  const legacyModel = meta ? null : laneFrontMatterValue(runTree, laneId, 'model');
+  let durationSeconds = parsed.durationSeconds ?? null;
+  if (durationSeconds === null && meta && meta.startedAt) {
+    const finished = fs.statSync(outPath).mtimeMs;
+    durationSeconds = Math.max(0, (finished - Date.parse(meta.startedAt)) / 1000);
+  }
+
+  let ledgerResult = { ok: false, error: 'skipped (--no-ledger)', args: null };
+  if (!ledger.disabled) {
+    const args = buildLedgerArgs({
+      meta,
+      legacyModel,
+      parsed,
+      state,
+      failure,
+      durationSeconds,
+      laneId,
+    });
+    ledgerResult = { ...appendLedgerRow(args, ledger), args };
+  }
+
+  return { collected: true, outPath, state, failure, parsed, ledger: ledgerResult };
 }
 
 // ---------------------------------------------------------------------
@@ -491,9 +885,64 @@ export function collectLane({ runTree, laneId, outputPath }) {
 // network access.
 // ---------------------------------------------------------------------
 
+// Minimal CSV reader for --check's scratch ledger (quoted fields, doubled
+// quotes inside them, as ledger-append.sh writes).
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else field += c;
+  }
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  const [header, ...body] = rows;
+  return body.map((r) => Object.fromEntries(header.map((h, idx) => [h, r[idx] ?? ''])));
+}
+
+function fileFingerprint(p) {
+  try {
+    const st = fs.statSync(p);
+    return `${st.size}:${st.mtimeMs}`;
+  } catch {
+    return 'missing';
+  }
+}
+
 async function runCheck() {
   const fixtureDir = path.join(SCRIPT_DIR, 'fixtures', 'lane-launch');
   const results = [];
+
+  // Ledger safety: every ledger-append.sh this check spawns (directly or
+  // through collectLane) writes to a scratch ledger, never the real one,
+  // and reads a quota status path that does not exist. The real ledger's
+  // size and mtime are compared at the end.
+  const REAL_LEDGER_PATH = '/Users/anthony/Projects/docs/orchestrator-ledger.csv';
+  const realLedgerBefore = fileFingerprint(REAL_LEDGER_PATH);
+  const ledgerScratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lane-launch-ledger-'));
+  const scratchLedger = path.join(ledgerScratchDir, 'ledger.csv');
+  process.env.LEDGER_PATH = scratchLedger;
+  process.env.QUOTA_STATUS_FILE = path.join(ledgerScratchDir, 'no-such-status.json');
+  const checkLedger = { ledgerPath: scratchLedger, quotaStatusPath: process.env.QUOTA_STATUS_FILE };
   const record = (name, pass, detail) => {
     results.push({ name, pass });
     console.log(`[${pass ? 'PASS' : 'FAIL'}] ${name}${detail ? ' - ' + detail : ''}`);
@@ -535,7 +984,11 @@ async function runCheck() {
   record('agy command carries --mode accept-edits', agyCmd.args.includes('--mode') && agyCmd.args.includes('accept-edits'));
   record('agy command carries the model and effort', agyCmd.args.includes('--model') && agyCmd.args.includes('gemini-3.8-flash') && agyCmd.args.includes('--effort') && agyCmd.args.includes('high'));
   record('agy command formats the timeout as "<n>m"', agyCmd.args.includes('--print-timeout') && agyCmd.args.includes('45m'));
-  record('agy command disables slash commands and sets text output', agyCmd.args.includes('--disable-slash-commands') && agyCmd.args.includes('--output-format') && agyCmd.args.includes('text'));
+  record('agy command disables slash commands', agyCmd.args.includes('--disable-slash-commands'));
+  record(
+    'agy command asks for JSON output (--output-format json, never text)',
+    agyCmd.args[agyCmd.args.indexOf('--output-format') + 1] === 'json' && !agyCmd.args.includes('text')
+  );
   record('the built argv never carries --dangerously-skip-permissions', !agyCmd.args.includes('--dangerously-skip-permissions'));
   record('the built argv never carries --sandbox', !agyCmd.args.includes('--sandbox'));
   record('assertOnlyAllowedAgyFlags accepts the real built argv', assertOnlyAllowedAgyFlags(agyCmd.args) === true);
@@ -555,6 +1008,16 @@ async function runCheck() {
     threwSandboxFlag = true;
   }
   record('assertOnlyAllowedAgyFlags rejects --sandbox', threwSandboxFlag);
+
+  for (const format of ['text', 'stream-json']) {
+    let threwFormat = false;
+    try {
+      assertOnlyAllowedAgyFlags(['--print', 'x', '--output-format', format]);
+    } catch {
+      threwFormat = true;
+    }
+    record(`assertOnlyAllowedAgyFlags rejects --output-format ${format} (only json is parsed)`, threwFormat);
+  }
 
   // --- L3 (round 4 completion review): an order's own text is a value,
   // never scanned as argv, so YAML front matter starting with "---" is
@@ -643,7 +1106,10 @@ async function runCheck() {
   });
   record('planLaunch refuses agy when the exact allow-rule is absent', refusedPlan.refused === true && refusedPlan.code === 'agy-not-ready');
   record('the refusal names the missing exact permission string', refusedPlan.reason.includes(REQUIRED_AGY_ALLOW_ENTRY));
-  record('the refusal carries a spill instruction naming Sonnet 5', /Sonnet 5/.test(refusedPlan.spillMessage));
+  record(
+    'the refusal carries a spill instruction naming Opus 5.5 (the Opus 5.5 only ruling), never Sonnet',
+    /Opus 5\.5/.test(refusedPlan.spillMessage) && !/Sonnet/.test(refusedPlan.spillMessage)
+  );
   const laneFileBeforeRefusal = fs.readFileSync(path.join(runTree, 'lanes', 'L1.md'), 'utf8');
   record('a refused plan is never executed (no launch dir created)', !fs.existsSync(path.join(runTree, 'launch')));
   record('a refused plan leaves the lane record untouched', /^state: planned$/m.test(laneFileBeforeRefusal));
@@ -803,7 +1269,7 @@ async function runCheck() {
   }
   record('the stand-in process actually exits within the poll window', exited);
 
-  const collected = collectLane({ runTree, laneId: 'L1' });
+  const collected = collectLane({ runTree, laneId: 'L1', ledger: checkLedger });
   record('collectLane reports collected once the process has exited', collected.collected === true);
   const laneFileAfterCollect = fs.readFileSync(path.join(runTree, 'lanes', 'L1.md'), 'utf8');
   record('collectLane records state landed', /^state: landed$/m.test(laneFileAfterCollect));
@@ -834,7 +1300,7 @@ async function runCheck() {
     timeoutMin: 1,
   };
   const slowLaunched = executeLaunch(slowPlan, { runTree, laneId: 'L2' });
-  const stillRunningResult = collectLane({ runTree, laneId: 'L2' });
+  const stillRunningResult = collectLane({ runTree, laneId: 'L2', ledger: checkLedger });
   record('collectLane refuses to collect a still-running process', stillRunningResult.collected === false);
   const laneL2AfterAttempt = fs.readFileSync(path.join(runTree, 'lanes', 'L2.md'), 'utf8');
   record('a still-running collect attempt leaves state as running, not landed', /^state: running$/m.test(laneL2AfterAttempt));
@@ -861,7 +1327,7 @@ async function runCheck() {
       { runTree, laneId }
     );
     for (let i = 0; i < 100 && isPidAlive(deniedLaunched.pid); i++) await sleepMs(20);
-    const deniedResult = collectLane({ runTree, laneId });
+    const deniedResult = collectLane({ runTree, laneId, ledger: checkLedger });
     const laneFile = fs.readFileSync(path.join(runTree, 'lanes', `${laneId}.md`), 'utf8');
     const what = laneId === 'L3' ? 'a refused-tool reply' : 'an empty reply';
     record(`collectLane records ${what} as blocked`, deniedResult.state === 'blocked' && /^state: blocked$/m.test(laneFile));
@@ -869,11 +1335,165 @@ async function runCheck() {
 
   let threwCollectMissingOutput = false;
   try {
-    collectLane({ runTree, laneId: 'L1', outputPath: path.join(tmpDir, 'no-such-output.out') });
+    collectLane({ runTree, laneId: 'L1', outputPath: path.join(tmpDir, 'no-such-output.out'), ledger: checkLedger });
   } catch {
     threwCollectMissingOutput = true;
   }
   record('collectLane throws when no launch output exists at the given path', threwCollectMissingOutput);
+
+  // --- JSON output (Results tab plan, Lane 5): parsing, blocked detection,
+  // and the ledger row --collect appends, all against fixtures --------------
+  const agyOut = path.join(fixtureDir, 'agy-output');
+  const readFixture = (name) => {
+    const p = path.join(agyOut, name);
+    return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+  };
+  const parseFixture = (stem) => parseAgyOutput(readFixture(`${stem}.out`), readFixture(`${stem}.err`));
+  const reasonFor = (stem) => failedOutputReason(readFixture(`${stem}.out`), readFixture(`${stem}.err`));
+
+  const okParse = parseFixture('json-success');
+  record('parseAgyOutput reads the final reply from a JSON reply', okParse.structured && okParse.finalMessage === 'Listed 3 files: a.txt, b.txt, c.txt.');
+  record('parseAgyOutput reads the conversation id', okParse.conversationId === 'conv-fixture-success');
+  record(
+    'parseAgyOutput maps agy usage (input, cache read, output with thinking already inside, total)',
+    okParse.usage &&
+      okParse.usage.input_tokens === 27973 &&
+      okParse.usage.cached_input_tokens === 0 &&
+      okParse.usage.output_tokens === 283 &&
+      okParse.usage.total_tokens === 28256
+  );
+  record('parseAgyOutput reads duration_seconds', okParse.durationSeconds === 12.5);
+
+  const prettyParse = parseFixture('json-pretty-with-stderr');
+  record(
+    'a pretty-printed reply after a stdout progress line still parses, braces in the reply text included',
+    prettyParse.structured && prettyParse.finalMessage === 'Done. The {braces} in this reply are data.' && prettyParse.usage.cached_input_tokens === 400
+  );
+  record('stderr kept in its own file does not stop the reply from parsing', prettyParse.noise.includes('--mode plan has no effect'));
+
+  const lastParse = parseFixture('json-two-objects');
+  record('with two reply objects on stdout, the LAST one is parsed', lastParse.finalMessage === 'Final reply.' && lastParse.usage.total_tokens === 330);
+
+  const noUsageParse = parseFixture('json-no-usage');
+  record('a reply without a usage block parses with usage null (never zeros)', noUsageParse.structured && noUsageParse.usage === null);
+  record('mapAgyUsage maps the older Gemini API names too', mapAgyUsage({ promptTokenCount: 9, candidatesTokenCount: 1, totalTokenCount: 10 }).total_tokens === 10);
+  record('mapAgyUsage returns null for an empty usage block', mapAgyUsage({}) === null);
+  record(
+    'mapAgyUsage never adds thinking tokens on top of output (live 2026-10-02 shape)',
+    (() => {
+      const u = mapAgyUsage({ input_tokens: 85021, output_tokens: 6492, thinking_tokens: 5585, cache_read_tokens: 333947, total_tokens: 91513 });
+      return u.output_tokens === 6492 && u.total_tokens === 91513 && u.cached_input_tokens === 333947;
+    })()
+  );
+  record('mapAgyUsage derives a missing total as input plus output', mapAgyUsage({ input_tokens: 10, output_tokens: 5, thinking_tokens: 3 }).total_tokens === 15);
+
+  record('failedOutputReason: a JSON reply with a real answer is not a failure', reasonFor('json-success') === null);
+  record('failedOutputReason: the pretty reply with harmless stderr is not a failure', reasonFor('json-pretty-with-stderr') === null);
+  record('failedOutputReason: an empty JSON response is blocked', /empty reply/.test(String(reasonFor('json-empty-response'))));
+  record('failedOutputReason: {"result":""} (empty final message) is blocked', /empty reply/.test(String(reasonFor('json-result-empty'))));
+  record('failedOutputReason: denied_actions with an empty reply is blocked', /denied_actions: write_file/.test(String(reasonFor('json-denied-empty'))));
+  record('failedOutputReason: denied_actions beside a non-empty reply is still blocked', /denied_actions: run_command/.test(String(reasonFor('json-denied-with-reply'))));
+  record('failedOutputReason: RESOURCE_EXHAUSTED on stderr is blocked', /RESOURCE_EXHAUSTED/.test(String(reasonFor('json-exhausted'))));
+  record('failedOutputReason: a JSON error field is blocked', /turn failed/.test(String(reasonFor('json-error'))));
+  record('failedOutputReason: a reply that merely mentions RESOURCE_EXHAUSTED is not blocked', reasonFor('json-mentions-exhausted') === null);
+  record('failedOutputReason: empty stdout with only stderr noise is blocked as empty output', failedOutputReason('', 'some warning\n') === 'empty output');
+  record('failedOutputReason: "no output produced" on stderr is blocked', failedOutputReason('', 'no output produced\n') !== null);
+
+  record('projectFromPlanFile: the folder under /Users/anthony/Projects', projectFromPlanFile('/Users/anthony/Projects/ai-usage-dashboard/docs/PLAN.md') === 'ai-usage-dashboard');
+  record('projectFromPlanFile: a file directly in Projects or elsewhere is unknown', projectFromPlanFile('/Users/anthony/Projects/README.md') === 'unknown' && projectFromPlanFile('/fake/plan.md') === 'unknown');
+
+  // End to end: launch a stand-in that prints a fixture's stdout and
+  // stderr, collect it, and read the row back from the scratch ledger.
+  const laneTemplateForJson = fs.readFileSync(path.join(fixtureDir, 'run-tree', 'lanes', 'L2.md'), 'utf8');
+  const runJsonLane = async (laneId, stem, labels, collectOpts = {}) => {
+    fs.writeFileSync(path.join(runTree, 'lanes', `${laneId}.md`), laneTemplateForJson.replaceAll('L2', laneId), 'utf8');
+    const wt = path.join(tmpDir, `worktree-${laneId}`);
+    fs.mkdirSync(wt, { recursive: true });
+    const outFixture = path.join(agyOut, `${stem}.out`);
+    const errFixture = path.join(agyOut, `${stem}.err`);
+    const script = fs.existsSync(errFixture) ? `cat "${outFixture}"; cat "${errFixture}" >&2` : `cat "${outFixture}"`;
+    const launchedJson = executeLaunch(
+      {
+        refused: false,
+        runtime: 'agy',
+        command: '/bin/sh',
+        args: ['-c', script],
+        cwd: wt,
+        worktree: wt,
+        model: 'gemini-3.8-flash-high',
+        effort: 'high',
+        timeoutMin: 1,
+        ledgerLabels: labels,
+      },
+      { runTree, laneId }
+    );
+    for (let i = 0; i < 100 && isPidAlive(launchedJson.pid); i++) await sleepMs(20);
+    return { launchedJson, collected: collectLane({ runTree, laneId, ledger: { ...checkLedger, ...collectOpts } }) };
+  };
+  const ledgerRows = () => (fs.existsSync(scratchLedger) ? parseCsv(fs.readFileSync(scratchLedger, 'utf8')) : []);
+  const rowFor = (section) => ledgerRows().filter((r) => r.section === section).pop();
+
+  const rowsBeforeJson = ledgerRows().length;
+  const j1 = await runJsonLane('J1', 'json-success', { project: 'ai-usage-dashboard', section: 'check/J1', role: 'executor', attempt: '1' });
+  record('stderr goes to its own launch file', fs.existsSync(j1.launchedJson.errPath) && j1.launchedJson.errPath.endsWith('J1.err'));
+  record('a JSON success lands the lane', j1.collected.state === 'landed');
+  record('collectLane appends a ledger row through ledger-append.sh', j1.collected.ledger.ok === true && ledgerRows().length === rowsBeforeJson + 1);
+  const r1 = rowFor('check/J1') || {};
+  record('the row carries project and section labels', r1.project === 'ai-usage-dashboard' && r1.section === 'check/J1');
+  record('the row carries model and effort', r1.model === 'gemini-3.8-flash-high' && r1.effort === 'high');
+  record('the row carries duration from the reply', r1.duration_s === '12.5');
+  record(
+    'the row carries the token columns',
+    r1.input_tokens === '27973' && r1.cached_input_tokens === '0' && r1.output_tokens === '283' && r1.total_tokens === '28256'
+  );
+  record('the row outcome is landed and role executor, attempt 1', r1.outcome === 'landed' && r1.role === 'executor' && r1.attempt === '1');
+  record('the row thread_id is the conversation id', r1.thread_id === 'conv-fixture-success');
+  record('the row dispatch_id is lane-<plan>-<lane>-<stamp>', /^lane-sample-lane-launch-fixture-J1-\d{8}T\d{6}Z$/.test(r1.dispatch_id || ''));
+  record('the row sandbox is the agy mode', r1.sandbox === 'accept-edits');
+  const j1Log = fs.readdirSync(path.join(runTree, 'logs')).filter((f) => f.includes('J1')).map((f) => fs.readFileSync(path.join(runTree, 'logs', f), 'utf8')).join('\n');
+  record('the landed log carries the parsed reply, not raw JSON', j1Log.includes('Listed 3 files') && !j1Log.includes('"usage"'));
+
+  const j2 = await runJsonLane('J2', 'json-no-usage', { project: 'ai-usage-dashboard', section: 'check/J2' });
+  const r2 = rowFor('check/J2') || {};
+  record('a reply without usage still lands and still writes a row', j2.collected.state === 'landed' && r2.outcome === 'landed');
+  record('missing usage leaves the token columns empty, not 0', r2.total_tokens === '' && r2.input_tokens === '' && r2.output_tokens === '');
+  record('missing usage is said in the notes', /tokens not recorded/.test(r2.notes || ''));
+
+  const j3 = await runJsonLane('J3', 'json-denied-empty', { project: 'ai-usage-dashboard', section: 'check/J3' });
+  const r3 = rowFor('check/J3') || {};
+  record('denied_actions records the lane blocked', j3.collected.state === 'blocked' && /^state: blocked$/m.test(fs.readFileSync(path.join(runTree, 'lanes', 'J3.md'), 'utf8')));
+  record('a blocked lane still writes a row, outcome blocked, with its tokens', r3.outcome === 'blocked' && r3.total_tokens === '29235');
+
+  const j4 = await runJsonLane('J4', 'json-exhausted', { project: 'ai-usage-dashboard', section: 'check/J4' });
+  record('RESOURCE_EXHAUSTED on the real stderr stream records blocked', j4.collected.state === 'blocked' && /RESOURCE_EXHAUSTED/.test(j4.collected.failure || ''));
+
+  const j5 = await runJsonLane('J5', 'json-result-empty', { project: 'ai-usage-dashboard', section: 'check/J5' });
+  record('{"result":""} end to end records blocked', j5.collected.state === 'blocked');
+
+  const j6 = await runJsonLane('J6', 'json-success', {}, {});
+  const r6 = ledgerRows().filter((r) => (r.dispatch_id || '').includes('-J6-')).pop() || {};
+  record(
+    'without labels, project comes from the plan file and section is <Plan ID>/<lane>',
+    j6.collected.ledger.ok && r6.project === 'unknown' && r6.section === 'sample-lane-launch-fixture/J6' && r6.role === 'executor'
+  );
+
+  const rowsBeforeNoLedger = ledgerRows().length;
+  const j7 = await runJsonLane('J7', 'json-success', { section: 'check/J7' }, { disabled: true });
+  record('--no-ledger collects without writing a row', j7.collected.collected && ledgerRows().length === rowsBeforeNoLedger);
+
+  // A lane launched before launch metadata existed: the row still goes in,
+  // effort "not-recorded" rather than blank, model from the lane record.
+  fs.rmSync(path.join(runTree, 'launch', 'J7.meta.json'));
+  runLaneRecord(runTree, ['set', 'J7', 'model=gemini-3.8-flash-high']);
+  const legacy = collectLane({ runTree, laneId: 'J7', ledger: checkLedger });
+  const r7 = ledgerRows().pop() || {};
+  record(
+    'a lane without launch metadata records effort not-recorded and the lane record model',
+    legacy.ledger.ok && r7.effort === 'not-recorded' && r7.model === 'gemini-3.8-flash-high' && /no launch metadata/.test(r7.notes || '')
+  );
+
+  const builtArgs = buildLedgerArgs({ meta: null, parsed: null, state: 'blocked', failure: 'empty output', durationSeconds: null, laneId: 'X1' });
+  record('buildLedgerArgs never leaves model or effort blank', builtArgs.includes('model=not-recorded') && builtArgs.includes('effort=not-recorded'));
 
   // --- preflightPoolLine: informational, never throws on a bad path -----
   const poolLine = preflightPoolLine('gemini-3.8-flash', path.join(fixtureDir, '..', 'pool-preflight', 'status-headroom.json'));
@@ -881,6 +1501,13 @@ async function runCheck() {
 
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // best effort cleanup only
+  }
+
+  record('the real ledger was not touched by --check', fileFingerprint(REAL_LEDGER_PATH) === realLedgerBefore);
+  try {
+    fs.rmSync(ledgerScratchDir, { recursive: true, force: true });
   } catch {
     // best effort cleanup only
   }
@@ -900,7 +1527,8 @@ function usage() {
   console.error('Usage: lane-launch.mjs <run-tree> <lane-id> --order <order.md> --runtime agy');
   console.error('           [--worktree <path>] [--model <id>] [--effort <level>] [--timeout <min>]');
   console.error('           [--agy-settings <path>] [--pool-status <path>]');
-  console.error('       lane-launch.mjs <run-tree> <lane-id> --collect [--output <path>]');
+  console.error('           [--project <name>] [--section <text>] [--role <role>] [--attempt <n>]');
+  console.error('       lane-launch.mjs <run-tree> <lane-id> --collect [--output <path>] [--no-ledger]');
   console.error('       lane-launch.mjs --check');
   console.error('Note: codex is not launched here; dispatch it through the codex-dispatch skill.');
 }
@@ -917,6 +1545,11 @@ function parseLaunchFlags(rest) {
     else if (a === '--timeout') opts.timeoutMin = Number(rest[++i]);
     else if (a === '--agy-settings') opts.agySettingsPath = rest[++i];
     else if (a === '--pool-status') opts.poolStatusPath = rest[++i];
+    else if (a === '--project') opts.project = rest[++i];
+    else if (a === '--section') opts.section = rest[++i];
+    else if (a === '--role') opts.role = rest[++i];
+    else if (a === '--attempt') opts.attempt = rest[++i];
+    else if (a === '--no-ledger') opts.noLedger = true;
     else if (a === '--collect') opts.collect = true;
     else if (a === '--output') opts.outputPath = rest[++i];
     else throw new Error(`unrecognized argument: ${a}`);
@@ -942,13 +1575,18 @@ async function main() {
   const opts = parseLaunchFlags(rest);
 
   if (opts.collect) {
-    const result = collectLane({ runTree, laneId, outputPath: opts.outputPath });
+    const result = collectLane({ runTree, laneId, outputPath: opts.outputPath, ledger: { disabled: !!opts.noLedger } });
     if (!result.collected) {
       console.log(`not collected: ${result.reason}`);
       process.exitCode = 1;
       return;
     }
     console.log(result.outPath);
+    if (result.ledger.ok) {
+      console.log(`ledger row appended: ${result.ledger.args.filter((a) => /^(dispatch_id|model|effort|duration_s|total_tokens|outcome)=/.test(a)).join(' ')}`);
+    } else if (!opts.noLedger) {
+      console.error(`lane-launch.mjs: warning: no ledger row written for lane ${laneId}: ${result.ledger.error}`);
+    }
     if (result.failure) {
       console.error(`lane ${laneId} recorded blocked: ${result.failure}. Rerun the lane's checks before assuming its worktree changes are lost.`);
       process.exitCode = 2;
@@ -972,6 +1610,10 @@ async function main() {
     effort: opts.effort,
     timeoutMin: opts.timeoutMin,
     agySettingsPath: opts.agySettingsPath,
+    project: opts.project,
+    section: opts.section,
+    role: opts.role,
+    attempt: opts.attempt,
   });
 
   if (plan.refused) {

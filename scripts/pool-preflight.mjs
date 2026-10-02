@@ -21,11 +21,14 @@
 // /Users/anthony/Projects/ai-usage-dashboard/dashboard/lane-planner/rules.js
 // and catalog.js (Lane 1/3's pure, dependency-free modules; "no server, no
 // DOM, no network... must run under plain node"). Model ids this script
-// accepts are exactly the Lane Planner catalog's ids (sonnet-5, opus-5,
-// haiku-4-5, gpt-6-luna, gpt-6-astra, gpt-6-sol, gpt-5.3-codex-spark,
-// gemini-3.8-flash, gemini-3.1-pro, fable-5-1), never an effort-suffixed
-// variant -- effort is a separate concern (lane-launch.mjs's own
-// --effort), not part of the model id.
+// accepts are exactly the Lane Planner catalog's ids, never an
+// effort-suffixed variant -- effort is a separate concern (lane-launch.mjs's
+// own --effort), not part of the model id. Under the 2026-10-01 Opus 5.5
+// only ruling the routable cards are opus-5-5, gpt-6-luna, gpt-6-sol,
+// gpt-6-astra and gemini-3.8-flash; retired ids (sonnet-5, opus-5,
+// haiku-4-5, fable-5-1, gpt-5.3-codex-spark, gemini-3.1-pro and the
+// gpt-5.6 models) stay findable in the catalog with retired: true, so a
+// pool reading for one still prints, but they are never a spill target.
 //
 // The routing rule (routing.md, "The continuous rule", items 2-4), applied
 // to the percent poolStateFor returns:
@@ -36,7 +39,7 @@
 //     4 and the codex-dispatch spill rule) -> "spill: <next rung>", naming
 //     the next rung after the requested model's own provider: a Claude
 //     model spills to Gemini 3.8 Flash (via agy) first; a Gemini model
-//     spills to a Sonnet 5 helper; a Codex model spills to Gemini 3.8
+//     spills to an Opus 5.5 helper; a Codex model spills to Gemini 3.8
 //     Flash (via agy). This script only names the next rung; it is
 //     pool-preflight's job to print a decision, never to launch anything,
 //     so whether that rung itself has headroom, and the blocked-with-
@@ -224,11 +227,11 @@ export function documentIsCurrent(statusDoc, nowMs = Date.now()) {
 const SPILL_TARGET_BY_PROVIDER = {
   claude: 'Gemini 3.8 Flash (via agy)',
   codex: 'Gemini 3.8 Flash (via agy)',
-  antigravity: 'Sonnet 5 helper',
+  antigravity: 'Opus 5.5 helper',
 };
 
 function spillTargetFor(provider) {
-  return SPILL_TARGET_BY_PROVIDER[provider] || 'Sonnet 5 helper';
+  return SPILL_TARGET_BY_PROVIDER[provider] || 'Opus 5.5 helper';
 }
 
 function bandFor(percent) {
@@ -440,34 +443,40 @@ function runCheck() {
   const lapsedLiveSibling = load('status-lapsed-live-sibling.json');
 
   // Real catalog model ids only (Lane 4 addendum 1): no effort suffix.
+  // The Claude probe is the current Opus 5.5 card. Until the Results tab
+  // plan's Lane 3 catalog lands in the live dashboard checkout (this file
+  // imports catalog.js from there), that card does not exist yet, so the
+  // probe falls back to opus-5, which shares its pools; never a Sonnet,
+  // Haiku or Fable id.
+  const CLAUDE_PROBE = findModel('opus-5-5') ? 'opus-5-5' : 'opus-5';
   record(
     'a model far under 80% resolves to primary',
     decideForModel('gemini-3.8-flash', headroom).decision === 'primary'
   );
 
-  const alt = decideForModel('sonnet-5', bands);
+  const alt = decideForModel(CLAUDE_PROBE, bands);
   record('80 to 94 resolves to use alternate', alt.decision === 'use alternate', `got ${alt.decision} at ${alt.percent}%`);
 
   const finishSwitch = decideForModel('gpt-5.3-codex-spark', bands);
   record('95 to 99 resolves to finish then switch', finishSwitch.decision === 'finish then switch', `got ${finishSwitch.decision} at ${finishSwitch.percent}%`);
 
   // 100%: the fixed spill chain, one example per provider family.
-  const claudeFull = decideForModel('sonnet-5', full);
+  const claudeFull = decideForModel(CLAUDE_PROBE, full);
   record('a Claude model at 100% spills to Gemini 3.8 Flash via agy', claudeFull.decision === 'spill' && claudeFull.spillTarget === 'Gemini 3.8 Flash (via agy)');
   const geminiFull = decideForModel('gemini-3.8-flash', full);
-  record('a Gemini model at 100% spills to a Sonnet 5 helper', geminiFull.decision === 'spill' && geminiFull.spillTarget === 'Sonnet 5 helper');
+  record('a Gemini model at 100% spills to an Opus 5.5 helper (never Sonnet)', geminiFull.decision === 'spill' && geminiFull.spillTarget === 'Opus 5.5 helper');
   const codexFull = decideForModel('gpt-6-luna', full);
   record('a Codex model at 100% spills to Gemini 3.8 Flash via agy', codexFull.decision === 'spill' && codexFull.spillTarget === 'Gemini 3.8 Flash (via agy)');
   record('a spill decision line names the next rung', formatLine(claudeFull).includes('spill: Gemini 3.8 Flash (via agy)'));
 
   // Unknown cases: never headroom. One fixture each for stale, expired,
   // missing, and suspect, as the addendum requires.
-  record('a stale provider is unknown', decideForModel('sonnet-5', staleProvider).unknown === true);
-  record('an expired window is unknown, not treated as its last reading', decideForModel('sonnet-5', expiredWindow).unknown === true);
+  record('a stale provider is unknown', decideForModel(CLAUDE_PROBE, staleProvider).unknown === true);
+  record('an expired window is unknown, not treated as its last reading', decideForModel(CLAUDE_PROBE, expiredWindow).unknown === true);
   record('a window absent from the document is unknown', decideForModel('gpt-6-luna', missingWindow).unknown === true);
   record('a window marked suspect is unknown, same as expired', decideForModel('gemini-3.8-flash', suspectWindow).unknown === true);
   record('an unrecognized model id is unknown rather than throwing', decideForModel('not-a-real-model', headroom).unknown === true);
-  record('a null status document is unknown, not a throw', decideForModel('sonnet-5', null).unknown === true);
+  record('a null status document is unknown, not a throw', decideForModel(CLAUDE_PROBE, null).unknown === true);
 
   // Reset case (Pool Reset Rule plan, 2026-09-07): a lapsed window on a
   // fresh, current provider entry is entered into the bands at 0
@@ -586,8 +595,8 @@ function runCheck() {
   record('runPreflight prints one line per lane', allKnown.lines.length === 1);
 
   for (const [label, doc, modelId] of [
-    ['stale provider', staleProvider, 'sonnet-5'],
-    ['expired window', expiredWindow, 'sonnet-5'],
+    ['stale provider', staleProvider, CLAUDE_PROBE],
+    ['expired window', expiredWindow, CLAUDE_PROBE],
     ['missing window', missingWindow, 'gpt-6-luna'],
     ['suspect window', suspectWindow, 'gemini-3.8-flash'],
   ]) {
