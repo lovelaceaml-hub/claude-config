@@ -204,6 +204,22 @@ if ! run_audit_output | grep -q 'Unmanaged skill copy'; then
 fi
 rm -rf "$workspace/.agents/skills/unmanaged-copy"
 
+# The Claude app's synced-skills folder is managed by the app, not a stray
+# copy. Without its manifest it is just another real directory and must warn.
+mkdir -p "$global_skills/synced/account/example-skill"
+printf '{"skills": []}\n' > "$global_skills/synced/account/manifest.json"
+if ! run_audit; then
+  echo 'Audit flagged the Claude app synced-skills folder.' >&2
+  run_audit_output | grep -v '^PASS' >&2
+  exit 1
+fi
+rm "$global_skills/synced/account/manifest.json"
+if ! run_audit_output | grep -q 'Unmanaged skill copy'; then
+  echo 'Audit failed to warn about a synced folder without the Claude app manifest.' >&2
+  exit 1
+fi
+rm -rf "$global_skills/synced"
+
 rm -rf "$gemini/config/skills"
 if run_audit; then
   echo 'Audit failed to detect a missing Antigravity skills directory.' >&2

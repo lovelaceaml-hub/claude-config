@@ -436,6 +436,12 @@ for mirror in "$workspace/.agents/skills" "$global_skills"; do
     [ -d "$entry" ] || continue
     [ -L "$entry" ] && continue
     installer_managed_skill "$(basename "$entry")" && continue
+    # The Claude app keeps the skills synced from Anthony's account in
+    # ~/.agents/skills/synced/<account>/, indexed by a manifest.json, and
+    # updates that folder itself, so it is not an unmanaged copy.
+    if [ "$mirror" = "$global_skills" ] && [ "$(basename "$entry")" = synced ] && ls "$entry"/*/manifest.json >/dev/null 2>&1; then
+      continue
+    fi
     warn "Unmanaged skill copy (real directory, not a symlink): $entry"
   done
 done
