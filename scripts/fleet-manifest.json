@@ -123,6 +123,17 @@
       "owner_note": "scripts/lib.mjs heartbeat() writes its own line (imported by backup.mjs); daily 03:30; stale_after from Watchman config.json (30h)"
     },
     {
+      "label": "com.anthony.mac-data-backup",
+      "evidence": {
+        "kind": "heartbeat",
+        "path": "/Users/anthony/Automation/heartbeats.jsonl",
+        "job": "mac-data-backup"
+      },
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "church-data-backup scripts/mac-backup.mjs writes its own line; daily 04:30; stale_after from Watchman config.json (30h)"
+    },
+    {
       "label": "com.anthony.om-reporting-ingest",
       "evidence": {
         "kind": "heartbeat",
