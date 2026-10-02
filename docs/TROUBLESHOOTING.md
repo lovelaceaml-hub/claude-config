@@ -29,7 +29,7 @@ This restores Claude access without changing the operating-system files.
 1. Start a fresh session so the current files load.
 2. Run the AI-system audit.
 3. In Claude, inspect `/context` or `/memory`.
-4. In Codex, confirm `~/.codex/AGENTS.md` points to the generated adapter.
+4. In Codex or Antigravity, confirm `~/.codex/AGENTS.md` or `~/.gemini/GEMINI.md` links to `~/.claude/INSTRUCTIONS.md`.
 5. Look for a nearer project instruction that conflicts with the shared rule.
 6. Use `instruction-maintenance` to repair the authoritative source and remove duplication.
 

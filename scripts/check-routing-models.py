@@ -18,7 +18,6 @@ import re
 import sys
 
 ROUTING = os.path.expanduser("~/.claude/skills/steps/references/routing.md")
-CODEX_AGENTS = os.path.expanduser("~/.codex/agents")
 CODEX_CACHE = os.path.expanduser("~/.codex/models_cache.json")
 STATUS = "/Users/anthony/Projects/ai-usage-dashboard/data/status.json"
 
@@ -38,7 +37,7 @@ def main():
         emit("fail", "Routing table unreadable at %s" % table_path)
         return
 
-    # --- Codex slugs: must appear in the models cache or a pinned role file ---
+    # --- Codex slugs: must appear in the Codex models cache ---
     known = set()
     older = set()
     try:
@@ -50,14 +49,7 @@ def main():
             if str(entry.get("description") or "").startswith("Older"):
                 older.add(entry.get("slug"))
     except Exception:
-        emit("warn", "Codex models cache unreadable; slugs checked against role files only")
-    try:
-        for name in sorted(os.listdir(CODEX_AGENTS)):
-            if name.endswith(".toml"):
-                body = open(os.path.join(CODEX_AGENTS, name), encoding="utf-8").read()
-                known |= set(re.findall(CODEX_SLUG, body))
-    except Exception:
-        pass
+        emit("warn", "Codex models cache unreadable")
 
     for slug in sorted(set(re.findall(CODEX_SLUG, text))):
         if not known:

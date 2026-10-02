@@ -5,13 +5,6 @@ set -euo pipefail
 
 source_root="$(cd "$(dirname "$0")/.." && pwd)"
 
-# Anthony deliberately removed the global policy files on 2026-09-29 (fresh
-# start). Every fixture below is built from them, so skip until they return.
-if [ ! -f "$source_root/policy/SHARED-INSTRUCTIONS.md" ]; then
-  echo "SKIP  global policy intentionally absent (fresh start); harness self-test not applicable"
-  exit 0
-fi
-
 fixture="$(mktemp -d "${TMPDIR:-/tmp}/ai-os-audit-test.XXXXXX")"
 trap 'rm -rf "$fixture"' EXIT
 
@@ -22,7 +15,6 @@ codex="$fixture/codex"
 gemini="$fixture/gemini"
 launch_agent="$fixture/com.anthony.ai-system-audit.plist"
 global_skills="$fixture/global-skills"
-canonical_codex_agents="/Users/anthony/Projects/codex-workflow/codex-agents"
 
 # The claude-skills repo (steps, lane-handoff, parallel-runner, project-lifecycle,
 # finish-and-verify, codex-dispatch, ...) lives at /Users/anthony/.claude/skills
@@ -35,19 +27,13 @@ if [ ! -d "$skills_src/steps" ]; then
   skills_src="${AI_OS_TEST_SKILLS_SOURCE:-/Users/anthony/.claude/skills}"
 fi
 
-for required_role in executor_luna coordinator_terra capacity_probe_luna planner_sol reviewer_terra; do
-  if [ ! -f "$canonical_codex_agents/$required_role.toml" ]; then
-    echo "Missing canonical Codex role: $canonical_codex_agents/$required_role.toml" >&2
-    exit 1
-  fi
-done
-
-mkdir -p "$config" "$skills" "$workspace/.agents/skills" "$workspace/plaud-workflow/.agents/skills" "$codex/agents" "$global_skills" "$gemini/config/skills"
-cp -R "$source_root/policy" "$config/policy"
+mkdir -p "$config" "$skills" "$workspace/.agents/skills" "$workspace/plaud-workflow/.agents/skills" "$codex" "$global_skills" "$gemini/config/skills"
 cp -R "$source_root/scripts" "$config/scripts"
 cp -R "$source_root/docs" "$config/docs"
 cp -R "$source_root/launchd" "$config/launchd"
-cp "$source_root/CLAUDE.md" "$config/CLAUDE.md"
+cp "$source_root/INSTRUCTIONS.md" "$config/INSTRUCTIONS.md"
+# Relative, like the live link, so it survives the fixture being moved.
+ln -s INSTRUCTIONS.md "$config/CLAUDE.md"
 cp "$source_root/settings.json" "$config/settings.json"
 cp "$source_root/launchd/com.anthony.ai-system-audit.plist" "$launch_agent"
 cp -R "$source_root/scripts/fixtures/example-skill" "$skills/example-skill"
@@ -67,15 +53,9 @@ cp -R "$skills_src/project-lifecycle" "$skills/project-lifecycle"
 cp -R "$skills_src/finish-and-verify" "$skills/finish-and-verify"
 cp -R "$skills_src/codex-dispatch" "$skills/codex-dispatch"
 cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
-cp "$canonical_codex_agents/executor_luna.toml" "$codex/agents/executor_luna.toml"
-cp "$canonical_codex_agents/coordinator_terra.toml" "$codex/agents/coordinator_terra.toml"
-cp "$canonical_codex_agents/capacity_probe_luna.toml" "$codex/agents/capacity_probe_luna.toml"
-cp "$canonical_codex_agents/planner_sol.toml" "$codex/agents/planner_sol.toml"
-cp "$canonical_codex_agents/reviewer_terra.toml" "$codex/agents/reviewer_terra.toml"
 
-ln -s "$config/policy/CODEX-AGENTS.generated.md" "$codex/AGENTS.md"
-ln -s "$config/policy/CODEX-AGENTS.generated.md" "$workspace/.agents/AGENTS.md"
-ln -s "$config/policy/AGY-AGENTS.generated.md" "$gemini/GEMINI.md"
+ln -s "$config/INSTRUCTIONS.md" "$codex/AGENTS.md"
+ln -s "$config/INSTRUCTIONS.md" "$gemini/GEMINI.md"
 ln -s "$skills/example-skill" "$workspace/.agents/skills/example-skill"
 ln -s "$skills/example-skill" "$workspace/plaud-workflow/.agents/skills/example-skill"
 ln -s "$skills/example-skill" "$global_skills/example-skill"
@@ -104,8 +84,6 @@ ln -s "$skills/codex-dispatch" "$workspace/.agents/skills/codex-dispatch"
 ln -s "$skills/codex-dispatch" "$workspace/plaud-workflow/.agents/skills/codex-dispatch"
 ln -s "$skills/codex-dispatch" "$global_skills/codex-dispatch"
 ln -s "$skills/codex-dispatch" "$gemini/config/skills/codex-dispatch"
-home_agents="$fixture/AGENTS.md"
-ln -s "$config/policy/CODEX-AGENTS.generated.md" "$home_agents"
 
 for repo in "$config" "$skills" "$workspace"; do
   git -C "$repo" init -q
@@ -122,8 +100,6 @@ run_audit() {
   AI_OS_GEMINI_HOME="$gemini" \
   AI_OS_LAUNCH_AGENT="$launch_agent" \
   AI_OS_GLOBAL_SKILLS_ROOT="$global_skills" \
-  AI_OS_HOME_AGENTS="$home_agents" \
-  AI_OS_CODEX_ROLE_SOURCE="$canonical_codex_agents" \
   AI_OS_SKIP_REMOTE_CHECKS=1 \
   AI_OS_SKIP_LAUNCHCTL=1 \
   "$config/scripts/audit-ai-system.sh" >/dev/null 2>&1
@@ -137,8 +113,6 @@ run_audit_output() {
   AI_OS_GEMINI_HOME="$gemini" \
   AI_OS_LAUNCH_AGENT="$launch_agent" \
   AI_OS_GLOBAL_SKILLS_ROOT="$global_skills" \
-  AI_OS_HOME_AGENTS="$home_agents" \
-  AI_OS_CODEX_ROLE_SOURCE="$canonical_codex_agents" \
   AI_OS_SKIP_REMOTE_CHECKS=1 \
   AI_OS_SKIP_LAUNCHCTL=1 \
   "$config/scripts/audit-ai-system.sh" 2>&1 || true
@@ -148,7 +122,7 @@ run_codex_only() {
   AI_OS_CONFIG_ROOT="$config" \
   AI_OS_SKILLS_ROOT="$skills" \
   AI_OS_CODEX_HOME="$codex" \
-  AI_OS_CODEX_ROLE_SOURCE="$canonical_codex_agents" \
+  AI_OS_GEMINI_HOME="$gemini" \
   AI_OS_CODEX_ONLY=1 \
   "$config/scripts/audit-ai-system.sh" >/dev/null 2>&1
 }
@@ -164,19 +138,48 @@ if ! run_codex_only; then
   exit 1
 fi
 
-unlink "$workspace/.agents/AGENTS.md"
-if run_audit; then
-  echo 'Audit failed to detect a broken adapter link.' >&2
+# The three runtimes read the one shared file through links. The fixture repo
+# gets dirty when its own files change (a failure of its own), so those cases
+# assert on the audit's OUTPUT line, not just its exit code.
+unlink "$codex/AGENTS.md"
+if run_codex_only; then
+  echo 'Audit failed to detect a missing Codex link to INSTRUCTIONS.md.' >&2
   exit 1
 fi
-ln -s "$config/policy/CODEX-AGENTS.generated.md" "$workspace/.agents/AGENTS.md"
+ln -s "$config/INSTRUCTIONS.md" "$codex/AGENTS.md"
 
 unlink "$gemini/GEMINI.md"
-if run_audit; then
-  echo 'Audit failed to detect a broken Antigravity adapter link.' >&2
+printf 'stale standalone instructions\n' > "$fixture/stale-GEMINI.md"
+ln -s "$fixture/stale-GEMINI.md" "$gemini/GEMINI.md"
+if run_codex_only; then
+  echo 'Audit failed to detect an Antigravity link that points away from INSTRUCTIONS.md.' >&2
   exit 1
 fi
-ln -s "$config/policy/AGY-AGENTS.generated.md" "$gemini/GEMINI.md"
+unlink "$gemini/GEMINI.md"
+ln -s "$config/INSTRUCTIONS.md" "$gemini/GEMINI.md"
+
+unlink "$config/CLAUDE.md"
+cp "$config/INSTRUCTIONS.md" "$config/CLAUDE.md"
+if ! run_audit_output | grep -q "FAIL  $config/CLAUDE.md links to INSTRUCTIONS.md"; then
+  echo 'Audit failed to detect a standalone CLAUDE.md copy instead of the link.' >&2
+  exit 1
+fi
+rm "$config/CLAUDE.md"
+ln -s INSTRUCTIONS.md "$config/CLAUDE.md"
+
+printf '\nAn em dash \342\200\224 slipped in.\n' >> "$config/INSTRUCTIONS.md"
+if ! run_audit_output | grep -q 'FAIL  INSTRUCTIONS.md contains no em or en dashes'; then
+  echo 'Audit failed to detect an em dash in INSTRUCTIONS.md.' >&2
+  exit 1
+fi
+cp "$source_root/INSTRUCTIONS.md" "$config/INSTRUCTIONS.md"
+
+mv "$config/INSTRUCTIONS.md" "$fixture/INSTRUCTIONS.md.away"
+if ! run_audit_output | grep -q 'FAIL  Shared instructions file exists (INSTRUCTIONS.md)'; then
+  echo 'Audit failed to detect a missing INSTRUCTIONS.md.' >&2
+  exit 1
+fi
+mv "$fixture/INSTRUCTIONS.md.away" "$config/INSTRUCTIONS.md"
 
 unlink "$gemini/config/skills/steps"
 if run_audit; then
@@ -191,15 +194,6 @@ if run_audit; then
   exit 1
 fi
 ln -s "$skills/example-skill" "$gemini/config/skills/example-skill"
-
-unlink "$home_agents"
-printf 'stale standalone instructions\n' > "$home_agents"
-if run_audit; then
-  echo 'Audit failed to detect a stale real file at the home-directory AGENTS.md.' >&2
-  exit 1
-fi
-rm "$home_agents"
-ln -s "$config/policy/CODEX-AGENTS.generated.md" "$home_agents"
 
 # The copy also dirties the fixture repo (its own failure), so assert on the
 # audit's OUTPUT line, not just its exit code.
@@ -259,34 +253,6 @@ if run_audit; then
 fi
 cp "$source_root/scripts/fixtures/codex-config.toml" "$codex/config.toml"
 
-sed -i '' 's/model_reasoning_effort = "high"/model_reasoning_effort = "medium"/' "$codex/agents/coordinator_terra.toml"
-if run_audit; then
-  echo 'Audit failed to detect a coordinator_terra effort-pin change.' >&2
-  exit 1
-fi
-cp "$canonical_codex_agents/coordinator_terra.toml" "$codex/agents/coordinator_terra.toml"
-
-sed -i '' '1s/^/# installed drift\n/' "$codex/agents/executor_luna.toml"
-if run_audit; then
-  echo 'Audit failed to detect canonical/installed executor_luna drift.' >&2
-  exit 1
-fi
-cp "$canonical_codex_agents/executor_luna.toml" "$codex/agents/executor_luna.toml"
-
-sed -i '' 's/Before an explicitly authorized wide resident canary/Before a selected wide resident canary/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of the mandatory wide-canary preflight.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' 's/Do not broaden it for implementation/Allow implementation through the agent bridge/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect hidden Claude implementation permission.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
 sed -i '' 's#/Users/anthony/.claude/scripts/run-codex-claude-review.sh#scripts/run-codex-claude-review.sh#' "$config/docs/CREATION-GUIDE.md"
 if run_codex_only; then
   echo 'Audit failed to detect a noncanonical Claude review path in the creation guide.' >&2
@@ -314,111 +280,6 @@ if run_codex_only; then
   exit 1
 fi
 cp -R "$skills_src/steps/." "$skills/steps/"
-
-sed -i '' 's/launch a fresh Codex process or task rooted in the named non-sensitive repository/reuse the current process from any working directory/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of the fresh non-sensitive canary root.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' 's/Restart or reopen Codex first when role\/configuration text changed/Keep the existing Codex process after role changes/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect a stale process after canary role changes.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' 's/using one coordinator and one probe/using an unspecified topology/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of the coordinator-probe canary topology.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' "s/At project or full-plan completion, run the plan's declared controller review/For selected project completions/" "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of the mandatory Codex completion review.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' 's/The `codex-dispatch` exception remains authoritative/The dispatch exception is ignored/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of the codex-dispatch completion controller.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' 's/Keep any requested independent review inside the authorized provider boundary/Keep any requested independent review across every provider/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of current-task provider authority.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' 's/At project or full-plan completion, run only the review tier/For selected Claude completions/' "$config/policy/CLAUDE-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of the Claude completion-review mechanism.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CLAUDE-ADAPTER.md" "$config/policy/CLAUDE-ADAPTER.md"
-
-sed -i '' 's/Claude stays solo by default/Claude delegates automatically in every section/' "$config/policy/CLAUDE-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of Claude automatic task-shaped fan-out.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CLAUDE-ADAPTER.md" "$config/policy/CLAUDE-ADAPTER.md"
-
-sed -i '' 's/Handoffs start the next chat/Handoffs wait for a copy-paste only/' "$config/policy/CLAUDE-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect a stale Claude delegation gate inside approved sections.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CLAUDE-ADAPTER.md" "$config/policy/CLAUDE-ADAPTER.md"
-
-sed -i '' 's/`ultracode` is an explicit opt-in/`ultracode` is always active/' "$config/policy/CLAUDE-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of the Claude approved-section automatic fan-out rule.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CLAUDE-ADAPTER.md" "$config/policy/CLAUDE-ADAPTER.md"
-
-sed -i '' 's/Fan-out never starts automatically/Fan-out starts automatically/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of Codex automatic topology selection.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' 's/stay solo by default/delegate automatically in every section/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect a stale Codex opt-in rule.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' 's/Fan-out remains opt-in/Fan-out is always active/' "$config/policy/AGY-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect a stale Antigravity comparison that omits Claude.' >&2
-  exit 1
-fi
-cp "$source_root/policy/AGY-ADAPTER.md" "$config/policy/AGY-ADAPTER.md"
-
-sed -i '' "s/At project or full-plan completion, run the plan's declared controller review/For selected Antigravity completions/" "$config/policy/AGY-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect removal of the Antigravity completion-review mechanism.' >&2
-  exit 1
-fi
-cp "$source_root/policy/AGY-ADAPTER.md" "$config/policy/AGY-ADAPTER.md"
-
-sed -i '' 's/using the existing owner-only, history-free isolation and authorized provider boundary/using no provider boundary/' "$config/policy/AGY-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect Antigravity per-task provider reapproval.' >&2
-  exit 1
-fi
-cp "$source_root/policy/AGY-ADAPTER.md" "$config/policy/AGY-ADAPTER.md"
 
 sed -i '' 's/add an independent review only when the plan or Anthony requests it/add an independent review for every completion/' "$config/docs/CREATION-GUIDE.md"
 if run_codex_only; then
@@ -454,13 +315,6 @@ if ! run_audit_output | grep -q 'FAIL  Project lifecycle blocks false completion
   exit 1
 fi
 cp -R "$skills_src/project-lifecycle/." "$skills/project-lifecycle/"
-
-sed -i '' 's/Do not fan out until that preflight passes/Fan out before preflight completes/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect preflight bypass before wide fan-out.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
 
 sed -i '' 's/--safe-mode --strict-mcp-config/--permission-mode plan/' "$config/scripts/run-codex-claude-review.sh"
 if run_codex_only; then
@@ -560,13 +414,6 @@ if run_codex_only; then
 fi
 cp -R "$skills_src/steps/." "$skills/steps/"
 
-sed -i '' 's/authentication is unknown, not logged out/authentication means logged out/' "$config/policy/CODEX-ADAPTER.md"
-if run_codex_only; then
-  echo 'Audit failed to detect sandboxed Claude authentication misreporting.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
 sed -i '' 's/Credentials never cross providers or enter reviewer payloads/Credentials may enter reviewer payloads/' "$skills/steps/references/runtime-cards.md"
 if run_codex_only; then
   echo 'Audit failed to detect credentials allowed into Steps reviewer payloads.' >&2
@@ -587,27 +434,6 @@ if run_codex_only; then
   exit 1
 fi
 cp -R "$skills_src/steps/." "$skills/steps/"
-
-sed -i '' 's/Never interpolate brief text into a shell command or argument/Interpolate brief text into the shell command/' "$config/policy/CODEX-ADAPTER.md"
-if ! run_audit_output | grep -q 'FAIL  Codex adapter defines the safe isolated Opus review bridge'; then
-  echo 'Audit failed to detect unsafe reviewer-brief shell interpolation.' >&2
-  exit 1
-fi
-cp "$source_root/policy/CODEX-ADAPTER.md" "$config/policy/CODEX-ADAPTER.md"
-
-sed -i '' '1s/^/fixture drift\n/' "$config/policy/CODEX-AGENTS.generated.md"
-if run_audit; then
-  echo 'Audit failed to detect a stale generated Codex adapter.' >&2
-  exit 1
-fi
-"$config/scripts/render-adapters.sh" >/dev/null
-
-sed -i '' '1s/^/fixture drift\n/' "$config/policy/AGY-AGENTS.generated.md"
-if run_audit; then
-  echo 'Audit failed to detect a stale generated Antigravity adapter.' >&2
-  exit 1
-fi
-"$config/scripts/render-adapters.sh" >/dev/null
 
 sed -i '' 's/"defaultMode": "auto"/"defaultMode": "default"/' "$config/settings.json"
 if run_audit; then

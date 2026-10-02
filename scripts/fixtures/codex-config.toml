@@ -45,10 +45,25 @@ trust_level = "trusted"
 [projects."/Users/anthony/.claude/skills"]
 trust_level = "trusted"
 
-[projects."/Users/anthony/Documents/Codex/2026-08-21/i-need-to-run-a-report"]
+[projects."/Users/anthony/Projects/ai-usage-dashboard"]
 trust_level = "trusted"
 
-[projects."/Users/anthony/Documents/Codex/2026-08-22/implement-optimumedicine-controlled-sop-library-section"]
+[projects."/Users/anthony/Projects/worship-duty-app"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/mothers-love"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/mothers-love-world/studio"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Documents/ChatGPT/Straight Reports"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/.codex/.chatgpt-projects/g-p-6ab5d4a7ab28819189d64c4be4891daa"]
+trust_level = "trusted"
+
+[projects."/Users/anthony/Projects/NEW OPTIMUMEDICINE/NEW NEW NEW REPORTS"]
 trust_level = "trusted"
 
 [mcp_servers.plaud]

@@ -10,10 +10,6 @@ codex_home="${AI_OS_CODEX_HOME:-/Users/anthony/.codex}"
 launch_agent="${AI_OS_LAUNCH_AGENT:-/Users/anthony/Library/LaunchAgents/com.anthony.ai-system-audit.plist}"
 global_skills="${AI_OS_GLOBAL_SKILLS_ROOT:-/Users/anthony/.agents/skills}"
 gemini_home="${AI_OS_GEMINI_HOME:-/Users/anthony/.gemini}"
-expected_codex="$config_root/policy/CODEX-AGENTS.generated.md"
-expected_agy="$config_root/policy/AGY-AGENTS.generated.md"
-codex_agents="$codex_home/agents"
-codex_role_source="${AI_OS_CODEX_ROLE_SOURCE:-/Users/anthony/Projects/codex-workflow/codex-agents}"
 codex_claude_review_launcher="$config_root/scripts/run-codex-claude-review.sh"
 codex_claude_agent_launcher="$config_root/scripts/run-codex-claude-agent.sh"
 failures=0
@@ -22,16 +18,6 @@ warnings=0
 pass() { printf 'PASS  %s\n' "$1"; }
 fail() { printf 'FAIL  %s\n' "$1"; failures=$((failures + 1)); }
 warn() { printf 'WARN  %s\n' "$1"; warnings=$((warnings + 1)); }
-info() { printf 'INFO  %s\n' "$1"; }
-
-# Fresh start, 2026-09-29: Anthony deliberately moved the global instruction
-# files to the Trash (policy/*.md, CLAUDE.md, the Codex and Antigravity adapter
-# links, ~/AGENTS.md and the installed Codex role files). While the shared
-# policy is absent, the checks that read those files are skipped behind one
-# INFO line instead of failing every month. They run normally again as soon
-# as policy/SHARED-INSTRUCTIONS.md comes back.
-policy_present=1
-[ -f "$config_root/policy/SHARED-INSTRUCTIONS.md" ] || policy_present=0
 
 contains() {
   file="$1"
@@ -42,12 +28,6 @@ contains() {
   else
     fail "$label"
   fi
-}
-
-# contains, for a check that reads a global policy file (see policy_present).
-policy_contains() {
-  [ "$policy_present" -eq 1 ] || return 0
-  contains "$@"
 }
 
 # A skill added by the skills installer (`npx skills add`, tracked in
@@ -119,34 +99,6 @@ check_toml_table_value() {
   fi
 }
 
-check_codex_role_contract() {
-  role="$1"
-  want_model="$2"
-  want_effort="$3"
-  want_sandbox="$4"
-  role_file="$codex_agents/$role.toml"
-  if [ ! -f "$role_file" ]; then
-    fail "Codex role $role is installed"
-    return
-  fi
-  pass "Codex role $role is installed"
-  if grep -Eq "^[[:space:]]*model[[:space:]]*=[[:space:]]*\"$want_model\"" "$role_file"; then
-    pass "Codex role $role runs on $want_model"
-  else
-    fail "Codex role $role runs on $want_model"
-  fi
-  if grep -Eq "^[[:space:]]*model_reasoning_effort[[:space:]]*=[[:space:]]*\"$want_effort\"" "$role_file"; then
-    pass "Codex role $role uses $want_effort effort"
-  else
-    fail "Codex role $role uses $want_effort effort"
-  fi
-  if grep -Eq "^[[:space:]]*sandbox_mode[[:space:]]*=[[:space:]]*\"$want_sandbox\"" "$role_file"; then
-    pass "Codex role $role uses $want_sandbox sandbox"
-  else
-    fail "Codex role $role uses $want_sandbox sandbox"
-  fi
-}
-
 run_codex_orchestration_checks() {
   codex_config="$codex_home/config.toml"
   check_toml_table_value "$codex_config" agents max_concurrent_threads_per_session 100 'Codex spawned-agent ceiling is 100'
@@ -155,67 +107,10 @@ run_codex_orchestration_checks() {
   contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
   contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
 
-  if [ "$policy_present" -eq 1 ]; then
-    check_codex_role_contract executor_luna gpt-6-luna max workspace-write
-    check_codex_role_contract coordinator_terra gpt-6-sol high workspace-write
-    check_codex_role_contract capacity_probe_luna gpt-6-luna low read-only
-    check_codex_role_contract planner_sol gpt-6-astra max read-only
-    check_codex_role_contract reviewer_terra gpt-6-sol high read-only
-
-    for role in executor_luna coordinator_terra capacity_probe_luna planner_sol reviewer_terra; do
-      if [ ! -f "$codex_role_source/$role.toml" ]; then
-        fail "Canonical Codex role $role is present at $codex_role_source"
-      elif [ ! -f "$codex_agents/$role.toml" ]; then
-        fail "Installed Codex role $role is available for source comparison"
-      elif cmp -s "$codex_role_source/$role.toml" "$codex_agents/$role.toml"; then
-        pass "Codex role $role matches its canonical source"
-      else
-        fail "Installed Codex role $role differs from its canonical source"
-      fi
-    done
-  fi
-
-  if [ -f "$codex_agents/executor_sol.toml" ]; then
-    fail 'Codex executor_sol is retired (an active executor_sol.toml is present)'
-  else
-    pass 'Codex executor_sol is retired'
-  fi
-
-  # These checks are intentionally aligned to the current opt-in policy. The
-  # older audit corpus asserted automatic fan-out and universal independent
-  # review, which is the behavior this incident requires removing.
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Sol is the sole Codex root/controller' 'Codex adapter keeps Sol as sole root'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'stay solo by default' 'Codex stays solo by default'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Fan-out never starts automatically' 'Codex fan-out is opt-in'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Before an explicitly authorized wide resident canary' 'Codex canary is gated by explicit authorization'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'launch a fresh Codex process or task rooted in the named non-sensitive repository' 'Codex canary starts in a fresh non-sensitive root'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Restart or reopen Codex first when role/configuration text changed' 'Codex canary restarts after configuration changes'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'using one coordinator and one probe' 'Codex canary uses one coordinator and one probe'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Do not fan out until that preflight passes' 'Codex fan-out waits for canary proof'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" "At project or full-plan completion, run the plan's declared controller review" 'Codex uses the declared review tier'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'never launch it automatically for every completion' 'Codex does not launch independent review automatically'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'shared five-consecutive-failure correction and retry rule' 'Codex enforces five-failure review retries'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'The `codex-dispatch` exception remains authoritative' 'Codex preserves the dispatch controller'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Keep any requested independent review inside the authorized provider boundary' 'Codex keeps review inside the authorized provider boundary'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'sandbox_permissions: require_escalated' 'Codex Claude review crosses the Keychain boundary explicitly'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'authentication is unknown, not logged out' 'Codex does not misreport sandboxed Claude authentication'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" '/Users/anthony/.claude/scripts/run-codex-claude-agent.sh' 'Codex uses the bounded Claude agent launcher'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'retain its session ID' 'Codex preserves long-running Claude review sessions'
-  policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Do not broaden it for implementation' 'Codex keeps Claude implementation in the declared lane'
   contains "$config_root/docs/CREATION-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Creation guide uses the canonical Claude review launcher path'
   contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Setup guide uses the canonical Claude review launcher path'
   contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-agent.sh' 'Setup guide uses the canonical Claude agent launcher path'
 
-  policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Handoffs start the next chat' 'Claude handoffs start the next chat'
-  policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" 'only when Anthony or the approved plan explicitly authorizes that work' 'Fable helper dispatch is explicitly authorized'
-  policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Claude stays solo by default' 'Claude stays solo by default'
-  policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" '`ultracode` is an explicit opt-in' 'Claude fan-out requires explicit ultracode opt-in'
-  policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" 'At project or full-plan completion, run only the review tier' 'Claude uses the declared review tier'
-  policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" 'Never launch a fresh reviewer automatically' 'Claude review is not automatic'
-  policy_contains "$config_root/policy/AGY-ADAPTER.md" 'Fan-out remains opt-in' 'Antigravity fan-out is opt-in'
-  policy_contains "$config_root/policy/AGY-ADAPTER.md" "At project or full-plan completion, run the plan's declared controller review" 'Antigravity uses the declared review tier'
-  policy_contains "$config_root/policy/AGY-ADAPTER.md" 'using the existing owner-only, history-free isolation and authorized provider boundary' 'Antigravity keeps review inside the authorized boundary'
-  policy_contains "$config_root/policy/AGY-ADAPTER.md" 'Do not start a reviewer automatically' 'Antigravity review is not automatic'
   contains "$config_root/docs/CREATION-GUIDE.md" 'add an independent review only when the plan or Anthony requests it' 'Creation guide keeps independent review opt-in'
 
   contains "$skills_root/steps/SKILL.md" 'use only when Anthony or the approved plan explicitly authorizes a bounded helper' 'Steps helpers require explicit authorization'
@@ -284,7 +179,14 @@ run_codex_orchestration_checks() {
   contains "$codex_claude_agent_launcher" 'result file appeared before the atomic write' 'Agent launcher rechecks the new result path before rename'
 
   forbidden='Automatic Codex fan-out supersedes|selects that topology automatically inside an approved section|automatic fan-out.*no keyword|retry in a fresh thread with a sharpened work order and a new canary'
-  if grep -Eiqs -- "$forbidden"       "$config_root/policy/CODEX-ADAPTER.md"       "$config_root/policy/CLAUDE-ADAPTER.md"       "$config_root/policy/AGY-ADAPTER.md"       "$skills_root/steps/SKILL.md"       "$skills_root/lane-handoff/SKILL.md"       "$skills_root/parallel-runner/SKILL.md"       "$skills_root/lane-handoff/CODEX-HANDOFF.md"       "$skills_root/steps/references/routing.md"       "$skills_root/finish-and-verify/SKILL.md"; then
+  if grep -Eiqs -- "$forbidden" \
+    "$config_root/INSTRUCTIONS.md" \
+    "$skills_root/steps/SKILL.md" \
+    "$skills_root/lane-handoff/SKILL.md" \
+    "$skills_root/parallel-runner/SKILL.md" \
+    "$skills_root/lane-handoff/CODEX-HANDOFF.md" \
+    "$skills_root/steps/references/routing.md" \
+    "$skills_root/finish-and-verify/SKILL.md"; then
     fail 'Usage guardrails contain no automatic fan-out or retry rule'
   else
     pass 'Usage guardrails contain no automatic fan-out or retry rule'
@@ -329,10 +231,6 @@ repo_check() {
 printf 'Anthony AI Operating System audit\n'
 printf 'Run: %s\n\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')"
 
-if [ "$policy_present" -eq 0 ]; then
-  info 'global policy intentionally absent (fresh start)'
-fi
-
 # Since 2026-09-30 one shared file holds the global instructions, and every
 # runtime reads it through a link (decisions: docs/DECISIONS-instructions-restart-2026-09-30.md).
 shared_instructions="$config_root/INSTRUCTIONS.md"
@@ -362,44 +260,14 @@ if [ "${AI_OS_CODEX_ONLY:-0}" = 1 ]; then
   exit 0
 fi
 
-policy_contains "$config_root/CLAUDE.md" '@policy/SHARED-INSTRUCTIONS.md' 'Claude imports the shared policy'
-policy_contains "$config_root/CLAUDE.md" '@policy/CLAUDE-ADAPTER.md' 'Claude imports only its native adapter'
-policy_contains "$config_root/policy/SHARED-INSTRUCTIONS.md" '## Plans, lanes and reviews' 'Shared policy declares agent lanes'
-policy_contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'Codex is default writer' 'Shared policy defaults implementation to Codex'
-policy_contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'docs/HANDOFF.md' 'Shared policy uses the slim project documentation contract'
 contains "$skills_root/lane-handoff/SKILL.md" 'Implemented-by: <runtime/model>' 'Shared policy requires provenance trailers'
 contains "$skills_root/steps/SKILL.md" 'routine completions stay controller-only unless the plan or Anthony says otherwise' 'Shared policy keeps routine completion review controller-only'
 contains "$skills_root/finish-and-verify/SKILL.md" "inside the work's authorized privacy, data, provider, and permission boundary" 'Shared completion review preserves authorization boundaries'
 contains "$skills_root/lane-handoff/SKILL.md" 'Interim commits follow their declared controller, independent, or deferred review tier' 'Shared completion gate preserves interim section commits'
-policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'read the closest project `AGENTS.md`' 'Codex reads the repository contract on entry'
-policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Delegate disjoint capsules or use `coordinator_terra` only when Anthony explicitly asks' 'Codex routes helpers only when explicitly authorized'
-policy_contains "$config_root/policy/CODEX-ADAPTER.md" "native \`/review\`" 'Codex uses native review'
-policy_contains "$config_root/policy/CODEX-ADAPTER.md" 'Never interpolate brief text into a shell command or argument' 'Codex adapter defines the safe isolated Opus review bridge'
-policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" 'handoff defaults to the Codex lane' 'Claude hands implementation to Codex by default'
-policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" 'project-scoped `bypassPermissions`' 'Claude adapter records the accepted Desktop permission trade'
-policy_contains "$config_root/policy/CLAUDE-ADAPTER.md" 'ADHD `SessionStart` hook remains deferred' 'Claude adapter keeps the ADHD hook deferred'
-policy_contains "$config_root/policy/AGY-ADAPTER.md" 'backup implementation runtime' 'Antigravity is explicitly the backup runtime'
 contains "$skills_root/project-lifecycle/SKILL.md" '## Keep one per-repository contract' 'Project lifecycle defines the repository contract'
 contains "$skills_root/project-lifecycle/SKILL.md" 'contains exactly `@AGENTS.md`' 'Project lifecycle keeps Claude instructions as a thin import'
 contains "$skills_root/project-lifecycle/SKILL.md" 'a numbered plan with a `## Build log`' 'Project lifecycle requires plan provenance'
 contains "$skills_root/project-lifecycle/SKILL.md" 'Report any exact blocker and leave completion pending' 'Project lifecycle blocks false completion when review is missing'
-
-if [ "$policy_present" -eq 1 ]; then
-  if "$config_root/scripts/render-adapters.sh" --check >/dev/null 2>&1; then
-    pass 'Generated Codex and Antigravity adapters match their sources'
-  else
-    fail 'Generated Codex and Antigravity adapters match their sources'
-  fi
-
-  link_points_to "$codex_home/AGENTS.md" "$expected_codex" 'Codex global adapter link'
-  link_points_to "$workspace/.agents/AGENTS.md" "$expected_codex" 'Workspace adapter link'
-  link_points_to "$gemini_home/GEMINI.md" "$expected_agy" 'Antigravity global adapter link'
-  # ~/AGENTS.md is on Codex's home-directory walk; a stale real file here once
-  # contradicted the PHI-safe backup rule. It must stay a symlink to the
-  # generated Codex policy, never a file with its own instructions.
-  home_agents="${AI_OS_HOME_AGENTS:-/Users/anthony/AGENTS.md}"
-  link_points_to "$home_agents" "$expected_codex" 'Home-directory AGENTS.md is a link to the generated Codex policy'
-fi
 
 if /usr/bin/python3 -m json.tool "$config_root/settings.json" >/dev/null 2>&1; then
   pass 'Claude settings JSON is valid'
@@ -437,10 +305,9 @@ codex_config="$codex_home/config.toml"
 # gpt-5.3-codex-spark). Pinning an exact value here just fails every time he
 # uses the picker normally, which is how a real warning gets ignored.
 #
-# What is durable is the 100-agent hybrid role contract: each named role carries
-# its own model, effort, and sandbox, while the picker does not touch those files.
-# The orchestration checks above validate every canonical role's exact model,
-# effort, sandbox, source equality, and the retired Sol executor boundary.
+# What is durable is the agents table checked above (concurrency ceiling, depth,
+# tool namespace), which the picker does not touch. The per-role files that
+# used to live in ~/.codex/agents were retired on 2026-09-29.
 
 # The picker is his to change, but the whole design assumes the GPT-6 family
 # (moved from 5.6 on 2026-09-23 at Anthony's request). A drop to an older
@@ -450,7 +317,7 @@ codex_default_model="$(grep -E '^[[:space:]]*model[[:space:]]*=' "$codex_config"
 case "$codex_default_model" in
   gpt-6-*|gpt-6.[0-9]*-*) pass "Codex default model is in the GPT-6 family ($codex_default_model)" ;;
   '')      warn 'Codex default model could not be read from config.toml' ;;
-  *)       warn "Codex default model is $codex_default_model, outside the GPT-6 family the agent roles assume" ;;
+  *)       warn "Codex default model is $codex_default_model, outside the GPT-6 family the routing table assumes" ;;
 esac
 for trusted_project in \
   "/Users/anthony/Projects/church-data-backup" \
@@ -534,7 +401,6 @@ fi
 contains "$skills_root/build-polished-apps/SKILL.md" 'external-asset-system.md' 'Shared polished-app skill loads the external asset system'
 contains "$skills_root/build-polished-apps/assets/external-assets/source-catalog.json" '"externalWrites": "explicit-request-only"' 'External asset catalog keeps writes explicit-request-only'
 contains "$skills_root/build-polished-apps/SKILL.md" 'complete clickable phone and desktop journey' 'Shared policy requires clickable phone and desktop design evidence'
-policy_contains "$config_root/policy/SHARED-INSTRUCTIONS.md" 'that link comes before any explanation' 'Shared policy leads local-file actions with a clickable link'
 contains "$skills_root/build-polished-apps/SKILL.md" 'fidelity, accessibility, function, and performance gates' 'Shared policy blocks false interface completion'
 contains "$skills_root/build-polished-apps/SKILL.md" 'HOSTING-DECISION.md' 'Shared polished-app skill loads the hosting decision contract'
 contains "$skills_root/build-polished-apps/SKILL.md" 'performance:verify' 'Shared polished-app skill loads the production performance gate'

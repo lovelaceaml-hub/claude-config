@@ -1,6 +1,0 @@
-name = "planner_sol"
-description = "Fixture copy of the planner_sol role used only by the read-only audit test."
-
-model = "gpt-6-astra"
-model_reasoning_effort = "max"
-sandbox_mode = "read-only"

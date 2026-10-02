@@ -95,7 +95,7 @@ The system will choose the smallest suitable home:
 
 ## Monthly health check
 
-On the first day of each month, the Mac runs a read-only check of the instructions, adapters, skills, settings, documentation, and backups. It does not rewrite policy. If it finds a problem, it writes a report and sends a Mac notification.
+On the first day of each month, the Mac runs a read-only check of the shared instructions file and its links, skills, settings, documentation, and backups. It does not rewrite policy. If it finds a problem, it writes a report and sends a Mac notification.
 
 You can also say “audit my AI operating system” or run:
 
