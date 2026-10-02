@@ -154,7 +154,7 @@ def build_inventory() -> str:
             for p in archived:
                 last = describe(p)["last"]
                 names.append(f"{p.name} (last changed {last})" if last else p.name)
-            lines += ["", f"**Archived** (finished, kept in `~/Projects/Archive`, still on GitHub): {' · '.join(names)}"]
+            lines += ["", f"**Archived** (finished, kept in `~/Projects/Archive`; GitHub copies, where one exists, are archived read-only): {' · '.join(names)}"]
 
     lines += ["", END]
     return "\n".join(lines)
