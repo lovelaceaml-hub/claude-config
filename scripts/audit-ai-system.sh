@@ -344,9 +344,7 @@ expected_trust_roots="$(printf '%s\n' \
   "/Users/anthony/Projects/watchman" \
   "/Users/anthony/Projects/preaching" \
   "/Users/anthony/Projects/personal-flow" \
-  "/Users/anthony/Projects/preaching-rooms-s7" \
   "/Users/anthony/Projects/personal-plaud" \
-  "/Users/anthony/Projects/codex-workflow" \
   "/Users/anthony/Projects/NEW OPTIMUMEDICINE" \
   "/Users/anthony/.claude" \
   "/Users/anthony/.claude/skills" \

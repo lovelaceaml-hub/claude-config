@@ -1,0 +1,1 @@
+{"conversation_id":"conv-fixture-success","status":"success","response":"Listed 3 files: a.txt, b.txt, c.txt.","duration_seconds":12.5,"num_turns":2,"usage":{"input_tokens":27973,"output_tokens":283,"thinking_tokens":278,"cache_read_tokens":0,"total_tokens":28256}}
