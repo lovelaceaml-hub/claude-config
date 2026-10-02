@@ -27,13 +27,7 @@ trust_level = "trusted"
 [projects."/Users/anthony/Projects/personal-flow"]
 trust_level = "trusted"
 
-[projects."/Users/anthony/Projects/preaching-rooms-s7"]
-trust_level = "trusted"
-
 [projects."/Users/anthony/Projects/personal-plaud"]
-trust_level = "trusted"
-
-[projects."/Users/anthony/Projects/codex-workflow"]
 trust_level = "trusted"
 
 [projects."/Users/anthony/Projects/NEW OPTIMUMEDICINE"]
