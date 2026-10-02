@@ -1,4 +1,4 @@
-# Prompt Library — ready-to-use requests
+# Prompt Library: ready-to-use requests
 
 Use these as starting points. Replace the bracketed text or simply speak the same idea naturally.
 

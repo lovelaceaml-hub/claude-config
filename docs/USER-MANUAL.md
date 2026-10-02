@@ -1,4 +1,4 @@
-# User Manual — Anthony AI Operating System
+# User Manual: Anthony AI Operating System
 
 This handbook explains how to get dependable work from Claude and Codex without needing to understand code, git, or terminal commands.
 
@@ -119,7 +119,7 @@ still being worked on, it uses `~/.claude/backup.sh --push-only`. That mode
 pushes existing commits only. It does not stage or commit the other files, and
 its closing message says when local changes are still not backed up. Before any
 push, the script scans every changed file version in outbound commit history
-for credential-shaped content and refuses the push if one is found—even when a
+for credential-shaped content and refuses the push if one is found, even when a
 later local commit removed that value again.
 
 ## What to read next

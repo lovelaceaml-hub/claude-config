@@ -1,4 +1,4 @@
-# Troubleshooting — Claude + Codex
+# Troubleshooting: Claude + Codex
 
 ## Claude says “Not logged in”
 

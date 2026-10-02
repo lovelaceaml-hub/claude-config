@@ -1,6 +1,6 @@
-# Creation Guide — how the AI operating system works
+# Creation Guide: how the AI operating system works
 
-Last verified: August 22, 2026
+Last verified: October 1, 2026 (architecture and Codex sections updated for the 2026-09-29 fresh start; see `docs/DECISIONS-instructions-restart-2026-09-30.md`)
 
 ## Why this system exists
 
@@ -20,13 +20,17 @@ Three independent research lanes examined:
 
 The Claude and Codex researchers then reviewed each other's recommendations. Local inspection compared those findings with the actual Mac, configuration, skills, project index, backup design, and existing guides. The dated primary-source bibliography is in [Research Sources](RESEARCH-SOURCES.md).
 
-## Architecture: one kernel, thin adapters
+## Architecture: one shared file, no adapters
+
+Until 2026-09-29 this was a shared policy plus three per-runtime adapters
+rendered into generated files. Anthony replaced all of it with one short file
+(old files remain in git history at commit `5ee76f8^`).
 
 ```text
-policy/SHARED-INSTRUCTIONS.md
-        ├── imported by CLAUDE.md + policy/CLAUDE-ADAPTER.md
-        ├── rendered into CODEX-AGENTS.generated.md + policy/CODEX-ADAPTER.md
-        └── rendered into AGY-AGENTS.generated.md + policy/AGY-ADAPTER.md
+~/.claude/INSTRUCTIONS.md         the one shared rulebook (about 500 words)
+        ├── ~/.claude/CLAUDE.md     symlink
+        ├── ~/.codex/AGENTS.md      symlink
+        └── ~/.gemini/GEMINI.md     symlink
 
 ~/.claude/skills/                 canonical shared skill repository
         ├── ~/Projects/.agents/skills/          symlinks
@@ -107,15 +111,15 @@ Parallel agents are valuable for genuinely independent workstreams, large read-h
 
 ## Codex model routing and review
 
-Codex keeps `gpt-6-sol` as the sole root/controller and stays solo by default. An approved `ultracode` request or plan may authorize named Luna/Terra helpers, with one-owner file integration and the existing canary safeguards. At completion, follow the plan's declared review tier and add an independent reviewer only for high-risk or explicitly requested work. When a required review does not pass, automatically correct in-scope findings, rerun verification, rebuild the isolated payload, and retry while meaningful progress continues. Ask Anthony only after five consecutive unsuccessful review results for that gate, or earlier when only he can answer or new authority is required.
+The Codex chat Anthony is talking to does the work itself (its default model is whatever `~/.codex/config.toml` names) and stays solo unless Anthony or an approved plan names helpers; it then uses Codex's built-in sub-agents. The custom role files in `~/.codex/agents/` were retired on 2026-09-29. At completion, follow the plan's declared review tier and add an independent reviewer only for high-risk or explicitly requested work. When a required review does not pass, automatically correct in-scope findings, rerun verification, rebuild the isolated payload, and retry while meaningful progress continues. Ask Anthony only after five consecutive unsuccessful review results for that gate, or earlier when only he can answer or new authority is required.
 
 Codex-to-Claude reviews cross one intentional operating-system boundary. Claude stores subscription credentials in the macOS Keychain, which Codex's workspace sandbox cannot read. Codex therefore launches the already tool-free, history-free review through `/Users/anthony/.claude/scripts/run-codex-claude-review.sh` with an explicitly escalated shell call. The launcher pins the native Claude executable, validates the owner-only isolated payload, keeps every model-visible tool disabled, validates structured non-empty output, and atomically preserves the verdict in an owner-only result file before exit. A failed sandboxed `claude auth status` check is treated as unknown, not as evidence that Anthony must sign in again.
 
 Bounded Claude agent analysis uses the parallel `scripts/run-codex-claude-agent.sh` boundary. It permits only `Read`, `Glob`, and `Grep` inside one canonical project root, requests structured non-empty output, preserves the result in an owner-only file, and disables shell commands, edits, web access, connectors, customizations, and persistence. Implementation is never smuggled through that read-only bridge; it requires a declared Claude lane.
 
-This creates a deliberate blend: Sol owns decisions, synthesis, orchestration, Git, and completion; Luna executes clear bounded production work; `coordinator_terra` consolidates one workstream without editing; and reviewer roles remain independent. An explicit Terra implementation fallback is separate from the non-editing coordinator role. Claude normally grades Codex's diffs; the read-only `reviewer_terra` role is the authorized-boundary exception, not a quota fallback. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
+Whoever writes never grades their own work: Claude grades Codex's diffs, and Claude-side agents run Opus 5.5 only (Anthony's ruling, 2026-10-01). The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
 
-Lane and model selection became **pool-aware** in August 2026. The providers bill to six independent quotas, and Claude's shared weekly is consistently the scarce one while Codex and Antigravity sit near idle, so each job routes to a pool with headroom and Claude's pool is reserved for plan authoring, code-diff review, and adjudication. The routing table, the continuous 80/95/100 rule, and the retry ladder live in `skills/steps/references/routing.md`; `scripts/check-routing-models.py` verifies during the monthly audit that every model it names still exists. A Claude-only `SessionStart` hook surfaces live utilization as a convenience — it cannot bind Codex or Antigravity, so the table, not the hook, is the runtime-neutral record.
+Lane and model selection became **pool-aware** in August 2026. The providers bill to six independent quotas, and Claude's shared weekly is consistently the scarce one while Codex and Antigravity sit near idle, so each job routes to a pool with headroom and Claude's pool is reserved for plan authoring, code-diff review, and adjudication. The routing table, the continuous 80/95/100 rule, and the retry ladder live in `skills/steps/references/routing.md`; `scripts/check-routing-models.py` verifies during the monthly audit that every model it names still exists. A Claude-only `SessionStart` hook surfaces live utilization as a convenience, it cannot bind Codex or Antigravity, so the table, not the hook, is the runtime-neutral record.
 
 ## Permission decision
 
@@ -154,7 +158,7 @@ removed unused or redundant Codex and Anti-Gravity integrations, and rewrote the
 two private histories that contained retired memory or fixed-credential rules.
 
 The exact actions, holds, recovery locations, and private commit records are in
-[AI System Streamlining — Implementation Result](AI-SYSTEM-CLEANUP-RESULT-2026-08-10.md).
+[AI System Streamlining, Implementation Result](AI-SYSTEM-CLEANUP-RESULT-2026-08-10.md).
 
 ## Monthly audit
 

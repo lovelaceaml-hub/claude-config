@@ -1,4 +1,4 @@
-# Quick Start — Claude + Codex
+# Quick Start: Claude + Codex
 
 ## Say this
 

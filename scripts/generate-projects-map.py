@@ -3,9 +3,9 @@
 
 The skill has two halves:
 
-  * the **gotchas** — hand-written, the actual value (deploy warnings, shared
+  * the **gotchas**: hand-written, the actual value (deploy warnings, shared
     backends, project IDs). Never touched by this script.
-  * the **inventory** — every project with its current status, regenerated from
+  * the **inventory**: every project with its current status, regenerated from
     the projects themselves so it cannot drift.
 
 The inventory lives between two markers. Everything outside them is preserved
@@ -23,6 +23,12 @@ import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+
+
+def undash(text):
+    """Anthony's files never contain em or en dashes; READMEs sometimes do."""
+    text = re.sub(r"(\w)\u2013(\w)", r"\1 to \2", text)
+    return re.sub(r"\s*[\u2013\u2014]\s*", ", ", text)
 
 HOME = Path.home()
 PROJECTS = HOME / "Projects"
@@ -119,7 +125,7 @@ def build_inventory() -> str:
         BEGIN,
         "",
         f"*Generated from the projects themselves on "
-        f"{datetime.now().strftime('%d %B %Y')} — do not hand-edit this section; "
+        f"{datetime.now().strftime('%d %B %Y')}. Do not hand-edit this section; "
         f"it is rewritten by `~/.claude/scripts/generate-projects-map.py`. "
         f"Every folder in `~/Projects` appears here, so nothing can go missing.*",
         "",
@@ -131,7 +137,7 @@ def build_inventory() -> str:
     for info in (describe(p) for p in projects):
         parts = [f"- **{info['name']}**"]
         if info["status"]:
-            parts.append(f" — {info['status']}")
+            parts.append(f": {undash(info['status'])}")
         if info["url"]:
             parts.append(f" · {info['url']}")
         if info["last"]:
@@ -177,7 +183,7 @@ def main() -> int:
 
     if args.check:
         if updated != current:
-            print("projects map is OUT OF DATE — run generate-projects-map.py")
+            print("projects map is OUT OF DATE: run generate-projects-map.py")
             return 1
         print("projects map is current")
         return 0

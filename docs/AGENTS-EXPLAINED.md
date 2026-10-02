@@ -1,57 +1,41 @@
 # Agents, explained in plain language
 
-Last checked: 2026-08-22
+Last checked: 2026-10-01
 
 ## What is an "agent"?
 
-An agent is a helper AI given one small, bounded job — like "search these files and tell me what you find" or "write this one feature." The main AI you're chatting with stays in charge. It hands out jobs, checks the results, and reports back to you. You never talk to the helpers directly.
+An agent is a helper AI given one small, bounded job, like "search these files and tell me what you find" or "write this one feature." The AI you're chatting with stays in charge: it hands out jobs, checks the results, and reports back to you. You never talk to the helpers directly.
 
 ## What is "fan-out"?
 
-Fan-out means using many helpers at once instead of one. It's worth it for big, wide jobs — checking dozens of files, a full audit, a broad research sweep. For a normal small task, one worker (no fan-out) is faster and simpler.
+Fan-out means using many helpers at once instead of one. It's worth it for big, wide jobs (checking dozens of files, a full audit, a broad research sweep). For a normal small task, one worker is faster and simpler.
 
-## Codex's three named helpers
+## Who does the work
 
-Codex (the coordinator app) uses three tuned roles:
+Since the fresh start on 2026-09-29 there is no default split: whichever AI you are talking to (Claude, Codex or Gemini) does the work itself. Plans with several parts follow the `steps` skill.
 
-- **Sol** — the leader. Plans the work, reviews the finished code, makes the final call. Never delegates its own judgment away.
-- **Luna** — the builder. Actually writes the code, one bounded piece at a time.
-- **Terra** — the supervisor. Manages a group of Lunas working on one self-contained chunk, but never edits files itself. It also does read-only document reviews when asked.
+## Claude
 
-## Codex fan-out: opt-in, with safety rails
+- Every Claude helper runs on **Opus 5.5** (your ruling, 2026-10-01). Sonnet, Haiku and Fable are retired.
+- Claude uses helpers when the task is wide enough to benefit, or when you or an approved plan ask for them. Type `ultracode` to ask for full multi-helper mode.
+- There are no custom Claude helper files in your setup. The only ones left are in the archived project at `/Users/anthony/Projects/Archive/preaching-curriculum/.claude/agents/`.
 
-Codex can spin up helpers only when you explicitly ask or an approved plan names them — never merely because a task is wide. Four rules keep an authorized fan-out safe:
+## Codex
 
-1. Only one leader (Sol) is ever in charge — no two bosses.
-2. Supervisors (Terra) never edit files themselves — only Luna workers write code.
-3. Two helpers never write the same file at the same time.
-4. If the system is busy, Codex automatically shrinks the helper count: 100 → 50 → 24 → 12.
+- The old named helper files (Sol, Luna, Terra) were retired on 2026-09-29. The names survive only as nicknames for models: Luna is `gpt-6-luna` (building), Terra is `gpt-6-sol` (fact and document checks), Sol is `gpt-6-astra` (critic).
+- Codex uses its own built-in helpers, and only when you or an approved plan ask for them.
+- When a Claude chat hands work to Codex through the `codex-dispatch` skill, that Codex run gets no helpers of its own. The dispatch command switches them off (`--ignore-user-config`); adding `--enable multi_agent_v2` would bring them back. Tested 2026-08-22.
 
-## Claude fan-out: opt-in, but pool-aware
+## Gemini (Antigravity)
 
-Claude Code stays solo by default. Type `ultracode` when you explicitly want multi-helper work; a plan may also name the exact helpers.
+Gemini never fans out on its own. Gemini 3.8 Flash is also the one non-Opus model allowed for mechanical jobs (link checks, tidy-up sweeps).
 
-If you authorize fan-out, Claude checks its own weekly usage pool first. It only widens out while that pool is under 80% used. Above that, it stays solo to protect your remaining weekly capacity.
+## Where these settings live
 
-You can still type **`ultracode`** in any Claude chat to force full multi-helper mode, even above 80%.
-
-## Antigravity: still asks first
-
-Antigravity (the backup runtime) never fans out on its own. If a job would benefit from multiple helpers, it will recommend that to you and wait for a yes.
-
-## A gap we found and tested (2026-08-22)
-
-When a Claude chat sends work over to Codex through the "codex-dispatch" handoff, that dispatched Codex run gets **zero helpers** — it runs as a single worker, even though Codex normally can fan out on its own.
-
-Why: the dispatch command includes a flag (`--ignore-user-config`) that strips out the setting that turns on Codex's helper tools. We tested it directly — the exact dispatch command showed no "spawn helper" tool available. Adding one extra flag (`--enable multi_agent_v2`) to that same command brought the tool back, and a test helper spawned and replied correctly. So the capability exists and works — it's just switched off in the dispatch path today. This is a fact worth knowing, not a bug that's being fixed by this document.
-
-## Where these settings actually live
-
-- Codex's helper settings: [`/Users/anthony/.codex/config.toml`](file:///Users/anthony/.codex/config.toml) — look for the `[agents]` and `[features.multi_agent_v2]` sections.
-- Codex's three named roles (Sol, Luna, Terra): [`/Users/anthony/.codex/agents/`](file:///Users/anthony/.codex/agents/)
-- The rulebook all three runtimes follow for fan-out and review: [`/Users/anthony/.claude/skills/steps/SKILL.md`](file:///Users/anthony/.claude/skills/steps/SKILL.md)
-- Each runtime's own extra rules: [`/Users/anthony/.claude/policy/`](file:///Users/anthony/.claude/policy/) (`CLAUDE-ADAPTER.md`, `CODEX-ADAPTER.md`, `AGY-ADAPTER.md`)
+- The one rulebook all three read: [`/Users/anthony/.claude/INSTRUCTIONS.md`](file:///Users/anthony/.claude/INSTRUCTIONS.md)
+- Planning, helpers and reviews: [`/Users/anthony/.claude/skills/steps/SKILL.md`](file:///Users/anthony/.claude/skills/steps/SKILL.md) and its routing table [`references/routing.md`](file:///Users/anthony/.claude/skills/steps/references/routing.md)
+- Codex helper settings: [`/Users/anthony/.codex/config.toml`](file:///Users/anthony/.codex/config.toml) (the `[agents]` and `[features.multi_agent_v2]` sections)
 
 ## If something looks wrong
 
-Run the checker: `/Users/anthony/.claude/scripts/audit-ai-system.sh`. It catches drift between what these files say and what's actually configured. If it flags something, that's the thing to fix — not this document.
+Run the checker: `/Users/anthony/.claude/scripts/audit-ai-system.sh`. It catches drift between what these files say and what's actually configured.

@@ -1,4 +1,4 @@
-# Setup Guide — restoring Claude and Codex on a Mac
+# Setup Guide: restoring Claude and Codex on a Mac
 
 This guide restores Anthony's AI operating system after replacing or wiping the Mac. An agent should perform the terminal work; the click steps are included for the few moments that require Anthony.
 
@@ -32,18 +32,13 @@ Restore these private repositories:
 
 The `~/.claude` repository uses an allow-list. Do not change it to a normal block-list, and never invite `settings.local.json`, session transcripts, caches, or tokens into Git.
 
-## 3. Recreate live adapters
+## 3. Recreate the instruction links
 
-Run the adapter renderer:
+All three runtimes read one file, `~/.claude/INSTRUCTIONS.md` (since the 2026-09-29 fresh start; there are no adapters and nothing to render). Recreate these links:
 
-    ~/.claude/scripts/render-adapters.sh
-
-Then recreate these links:
-
-    ~/.codex/AGENTS.md -> ~/.claude/policy/CODEX-AGENTS.generated.md
-    ~/Projects/.agents/AGENTS.md -> ~/.claude/policy/CODEX-AGENTS.generated.md
-
-Claude uses `~/.claude/CLAUDE.md`, which imports the shared policy and Claude adapter directly.
+    ~/.claude/CLAUDE.md  -> INSTRUCTIONS.md
+    ~/.codex/AGENTS.md   -> ~/.claude/INSTRUCTIONS.md
+    ~/.gemini/GEMINI.md  -> ~/.claude/INSTRUCTIONS.md
 
 ## 4. Restore shared skills
 
@@ -93,7 +88,6 @@ The job runs at 10:00 AM on the first day of each month. Logs go under `~/Automa
 
 Run:
 
-    ~/.claude/scripts/render-adapters.sh
     ~/.claude/scripts/audit-ai-system.sh
     ~/.claude/backup.sh
 
