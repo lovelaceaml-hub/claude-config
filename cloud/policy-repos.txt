@@ -1,0 +1,15 @@
+# Repositories that carry .claude/rules/anthony-policy.md (one owner/repo per line).
+# OptimuMedicine repositories are left out on purpose.
+lovelaceaml-hub/watchman
+lovelaceaml-hub/church-data-backup
+lovelaceaml-hub/my-memo-automation
+lovelaceaml-hub/worship-duty-app
+lovelaceaml-hub/study-room-scheduler
+lovelaceaml-hub/morning-prayer-app
+lovelaceaml-hub/academy-quiz-app
+lovelaceaml-hub/preaching
+lovelaceaml-hub/browser-shield
+lovelaceaml-hub/docs-scout
+lovelaceaml-hub/song-ingest
+lovelaceaml-hub/church-announcements
+lovelaceaml-hub/projects-index

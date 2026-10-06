@@ -1,0 +1,52 @@
+name: Cloud policy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - INSTRUCTIONS.md
+      - cloud/**
+      - scripts/render-cloud-policy.py
+      - scripts/test-render-cloud-policy.py
+      - scripts/fanout-cloud-policy.sh
+      - .github/workflows/policy.yml
+  pull_request:
+    paths:
+      - INSTRUCTIONS.md
+      - cloud/**
+      - scripts/render-cloud-policy.py
+      - scripts/test-render-cloud-policy.py
+      - scripts/fanout-cloud-policy.sh
+      - .github/workflows/policy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Renderer tests
+        run: python3 scripts/test-render-cloud-policy.py
+      - name: Rendered file is current
+        run: python3 scripts/render-cloud-policy.py --check
+      - name: Lint (no Mac paths, no em or en dash)
+        run: python3 scripts/render-cloud-policy.py --lint cloud/cloud-policy.md
+
+  fanout:
+    # Opens one PR per repo when the rendered policy changed. Anthony merges.
+    # No-op until the POLICY_FANOUT_TOKEN secret exists (fine-grained PAT:
+    # Contents and Pull requests read/write on the repos in cloud/policy-repos.txt).
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open sync PRs
+        env:
+          GH_TOKEN: ${{ secrets.POLICY_FANOUT_TOKEN }}
+        run: bash scripts/fanout-cloud-policy.sh
