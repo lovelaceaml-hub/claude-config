@@ -22,8 +22,8 @@ Since the fresh start on 2026-09-29 there is no default split: whichever AI you 
 
 ## Codex
 
-- The old named helper files (Sol, Luna, Terra) were retired on 2026-09-29. The names survive only as nicknames for models: Luna is `gpt-6-luna` (building), Terra is `gpt-6-sol` (fact and document checks), Sol is `gpt-6-astra` (critic).
-- Codex uses its own built-in helpers, and only when you or an approved plan ask for them. Every Codex helper runs on Luna (`gpt-6-luna`), your choice on 2026-10-01; up to 100 at once, two levels deep.
+- The old named helper files were retired on 2026-09-29. Codex models are called only by their official names (your choice on 2026-10-06): `gpt-6-luna` (building), `gpt-6.1-sol` (fact and document checks), `gpt-6-astra` (critic).
+- Codex uses its own built-in helpers, and only when you or an approved plan ask for them. Every Codex helper runs on `gpt-6-luna`, your choice on 2026-10-01; up to 100 at once, two levels deep.
 - When a Claude chat hands work to Codex through the `codex-dispatch` skill, that Codex run gets no helpers of its own. The dispatch command switches them off (`--ignore-user-config`); adding `--enable multi_agent_v2` would bring them back. Tested 2026-08-22.
 
 ## Gemini (Antigravity)

@@ -27,13 +27,11 @@ Do not worry about choosing perfectly. Start in either tool and describe the out
 
 ## How Codex divides large projects
 
-Codex uses a three-model blend when a project has genuinely independent work:
+When a project has genuinely independent work, Codex splits it like this:
 
-- **Sol leads** the project, makes the difficult decisions, and combines the results.
-- **Terra handles substantial parallel work** that needs strong reasoning or tool use.
-- **Luna handles fast, clearly defined work** such as extraction, classification, transformation, and structured summaries.
-
-You do not need to request this blend. Codex should use it proactively when parallel work improves speed or quality, explicitly selecting Terra or Luna for each fresh sub-agent while keeping one agent responsible for overlapping file edits. Luna routing requires a fresh task after Codex restarts; if the launcher still does not expose Luna, Codex falls back to Terra and tells you.
+- **The main Codex session leads** the project (it runs whichever model is picked in the Codex app, normally `gpt-6.1-sol`), makes the difficult decisions, and combines the results.
+- **Helpers run on `gpt-6-luna`**, and only when you or an approved plan ask for them. One agent stays responsible for any files that overlap.
+- **`gpt-6-astra` is the critic** that attacks plans and looks for holes; it never builds.
 
 ## When to plan first
 

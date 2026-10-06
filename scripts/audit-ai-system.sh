@@ -301,7 +301,7 @@ run_codex_orchestration_checks
 codex_config="$codex_home/config.toml"
 # The default model line in config.toml is NOT a reviewed setting and must not
 # be asserted. Confirmed by Anthony on 2026-08-06: switching the model in the
-# Codex app rewrites config.toml. Observed twice in one night (luna -> sol ->
+# Codex app rewrites config.toml. Observed twice in one night (one model, then another, then
 # gpt-5.3-codex-spark). Pinning an exact value here just fails every time he
 # uses the picker normally, which is how a real warning gets ignored.
 #

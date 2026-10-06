@@ -71,7 +71,7 @@ Open `~/.claude/config/codex-config-baseline.toml` and compare it with the live 
 Confirm:
 
 - Model and reasoning defaults match the reviewed baseline unless Anthony has deliberately changed them.
-- The `[features.multi_agent_v2]` settings expose per-sub-agent model routing and use the `agents` tool namespace; the Codex adapter routes substantial parallel work to Terra and clear, repeatable work to Luna while Sol leads.
+- The `[features.multi_agent_v2]` settings expose per-sub-agent model routing and use the `agents` tool namespace; Codex helpers run on `gpt-6-luna` while the main session leads.
 - `/Users/anthony/Projects` is trusted.
 - Installed document, browser, and computer-control plugins remain enabled.
 - The Plaud MCP uses `/Users/anthony/.nvm/versions/node/v24.15.0/bin/node` and the `@plaud-ai/mcp` script inside `plaud-workflow`.
@@ -108,9 +108,9 @@ The first time Codex sends an isolated review to Claude, approve the narrow `/Us
 
 Approve `/Users/anthony/.claude/scripts/run-codex-claude-agent.sh` when Codex first requests bounded Claude analysis. That bridge is read-only: it confines file access to one project and disables commands, edits, web access, connectors, customizations, and session persistence.
 
-Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices. For a clearly separable large task, Codex should also describe Sol leading, Terra handling substantial parallel work, and Luna handling fast, repeatable work.
+Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices. For a clearly separable large task, Codex should also describe the main session leading and helpers running on `gpt-6-luna`.
 
-In that fresh Codex task, ask it to launch a no-file Luna probe. If the launcher does not expose `gpt-6-luna`, keep the documented Terra fallback and recheck after the next Codex update.
+In that fresh Codex task, ask it to launch a no-file `gpt-6-luna` probe. If the launcher does not expose `gpt-6-luna`, the helper falls back to `gpt-6.1-sol`; recheck after the next Codex update.
 
 ## Items that require separate restoration
 
