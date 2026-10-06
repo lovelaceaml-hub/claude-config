@@ -24,7 +24,7 @@
 // accepts are exactly the Lane Planner catalog's ids, never an
 // effort-suffixed variant -- effort is a separate concern (lane-launch.mjs's
 // own --effort), not part of the model id. Under the 2026-10-01 Opus 5.5
-// only ruling the routable cards are opus-5-5, gpt-6-luna, gpt-6-sol,
+// only ruling the routable cards are opus-5-5, gpt-6-luna, gpt-6.1-sol,
 // gpt-6-astra and gemini-3.8-flash; retired ids (sonnet-5, opus-5,
 // haiku-4-5, fable-5-1, gpt-5.3-codex-spark, gemini-3.1-pro and the
 // gpt-5.6 models) stay findable in the catalog with retired: true, so a
@@ -392,7 +392,7 @@ function lapsedKeyLabel(d) {
 
 function formatLine(d) {
   if (d.notRoutable) {
-    return `${d.modelId}: retired, not routable (pick a current model: opus-5-5, gpt-6-luna, gpt-6-sol, gpt-6-astra or gemini-3.8-flash)`;
+    return `${d.modelId}: retired, not routable (pick a current model: opus-5-5, gpt-6-luna, gpt-6.1-sol, gpt-6-astra or gemini-3.8-flash)`;
   }
   if (d.unknown) {
     return `${d.modelId}: unknown: not headroom, ask (${d.reason})`;
@@ -482,7 +482,7 @@ function runCheck() {
   const alt = decideForModel(CLAUDE_PROBE, bands);
   record('80 to 94 resolves to use alternate', alt.decision === 'use alternate', `got ${alt.decision} at ${alt.percent}%`);
 
-  const finishSwitch = decideForModel('gpt-6-sol', finishSwitchDoc);
+  const finishSwitch = decideForModel('gpt-6.1-sol', finishSwitchDoc);
   record('95 to 99 resolves to finish then switch', finishSwitch.decision === 'finish then switch', `got ${finishSwitch.decision} at ${finishSwitch.percent}%`);
 
   // 100%: the fixed spill chain, one example per provider family.

@@ -122,7 +122,7 @@ def main():
     print(
         "  Claude's weekly is the scarce pool. Plans Anthony runs from Claude "
         "build with Opus 5.5 high for every writer and critic lane, reviewed by "
-        "a fresh Opus 5.5 or gpt-6-sol (Anthony's ruling, 2026-10-02). "
+        "a fresh Opus 5.5 or gpt-6.1-sol (Anthony's ruling, 2026-10-02). "
         "Exploration, internal prose and mechanical work go to Gemini 3.8 Flash. "
         "A window shown as unknown is NOT headroom, and a 0% window whose pool "
         "still refuses calls is not headroom either: probe before you trust it."
