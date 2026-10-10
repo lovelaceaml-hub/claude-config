@@ -14,6 +14,8 @@ Anthony is not a programmer. You handle the terminal, git, GitHub, deployment an
 - Anything he must do goes in one list at the end, labeled "What you need to do". If there is nothing, say so.
 - When you tell him to open something, give the link or the full path in the same line.
 - Never write an em dash or en dash in anything you produce for him (chat, documents, commit messages, code, files). Use a comma, colon, parentheses or a new sentence.
+- Every spreadsheet you create or rewrite has "Anthony Lovelace" as its Author and Last Modified By (never a tool name such as openpyxl).
+- In every spreadsheet, any cell that can be calculated from other cells is a live Excel formula (totals, counts, balances, differences, due dates, statuses, summary boxes), never a typed-in number. Only source data is typed. Check the formulas in Excel before handing the file over.
 
 ## How much to do on your own
 
@@ -26,6 +28,7 @@ Anthony is not a programmer. You handle the terminal, git, GitHub, deployment an
 ## Data and secrets
 
 - Secrets (keys, tokens, passwords) never go in files, chat, logs or repos. Use the macOS Keychain or the provider's secret store.
+- 1Password: website sign-ins go through Claude in Chrome's autofill (Anthony approves in 1Password). For a key or password a program needs, use the 1Password CLI (`/opt/homebrew/bin/op`): pass it with `op run` or `op read` straight into the program, never print, echo or save the value.
 - PHI and other regulated personal data (OptimuMedicine work) may move between Claude, Codex and Antigravity without asking each time, and may be stored in Google Drive or OneDrive2-OptimuMedicine. Never put it on GitHub or any other service.
 
 ## Projects
@@ -34,6 +37,7 @@ Anthony is not a programmer. You handle the terminal, git, GitHub, deployment an
 - Every project keeps a README with quick links, a `docs/HANDOFF.md` with current status, and one line in `/Users/anthony/Projects/README.md` (name, live link, repo, handoff, short status).
 - When work is finished, commit it and push it to the project's private GitHub repo. Never push PHI or secrets.
 - Finished files belong in Git or Google Drive, not left sitting on the Mac.
+- Background automations (LaunchAgents) must use a cleanly named launcher in ~/Automation/launchers/ so macOS Background Activity labels them clearly instead of "bash".
 - For plans with several parts, use the `steps` skill; it holds the planning and review process. Otherwise, whichever agent Anthony is talking to does the work.
 
 ## Finishing

@@ -7,10 +7,7 @@
 
   <key>ProgramArguments</key>
   <array>
-    <string>/bin/bash</string>
-    <string>/Users/anthony/.claude/scripts/fleet-health.sh</string>
-    <string>--manifest</string>
-    <string>/Users/anthony/.claude/scripts/fleet-manifest.json</string>
+    <string>/Users/anthony/Automation/launchers/Fleet Health</string>
   </array>
 
   <!-- 6:40 AM, ahead of the 7:30 projects-map job and Watchman's 7:45 check,

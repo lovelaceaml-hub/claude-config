@@ -6,8 +6,7 @@
   <string>com.anthony.ai-system-audit</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/bin/bash</string>
-    <string>/Users/anthony/.claude/scripts/run-monthly-audit.sh</string>
+    <string>/Users/anthony/Automation/launchers/AI System Audit</string>
   </array>
   <key>WorkingDirectory</key>
   <string>/Users/anthony/Projects</string>
