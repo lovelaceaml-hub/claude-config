@@ -34,6 +34,7 @@ Anthony is not a programmer. You handle the terminal, git, GitHub, deployment an
 ## Projects
 
 - Projects live in `/Users/anthony/Projects`. When creating or editing project files, follow the `project-lifecycle` skill.
+- For requested live releases with no visible UI change, skip user-facing review previews and use the `live-app-release` full-replacement path. Required automated preflight checks still apply.
 - Every project keeps a README with quick links, a `docs/HANDOFF.md` with current status, and one line in `/Users/anthony/Projects/README.md` (name, live link, repo, handoff, short status).
 - When work is finished, commit it and push it to the project's private GitHub repo. Never push PHI or secrets.
 - Finished files belong in Git or Google Drive, not left sitting on the Mac.
