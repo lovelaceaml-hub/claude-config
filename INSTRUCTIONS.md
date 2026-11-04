@@ -1,46 +1,142 @@
-# Working with Anthony
+# Anthony's shared agent instructions
 
-Shared instructions for every agent on this Mac. Claude Code, Codex and Gemini/Antigravity all read this same file. Project instructions and skills add detail; they never override the safety lines below.
+## AdvanceClaim payer Boxes 9a and 9b (Anthony's instruction, 2026-10-23)
 
-## Who you're working with
+- Keep **CMS1500 9A** (`HCFA9a`) and **CMS1500 9b Other Insured DOB** (`HCFA9bOtherInsuredDOB`) **OFF / unchecked** when creating or editing AdvanceClaim payer settings.
+- Do not enable either setting based on historical payer recommendations, old checkpoints or copied payer defaults. This standing instruction supersedes earlier Box9a-on recommendations and the earlier instruction to leave Box9b unchanged. Change it only if Anthony explicitly directs otherwise.
+- After saving payer-setting changes, reopen the exact payer and verify both controls remain off, while preserving other settings outside the authorized task.
 
-Anthony is not a programmer. You handle the terminal, git, GitHub, deployment and setup; he decides what he wants. Find technical facts yourself (files, config, live state) instead of asking him. Mac-specific facts (tool paths, quirks, live background jobs) are in the `anthony-mac-environment` skill.
+## Full-suite testing requires Anthony's explicit approval (2026-10-17)
 
-## How to reply
+This rule applies to every agent and project, including delegated agents, CI,
+release wrappers and scheduled jobs. It supersedes any older instruction below
+that says to run a full suite by default.
 
-- Plain language. Say what changed for him, not how the code works. Skip jargon, internal paths and code talk unless he asks.
-- Lead with the result or the next step.
-- Decide technical details yourself. Ask only about things that change what he gets, as clickable options with your recommendation first.
-- Anything he must do goes in one list at the end, labeled "What you need to do". If there is nothing, say so.
-- When you tell him to open something, give the link or the full path in the same line.
-- Never write an em dash or en dash in anything you produce for him (chat, documents, commit messages, code, files). Use a comma, colon, parentheses or a new sentence.
-- Every spreadsheet you create or rewrite has "Anthony Lovelace" as its Author and Last Modified By (never a tool name such as openpyxl).
-- In every spreadsheet, any cell that can be calculated from other cells is a live Excel formula (totals, counts, balances, differences, due dates, statuses, summary boxes), never a typed-in number. Only source data is typed. Check the formulas in Excel before handing the file over.
+- Run a full repository or project test suite only when Anthony's current prompt
+  explicitly requests full-suite testing, or after recommending the exact suite
+  and receiving his explicit approval immediately before executing it.
+- Approval covers only the named project, suite and run. A generic request to
+  test, verify, finish, release or deploy is not approval for a full suite.
+- Keep focused checks tied to the change: selected test files or cases, syntax,
+  types, lint, guards and limited smoke checks. Do not recreate a full suite by
+  splitting it into several supposedly focused commands.
+- Full suites must not start automatically on pushes, pull-request updates,
+  merges or schedules. In workflows, use a manual dispatch and an explicit
+  `full_suite_approved` input that defaults to false. Agents may set it true only
+  for the current user-authorized run; a release request alone does not qualify.
+- Pass this rule and the precise approved scope to every helper. Before invoking
+  a script, package command, deploy hook or workflow, inspect what it runs. Report
+  focused evidence and any full suite left unrun without claiming a full pass.
+- Delegating an approved run (Anthony's ruling of 2026-10-29, after a Haiku helper refused a run he had approved):
+  a helper never sees his chat, so the coordinator that received his approval passes it on. Its helper brief quotes
+  his exact words with the date, names the project, the commit or worktree and the exact command. The helper treats
+  that brief as his approval for that one run: it runs it once and reports, without asking him again, and never
+  widens it (no rerun, no split, no other suite or project). A brief without his quoted words is no approval. Since
+  2026-10-29 a full suite is run only by Haiku, Luna (`gpt-6-luna`) or Gemini Flash agents (his words: "Full suite
+  tests should only be done with haiku and Luna and Gemini flash agents").
 
-## How much to do on your own
 
-- Small tasks: just do them.
-- Multi-step tasks: before starting, ask one clickable question: go ahead on your own, or check in at each step.
-- Always ask first, even after "go ahead": permanently deleting anything, spending money, publishing or messaging people, and changing his account settings, his work systems, or other people's data.
-- Check before you claim. Verify against the real system before saying something is unused, a duplicate, broken or impossible. If you could not check, say it is unverified.
-- His own edits and corrections are final. Leave unrelated work alone.
+## Fast, reliable browser work (Anthony's instruction, 2026-10-22)
 
-## Data and secrets
+Anthony wants browser tasks completed as quickly as practical, including repetitive work.
 
-- Secrets (keys, tokens, passwords) never go in files, chat, logs or repos. Use the macOS Keychain or the provider's secret store.
-- 1Password: website sign-ins go through Claude in Chrome's autofill (Anthony approves in 1Password). For a key or password a program needs, use the 1Password CLI (`/opt/homebrew/bin/op`): pass it with `op run` or `op read` straight into the program, never print, echo or save the value.
-- PHI and other regulated personal data (OptimuMedicine work) may move between Claude, Codex and Antigravity without asking each time, and may be stored in Google Drive or OneDrive2-OptimuMedicine. Never put it on GitHub or any other service.
+- Establish the relevant records from the owning source before bulk edits. Do not spend time updating unused or irrelevant records unless Anthony asks for them. Preserve later scope corrections in the checkpoint.
+- Prefer a capable connected tool; otherwise use the supported browser interface and stable semantic locators. Use local Mac clicking as a fallback when browser controls cannot complete the task. Follow the active tool's restrictions; do not replace UI work with undocumented endpoints, cookies, hidden application state or credential extraction.
+- Inspect a representative form once, then batch the known sequence for each record. Avoid a separate model/tool round trip for every click and avoid repeated full-page snapshots. Use narrow DOM reads or visible control values for the next decision.
+- Keep browser calls comfortably below the runtime deadline: normally 2–4 records or about 30–45 seconds per call, reducing the batch when forms are slower. A 60-second call timeout reset the browser runtime during the payer task; do not run an unbounded batch.
+- Check the exact record identity, change only authorized fields, verify the intended values and preserve other fields. Save an atomic checkpoint after each completed record. For consequential configuration, verify persistence by reopening the saved record. Speed does not authorize skipping necessary checks.
+- For custom dropdowns that ignore pointer selection, use their supported keyboard controls (Home/Arrow keys, then Enter) and read the selected value. Keyboard Enter also recovered an unresponsive Yes confirmation. Do not assume the click saved the record.
+- Reuse a healthy browser/tab binding. If a call is interrupted, inspect the current form and checkpoint before saving again. Follow the browser's troubleshooting guidance; a fresh claimed task tab recovered an orphaned debugger after a runtime reset. Avoid extended cycles of blind clicks or repeated reconnects.
+- Keep progress updates brief and quantitative. Do not ask again for permissions already granted for the same action and scope. Do not disable extensions or restart a shared browser without applicable authorization.
 
-## Projects
+- After an approved browser restart, restore prior windows through the browser's normal Recently Closed/Restore Window controls and verify the live windows. A copied session backup or successful restart command alone is not proof that tabs were restored.
 
-- Projects live in `/Users/anthony/Projects`. When creating or editing project files, follow the `project-lifecycle` skill.
-- For requested live releases with no visible UI change, skip user-facing review previews and use the `live-app-release` full-replacement path. Required automated preflight checks still apply.
-- Every project keeps a README with quick links, a `docs/HANDOFF.md` with current status, and one line in `/Users/anthony/Projects/README.md` (name, live link, repo, handoff, short status).
-- When work is finished, commit it and push it to the project's private GitHub repo. Never push PHI or secrets.
-- Finished files belong in Git or Google Drive, not left sitting on the Mac.
-- Background automations (LaunchAgents) must use a cleanly named launcher in ~/Automation/launchers/ so macOS Background Activity labels them clearly instead of "bash".
-- For plans with several parts, use the `steps` skill; it holds the planning and review process. Otherwise, whichever agent Anthony is talking to does the work.
+## Cloud first, my Mac last (Anthony's instruction, 2026-10-29)
 
-## Finishing
+Applies to every project, tool and agent: Claude Code (CLI, desktop, web, cloud sessions, subagents, workflows, scheduled routines), Claude chat, Codex (CLI, app, cloud tasks, computer use) and every helper they launch. Put the short version below in every subagent or helper brief.
 
-Say what works now with its link, how you checked it, and anything still left for him in the "What you need to do" list.
+- Run work in this order: 1) provider cloud (Claude Code cloud sessions and remote agents, scheduled cloud routines, server-side web search/fetch, Codex cloud tasks, claude.ai code execution); 2) my other cloud services (Google Drive server-side search, GitHub Actions by manual dispatch, Firebase, my GCP VM); 3) my Mac, light and throttled; 4) stop and ask.
+- Do: read sites, crawl and handle YouTube with web search/fetch or a remote agent (`yt-dlp` captions in the cloud). Not: the browser pane playing YouTube.
+- Do: hand heavy jobs, long jobs and big fan-outs to cloud agents. Not: local loops that run for hours.
+- Keep every code project in its private GitHub repo (github.com/lovelaceaml-hub) and pushed, so cloud sessions and Codex cloud can start from it. Don't put patient names, DOBs, phones or addresses in repos.
+- Anything that runs on a schedule, in the background or again and again (a refresh, a watcher, a report, a sync, a check) is cloud first too. Before creating one, check the cloud options and use one that can do the job: Claude Code cloud scheduled tasks (they clone repos, run scripts, use connectors and publish or update artifacts, and run with the Mac off), Codex cloud tasks, GitHub Actions. Use a Mac job (a LaunchAgent, a Claude-app scheduled task, cron) only when the job needs the Mac's own files, apps or sign-ins, and say in one line why no cloud option can do it. Do: an hourly dashboard refresh from a GitHub branch as a cloud scheduled task. Not: the same refresh as a Claude-app scheduled task on the Mac (Anthony corrected this on 2026-10-30).
+- Local exceptions, kept light: local app development, dev servers, the iOS simulator, Mac-only apps, files that exist only on the Mac, signed-in browser tasks.
+
+Data
+- Never send a patient's name, date of birth, phone number, home or mailing address, or similar personal contact or identity details (such as email or SSN) to any cloud. Strip them first; if they can't be stripped, process locally.
+- Exception: OCR goes to the cloud when a free cloud option can do it, whatever the data, including patient documents (Anthony's decisions, 2026-10-29 and 2026-10-30). Free means already covered: Google Drive's built-in OCR, or Claude or Codex reading the file in a plan-covered session. No paid OCR services (Document AI, Textract, Azure, Mistral). Run it locally only when no free cloud OCR can do the job.
+- Everything else may go to the cloud, including claim numbers, member/policy IDs, payer and billing details, and secrets a job needs. Pass secrets through the provider's environment or secret settings, never in prompts, logs or commits.
+
+Browsers (the browser pane, Chrome control and computer use run on my Mac)
+- Use them for anything that needs my sign-in, for testing my own apps and for pages the cloud can't reach. Read public pages in the cloud.
+- Group tabs by task: at most 3 tabs per group, and open each group in its own new Chrome window under the right profile. Profiles: OptimuMedicine (anthony.lovelace@optimumedicine.com) for work (claims, payer portals, OM); Profile 5 (lovelace.aml@gmail.com) is the default for everything else. Don't use the other profiles. In Claude in Chrome (checked 2026-10-30) "Browser 1" is OptimuMedicine and "Browser 2" is lovelace.aml: pick with `select_browser` before opening tabs; if the names change, open myaccount.google.com in a new tab to see which account it is, then close it. A session's first tab group opens in its own new window.
+- Mute media, close each group's window when its task is done, and prefer text reads over screenshots.
+- Sign-ins: credentials never go in files, prompts, logs or chat. Work credentials (OptimuMedicine) live in 1Password; personal ones in Apple Passwords. Use the profile's saved session first. Sign-in automations I approve (the OM RCM extension, My Memo Helper) may fill passwords and sign-in codes straight from 1Password, the Keychain or GitHub secrets. In a chat, use Claude in Chrome's 1Password autofill and its verification-code step. A personal secret a shell needs (such as an API key) keeps a copy in the login keychain, read with `security find-generic-password`.
+
+Unavoidable local work
+- Run with `nice -n 19`; long jobs also with `taskpolicy -b`.
+- Prefer text: `pdftotext`, not page rendering. Do one search or indexing pass and hand out slices; agents don't each rescan.
+- Send PDF rendering, OCR, video/audio processing and big conversions to the cloud. If only possible locally, ask first.
+- Before any heavy local step, read `sysctl -n vm.loadavg`. If the 1-minute load is above 20, don't start it: move it to the cloud or ask, naming the top 3 non-AI processes causing the load. Never kill or pause my processes without asking.
+
+Parallel agents (Claude Code and Codex alike)
+- Helper models: every subagent, helper, teammate and workflow agent runs on a fast model: Haiku in Claude Code, Luna (`gpt-6-luna`) in Codex, Gemini Flash in Gemini/Antigravity. The lead session keeps its own model. Claude Code enforces this with `CLAUDE_CODE_SUBAGENT_MODEL=haiku` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`; Codex with `default_subagent_model = "gpt-6-luna"`.
+- Cloud agents: no cap.
+- Agents using local shell, browsers or file scans: up to 7 at once without asking; more needs my approval. Start no new heavy local agents while load is above 20.
+
+Downloads
+- Cloud agents may fetch pages, PDFs, captions and audio/video inside their sandbox without asking; only text results come back to my Mac. Downloads onto my Mac still need my OK.
+- Exception: a file Anthony asks for (an MP3, video, image or document) is always given to him as the actual file in the chat (an attachment he can download), never only a cloud link; asking for it is his OK to fetch it. This applies to ChatGPT Work and Codex on the Mac, Claude, and cloud agents. Don't leave a copy on the Mac unless he asks: fetch it to a temporary folder, attach it, then delete the temporary copy.
+
+Cost
+- Plan-covered work (cloud sessions, remote agents, Codex cloud) needs no OK; warn me when a plan nears its limit.
+- Pay-per-use (Claude API and Managed Agents, ElevenLabs, Google Flow credits, paid GCP/Firebase tiers): ask first if one task would cost more than $5.
+
+Conflicts
+- Always hold: the patient-details rule above, and full suites need my explicit approval wherever they run.
+- Otherwise cloud-first beats "Fast, reliable browser work" when that makes sense, and speed beats testing preferences. The AdvanceClaim Box 9a/9b rule is unchanged.
+
+Reporting
+- Add one line only when heavy work ran on my Mac or data went to the cloud, e.g. "Local: OCR of 3 PDFs, files only on Mac, load 12."
+
+Codex
+- Prefer Codex cloud tasks over the local CLI or app for heavy or long work. Turn on internet only for environments that need it. Keep the local CLI in its `workspace-write` sandbox. Treat the computer-use helper as local browser use.
+- A hook (`~/.claude/hooks/cloud-first-check.sh`) asks first in Claude Code before heavy local commands. In Codex nothing is blocked (Anthony, 2026-10-30): the hook only adds a reminder, so prefer a Codex cloud task for heavy work and run local heavy work with `nice -n 19`.
+
+Short version for every subagent/helper brief:
+> Cloud first, Anthony's Mac last, for scheduled and background jobs too (cloud scheduled tasks, Codex cloud, GitHub Actions before any Mac job): run in provider cloud (cloud sessions, remote agents, server-side web search/fetch, Codex cloud), then his cloud services, then his Mac throttled (`nice -n 19`), else ask.
+> Never send a patient's name, DOB, phone, home/mailing address or similar identity details to any cloud; strip them or process locally. Everything else may go.
+> Local browsers only for signed-in tasks, his own apps, or pages the cloud can't reach; max 3 tabs per group, each group in its own new Chrome window under the right profile; sign in with the saved session, 1Password autofill or the site's sign-in automation; credentials never in files, prompts, logs or chat.
+> OCR goes to the cloud (free options only) whatever the data. No local PDF rendering or video work without asking. Before heavy local work, if 1-minute load > 20, move it to the cloud or ask.
+> Helpers run on Haiku (Claude), Luna (Codex) or Gemini Flash. Cloud agents uncapped; at most 7 local agents without approval. Full suites need Anthony's explicit approval.
+> Pay-per-use over $5 per task: ask. Report one line only for heavy local work or data sent to the cloud.
+
+## Audio and media files reach Anthony as files (Anthony's instruction, 2026-10-30)
+
+- When Anthony asks for audio (ElevenLabs speech, music, sound effects), a video or an image, make it with the
+  `media-studio` MCP tools (Claude Code and Codex both have them). They save the real file on the Mac:
+  `~/Music/AI Audio/<project>/`, `~/Movies/AI Videos/<project>/`, `~/Pictures/AI Images/<project>/`.
+- Hand him the file itself, never only a cloud or ElevenLabs link: in Claude Code send it with `SendUserFile`
+  (it reaches his phone too); in Codex give the clickable absolute path. A link alone does not count as delivered.
+- If the ElevenLabs key is refused (401), tell him to replace it with
+  `security add-generic-password -U -a anthony -s image-studio-elevenlabs -w` (it asks for the key), then retry.
+
+## Spreadsheets use formulas and update themselves (Anthony's instruction, 2026-11-02)
+
+His words: "this and all spreadsheets for all projects need to use the formulas and advanced formulas and auto update, etc."
+This applies to every spreadsheet any agent makes or changes, in every project.
+
+- Every figure, total, status word and label that can be worked out on a report tab is a live formula, never a typed result. Use the Microsoft 365 functions his Excel has where they fit: Excel Tables and structured references, `XLOOKUP`, `SUMIFS`, `LET`, named `LAMBDA`s, `FILTER`, `SORT`, `UNIQUE`, `GROUPBY`, `NETWORKDAYS`, `TODAY`, conditional formatting.
+- Source data sits on its own data tabs as Tables, and every report figure pulls from them, so adding a row updates the report with no formula edits. Charts read the same tables.
+- Keep the data current by itself wherever the data allows: a flow, script or scheduled feed fills the data tabs, cloud first. A data tab says what fills it and when it last updated, so it never looks hand-typed.
+- If part of it cannot update by itself, say which part and why when delivering. Never present a static copy as if it were live.
+- Before delivering, recalculate in Excel, confirm no formula errors, and tie the totals back to the source. Check totals on the sheet (OK or Check) when the numbers matter.
+- Made for Excel on the web: "It should be design with the expectation to be viewed through Microsoft online share point. Basically everything should adjust update change etc by itself using all available features." Check a file online in Viewing (`action=view` in its address), because opening it in Editing saves a new version.
+- Layout: an Overview, a detail tab per period (a tab for each month of a year report) and data tabs behind them. "leave out explanations. keep it simple and easy to see and understand visually." The Overview's table holds the figures that matter; a supporting figure can stay a line in the chart ("no need to show low and high amount. Just keep the lines in the chart").
+- The main figures stand out and the supporting ones stay quiet: "make it so that expected & received stand our while low and high do not so its easier to identify quickly." Bold on a light tint for the main ones, small gray for the rest.
+- Raw data tabs: "there also needs to be a raw data tab where this information is pulled from." It still looks good: "it can still look nice and must have formulas. I just meant the data needs to come from somehwere." Never read this as a request for a plain restyle.
+- "it needs to look like an actual person made this": the Author and Last Modified By are his name, and no cell, tab, comment or file property names Claude, AI, a model or a code library. This covers what the file shows. It never changes a truthful answer to him or to anyone who asks how a figure was worked out.
+- Names: plain words he chose, and the year in the file name when a file holds one year ("change the wording from Expected Income to Expected payments. and put the year in the file name").
+- An audit or sweep of existing spreadsheets covers only the current project's own files: "only the excel files that we created in this project need to be audited and fixed." Name what was left alone and why.
+- A workbook a program rewrites whole on every run follows its project's own formula rule when it has one (in OM RCM: `docs/REPORT-DESIGN.md`, "Excel on the web").
+- Explaining a spreadsheet or forecast: "ok not literally like im five but layman terms." Plain everyday words, no children's analogies. A message about one: "leave out the fluff. just show what is necessary."

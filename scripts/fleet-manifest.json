@@ -46,17 +46,6 @@
       "owner_note": "run-monthly-audit.sh appends the heartbeat line itself; monthly (Day 1, 10:00), 43200 min is a 30-day approximation; stale_after from Watchman config.json (840h)"
     },
     {
-      "label": "com.anthony.projects-map",
-      "evidence": {
-        "kind": "heartbeat",
-        "path": "/Users/anthony/Automation/heartbeats.jsonl",
-        "job": "projects-map"
-      },
-      "cadence_minutes": 1440,
-      "stale_after_minutes": 1800,
-      "owner_note": "generate-projects-map.py writes its own heartbeat line; daily 07:30; stale_after from Watchman config.json (30h)"
-    },
-    {
       "label": "com.anthony.watchman",
       "evidence": {
         "kind": "heartbeat",
@@ -196,17 +185,6 @@
       "owner_note": "Lane Z glue, plan 2026-09-10-stale-fleet-jobs: evidence moved from log_mtime to the heartbeat the job now writes on every exit path. The old log_mtime check read *.out.log while Python logging wrote *.err.log, so a crash never touched the watched file and this job read healthy while it was failing all 694 rebuilds. Schedule moved daily to weekly (Saturday 02:00) per Q5 = A; cadence 10080, stale_after 12000 leaves room for one missed week before it goes red."
     },
     {
-      "label": "com.anthony.browser-shield.refresh-watv-truth",
-      "evidence": {
-        "kind": "heartbeat",
-        "path": "/Users/anthony/Automation/heartbeats.jsonl",
-        "job": "browser-shield-refresh-watv-truth"
-      },
-      "cadence_minutes": 10080,
-      "stale_after_minutes": 12000,
-      "owner_note": "Lane Z glue, plan 2026-09-10-stale-fleet-jobs: heartbeat evidence instead of log_mtime, for the same *.out.log versus *.err.log reason. Schedule moved daily to weekly (Saturday 03:30) per Q5 = A."
-    },
-    {
       "label": "com.anthony.browser-shield.watv-emergency-archive",
       "evidence": {
         "kind": "heartbeat",
@@ -227,15 +205,6 @@
       "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the plist copy) HTTP daemon that logs mainly at startup, so log_mtime cannot show current health; evidence is now launchctl list com.anthony.browser-shield.helper reporting a PID, checked every run instead of trusted from a stale mtime"
     },
     {
-      "label": "com.anthony.personal-flow",
-      "evidence": {
-        "kind": "launchd_running"
-      },
-      "cadence_minutes": null,
-      "stale_after_minutes": null,
-      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the plist copy) uvicorn daemon that logs mainly at startup and on request; evidence is now launchctl list com.anthony.personal-flow reporting a PID, not its quiet log file"
-    },
-    {
       "label": "com.anthony.personal-plaud",
       "evidence": {
         "kind": "log_mtime",
@@ -246,22 +215,13 @@
       "owner_note": "the plist's own StandardOutPath; KeepAlive uvicorn daemon with observed daily request traffic, so stale_after matches Watchman config.json default (30h) rather than the generous idle-daemon threshold"
     },
     {
-      "label": "com.anthony.preaching-companion",
-      "evidence": {
-        "kind": "launchd_running"
-      },
-      "cadence_minutes": null,
-      "stale_after_minutes": null,
-      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the plist copy) pilot server that logs mainly at startup; evidence is now launchctl list com.anthony.preaching-companion reporting a PID"
-    },
-    {
       "label": "com.anthony.video-transcriber",
       "evidence": {
-        "kind": "launchd_running"
+        "kind": "manual"
       },
       "cadence_minutes": null,
       "stale_after_minutes": null,
-      "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the plist copy) helper server that logs mainly at startup; evidence is now launchctl list com.anthony.video-transcriber reporting a PID"
+      "owner_note": "Starts when Chrome asks and exits after 10 idle minutes since 2026-11-03, so no running process is normal."
     },
     {
       "label": "com.anthony.ai-usage-app",
@@ -328,16 +288,6 @@
       "cadence_minutes": 10080,
       "stale_after_minutes": 14400,
       "owner_note": "Added 2026-10-14. sabbath_weekly.py writes its own heartbeat under job wmc-sabbath-weekly. Daily 10:00 AM calendar job that only works (and only writes a heartbeat) on Monday, or on a later day when Monday's run did not succeed; a not-due day writes nothing, so cadence is weekly and stale_after is 10 days. Failures write ok false and raise a Heads Up dialog."
-    },
-    {
-      "label": "com.anthony.fleet-health",
-      "evidence": {
-        "kind": "log_mtime",
-        "path": "/Users/anthony/Library/Logs/fleet-health.log"
-      },
-      "cadence_minutes": 1440,
-      "stale_after_minutes": 1800,
-      "owner_note": "this health check's own LaunchAgent template (scripts/launchagents/com.anthony.fleet-health.plist), daily 06:40; installed and bootstrapped by the Lane 6 coordinator at integration, so this evidence file will not exist until the first real run after that"
     },
     {
       "label": "com.anthony.mymemo-online-mission",
@@ -418,6 +368,17 @@
       "cadence_minutes": null,
       "stale_after_minutes": null,
       "owner_note": "ruling 2 (decisions/2026-09-10T15-45Z-L0-rulings.md): KeepAlive true (confirmed in the installed plist) app run directly by launchd (/Applications/Menu Launchers.app), so unlike the RunAtLoad-only manual entries it holds a launchd PID; its StandardErrorPath log (menu-launchers.log) is written only on irregular events, so evidence is launchctl list com.anthony.menu-launchers reporting a PID"
+    },
+    {
+      "label": "com.anthony.github-check",
+      "evidence": {
+        "kind": "heartbeat",
+        "path": "/Users/anthony/Automation/heartbeats.jsonl",
+        "job": "github-check"
+      },
+      "cadence_minutes": 10080,
+      "stale_after_minutes": 12000,
+      "owner_note": "agent-config/scripts/github-check.sh appends its own heartbeat (weekly, Sunday 09:00); added 2026-10-30"
     }
   ]
 }

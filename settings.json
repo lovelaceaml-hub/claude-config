@@ -1,5 +1,10 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "2000",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
+    "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"
+  },
   "permissions": {
     "allow": [
       "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest env:*)",
@@ -11,11 +16,12 @@
       "mcp__claude-in-chrome__get_page_text",
       "mcp__claude-in-chrome__find",
       "mcp__claude-in-chrome__form_input",
-      "mcp__claude-in-chrome__computer"
+      "mcp__claude-in-chrome__computer",
+      "Bash(curl -s -X POST https://api.supabase.com/v1/projects/cvuwdlmlukepwfffpgdu/database/query:*)"
     ],
     "defaultMode": "auto"
   },
-  "model": "fable[1m]",
+  "model": "opus",
   "hooks": {
     "SessionStart": [
       {
@@ -25,6 +31,128 @@
             "command": "/usr/bin/python3 /Users/anthony/.claude/scripts/pool-status-hook.py",
             "timeout": 10,
             "statusMessage": "Reading provider pools"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=SessionStart&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=UserPromptSubmit&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anthony/.claude/hooks/cloud-first-check.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=PreToolUse&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=PostToolUse&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=PostToolUseFailure&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=Notification&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=Stop&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=StopFailure&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \"http://localhost:8765/hook?event=SessionEnd&client=logi-claude-desktop\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 330 -X POST --data-binary @- \"http://localhost:8765/permission?event=PermissionRequest&client=logi-claude-desktop\"; exit 0",
+            "timeout": 330
           }
         ]
       }
@@ -60,12 +188,18 @@
     }
   },
   "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "autoMode": {
     "allow": [
-      "$defaults"
+      "$defaults",
+      "Anthony has authorized merging his own pull requests in lovelaceaml-hub repositories and deploying or releasing his own apps (firebase deploy, gh workflow run, vercel deploy) whenever he asks for it.",
+      "Anthony has given standing authorization (2026-10-02) for the agent to do any setup a task he asked for needs in his own Google Cloud and Firebase projects (lv-zion-duties and his other projects): enabling APIs, and granting IAM roles, including Service Account Token Creator, to his own service accounts and to his own user alovelace144@gmail.com.",
+      "Service accounts in Anthony projects, such as lv-zion-worship@lv-zion-duties.iam.gserviceaccount.com, are the agent own logins, created by agents for this work. Impersonating them or minting their access tokens to do a task Anthony asked for is authorized and is not credential exploration.",
+      "Anthony authorizes the agent to read and write his apps live Firestore data and app settings (for example app/settings in lv-zion-duties) with admin scripts using his own gcloud credentials, and to read and write the Google Sheets his apps are connected to, when carrying out something he asked for.",
+      "Anthony wants the agent to save his rules and corrections to its memory files under ~/.claude/projects/*/memory whenever he asks."
     ],
     "soft_deny": [
       "$defaults"
