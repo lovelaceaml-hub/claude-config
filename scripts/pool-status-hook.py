@@ -3,7 +3,7 @@
 
 Convenience for Claude sessions ONLY. It cannot bind Codex or Antigravity,
 so it is not the enforcement mechanism for routing; the runtime-neutral
-record is ~/.claude/skills/steps/references/routing.md. This just means a
+record is the Helper models rule in the global rules. This just means a
 Claude chat opens already knowing which pools have headroom.
 
 Design rules, in order of importance:
@@ -23,7 +23,6 @@ import sys
 
 STATUS = "/Users/anthony/Projects/ai-usage-dashboard/data/status.json"
 DASHBOARD = "http://127.0.0.1:8990"
-ROUTING = "~/.claude/skills/steps/references/routing.md"
 ROOT = "/Users/anthony/Projects"
 STALE_SECONDS = 600
 
@@ -115,15 +114,13 @@ def main():
         if friendly and countdown and soonest is None and float(util) > 0:
             soonest = "%s refills %s (%s)" % (label, friendly, countdown)
 
-    print("Pool status (fresh, %s) -- routing table: %s" % (generated, ROUTING))
+    print("Pool status (fresh, %s)" % generated)
     print("  " + " | ".join(lines))
     if soonest:
         print("  " + soonest)
     print(
-        "  Claude's weekly is the scarce pool. Plans Anthony runs from Claude "
-        "build with Opus 5.5 high for every writer and critic lane, reviewed by "
-        "a fresh Opus 5.5 or gpt-6.1-sol (Anthony's ruling, 2026-10-02). "
-        "Exploration, internal prose and mechanical work go to Gemini 3.8 Flash. "
+        "  Which model a helper uses comes from the Helper models rule in the "
+        "global rules, not from this message. "
         "A window shown as unknown is NOT headroom, and a 0% window whose pool "
         "still refuses calls is not headroom either: probe before you trust it."
     )

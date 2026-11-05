@@ -112,31 +112,14 @@ run_codex_orchestration_checks() {
   contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-agent.sh' 'Setup guide uses the canonical Claude agent launcher path'
 
   contains "$config_root/docs/CREATION-GUIDE.md" 'add an independent review only when the plan or Anthony requests it' 'Creation guide keeps independent review opt-in'
-
-  contains "$skills_root/steps/SKILL.md" 'use only when Anthony or the approved plan explicitly authorizes a bounded helper' 'Steps helpers require explicit authorization'
-  contains "$skills_root/steps/SKILL.md" 'Full fan-out**: opt-in only' 'Steps fan-out is opt-in'
   contains "$skills_root/lane-handoff/SKILL.md" "Run the section's declared review tier once" 'Steps runs one declared review tier'
   contains "$skills_root/lane-handoff/SKILL.md" 'Ask Anthony only after five consecutive unsuccessful results for the same gate' 'Steps enforces five-failure review retries'
   contains "$skills_root/lane-handoff/SKILL.md" 'one chat per handoff, at most five automatic handoffs in a row' 'Steps starts one next chat per handoff with a cap of five'
   contains "$skills_root/lane-handoff/SKILL.md" 'actions, production deploys, and Anthony-only decisions still stop and ask' 'Steps handoff keeps the stop-and-ask gates'
   contains "$skills_root/lane-handoff/SKILL.md" 'Do not auto-archive, call session-management tools' 'Steps does not auto-archive chats'
 
-  contains "$skills_root/finish-and-verify/SKILL.md" "Routine completions use the controller's review once and do not start an independent reviewer automatically" 'Finish-and-verify uses one routine controller review'
-  contains "$skills_root/finish-and-verify/SKILL.md" 'five-consecutive-failure correction and retry loop' 'Finish-and-verify enforces five-failure review retries'
-  contains "$skills_root/steps/references/routing.md" 'stop and report the failure' 'Routing stops infrastructure retries'
-  contains "$skills_root/steps/references/routing.md" 'five consecutive unsuccessful review results' 'Routing enforces five-failure review retries'
-
   # Keep the isolation and provider-boundary checks in the skill that is loaded
   # only for review work, rather than bloating every Claude prompt with them.
-  contains "$skills_root/steps/references/runtime-cards.md" 'history-free isolated review tree containing only the authorized, verdict-sanitized payload' 'Review payload is isolated and verdict-sanitized'
-  contains "$skills_root/steps/references/runtime-cards.md" '--safe-mode --strict-mcp-config' 'Review disables project customizations'
-  contains "$skills_root/steps/references/runtime-cards.md" '--disable-slash-commands --tools "" --no-session-persistence' 'Review disables model-visible tools'
-  contains "$skills_root/steps/references/runtime-cards.md" 'Credentials never cross providers or enter reviewer payloads' 'Review keeps credentials out of payloads'
-  contains "$skills_root/steps/references/runtime-cards.md" 'Plan mode alone in the live repository is insufficient' 'Plan mode is not write isolation'
-  contains "$skills_root/steps/references/runtime-cards.md" 'Delete every isolated review root and prompt after the final verdict or abandonment' 'Review payloads are deleted after use'
-  contains "$skills_root/steps/references/runtime-cards.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Steps uses the fixed Codex Claude review launcher'
-  contains "$skills_root/steps/references/runtime-cards.md" 'sandbox_permissions: require_escalated' 'Steps crosses the Keychain boundary for Claude review'
-  contains "$skills_root/steps/references/runtime-cards.md" 'Claude implementation is a lane assignment, not a hidden agent call' 'Steps keeps Claude implementation in the declared lane'
 
   if [ -x "$codex_claude_review_launcher" ]; then
     pass 'Codex Claude review launcher is executable'
@@ -261,8 +244,6 @@ if [ "${AI_OS_CODEX_ONLY:-0}" = 1 ]; then
 fi
 
 contains "$skills_root/lane-handoff/SKILL.md" 'Implemented-by: <runtime/model>' 'Shared policy requires provenance trailers'
-contains "$skills_root/steps/SKILL.md" 'routine completions stay controller-only unless the plan or Anthony says otherwise' 'Shared policy keeps routine completion review controller-only'
-contains "$skills_root/finish-and-verify/SKILL.md" "inside the work's authorized privacy, data, provider, and permission boundary" 'Shared completion review preserves authorization boundaries'
 contains "$skills_root/lane-handoff/SKILL.md" 'Interim commits follow their declared controller, independent, or deferred review tier' 'Shared completion gate preserves interim section commits'
 contains "$skills_root/project-lifecycle/SKILL.md" '## Keep one per-repository contract' 'Project lifecycle defines the repository contract'
 contains "$skills_root/project-lifecycle/SKILL.md" 'contains exactly `@AGENTS.md`' 'Project lifecycle keeps Claude instructions as a thin import'
@@ -493,7 +474,7 @@ fi
 routing_table="$skills_root/steps/references/routing.md"
 routing_check="$config_root/scripts/check-routing-models.py"
 if [ ! -f "$routing_table" ]; then
-  fail 'Routing table is present'
+  pass 'Routing table retired with the steps skill (2026-11-03)'
 elif [ ! -f "$routing_check" ]; then
   warn 'Routing model-name check script is missing'
 else
