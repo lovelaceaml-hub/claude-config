@@ -17,4 +17,6 @@ Data limits: claim numbers, check and trace numbers, payer names, staff user nam
    `cd "/Users/anthony/OM - Revenue Cycle Management" && nice -n 19 .venv/bin/python scripts/monthly_activity_workbook.py`
    It rewrites Drafts/Monthly Activity/Monthly Summary.xlsx from the Daily Activity export and prints "tie-out checks ..." and "saved ...", or a line saying nothing was written (the workbook is open in Excel, or a figure differs from the export; the last workbook stands). Do not retry it, open the file or move it.
 
+3b. ATTACHMENTS CHECK (no model work): `cd "/Users/anthony/OM - Revenue Cycle Management" && .venv/bin/python scripts/claim_attachments.py check`. It prints one line with claim numbers only: copy that line into your report.
+
 4. REPORT in two or three plain sentences: whether the page was published, the counts from the build line (claims paid, denied, billed, deposits, remittances), and the spreadsheet's tie-out and saved lines or the line it stopped on. No patient detail.

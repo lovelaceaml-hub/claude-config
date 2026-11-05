@@ -58,13 +58,13 @@ Applies to every project, tool and agent: Claude Code (CLI, desktop, web, cloud 
 - Run work in this order: 1) provider cloud (Claude Code cloud sessions and remote agents, scheduled cloud routines, server-side web search/fetch, Codex cloud tasks, claude.ai code execution); 2) my other cloud services (Google Drive server-side search, GitHub Actions by manual dispatch, Firebase, my GCP VM); 3) my Mac, light and throttled; 4) stop and ask.
 - Do: read sites, crawl and handle YouTube with web search/fetch or a remote agent (`yt-dlp` captions in the cloud). Not: the browser pane playing YouTube.
 - Do: hand heavy jobs, long jobs and big fan-outs to cloud agents. Not: local loops that run for hours.
-- Keep every code project in its private GitHub repo (github.com/lovelaceaml-hub) and pushed, so cloud sessions and Codex cloud can start from it. Don't put patient names, DOBs, phones or addresses in repos.
+- Keep every code project in its private GitHub repo (github.com/lovelaceaml-hub) and pushed, so cloud sessions and Codex cloud can start from it. Don't put patient names, DOBs, SSNs or similar identity details in repos.
 - Anything that runs on a schedule, in the background or again and again (a refresh, a watcher, a report, a sync, a check) is cloud first too. Before creating one, check the cloud options and use one that can do the job: Claude Code cloud scheduled tasks (they clone repos, run scripts, use connectors and publish or update artifacts, and run with the Mac off), Codex cloud tasks, GitHub Actions. Use a Mac job (a LaunchAgent, a Claude-app scheduled task, cron) only when the job needs the Mac's own files, apps or sign-ins, and say in one line why no cloud option can do it. Do: an hourly dashboard refresh from a GitHub branch as a cloud scheduled task. Not: the same refresh as a Claude-app scheduled task on the Mac (Anthony corrected this on 2026-10-30).
 - Local exceptions, kept light: local app development, dev servers, the iOS simulator, Mac-only apps, files that exist only on the Mac, signed-in browser tasks.
 
 Data
-- Never send a patient's name, date of birth, phone number, home or mailing address, or similar personal contact or identity details (such as email or SSN) to any cloud. Strip them first; if they can't be stripped, process locally.
-- Exception: OCR goes to the cloud when a free cloud option can do it, whatever the data, including patient documents (Anthony's decisions, 2026-10-29 and 2026-10-30). Free means already covered: Google Drive's built-in OCR, or Claude or Codex reading the file in a plan-covered session. No paid OCR services (Document AI, Textract, Azure, Mistral). Run it locally only when no free cloud OCR can do the job.
+- Patient details (Anthony, 2026-11-04, replacing the earlier rule): "it does not matter if you, claude, screenshot or have the information for some reason because you already have all the access." Reading, screenshotting or working with them in a session, local or cloud, is fine, with nothing to strip, flag, disclose or apologize for. The one limit: "avoid uploading specific patient details like name and dob and ssn to github"; similar identity details such as a phone, address or email stay off GitHub too. "onedrive is 100% fine and google drive is fine if encrypted." Don't bring the subject up: "I dont want to keep eharing about it".
+- OCR goes to the cloud when a free cloud option can do it, whatever the data, including patient documents (Anthony's decisions, 2026-10-29 and 2026-10-30). Free means already covered: Google Drive's built-in OCR, or Claude or Codex reading the file in a plan-covered session. No paid OCR services (Document AI, Textract, Azure, Mistral). Run it locally only when no free cloud OCR can do the job.
 - Everything else may go to the cloud, including claim numbers, member/policy IDs, payer and billing details, and secrets a job needs. Pass secrets through the provider's environment or secret settings, never in prompts, logs or commits.
 
 Browsers (the browser pane, Chrome control and computer use run on my Mac)
@@ -93,7 +93,7 @@ Cost
 - Pay-per-use (Claude API and Managed Agents, ElevenLabs, Google Flow credits, paid GCP/Firebase tiers): ask first if one task would cost more than $5.
 
 Conflicts
-- Always hold: the patient-details rule above, and full suites need my explicit approval wherever they run.
+- Always hold: no patient details on GitHub, and full suites need my explicit approval wherever they run.
 - Otherwise cloud-first beats "Fast, reliable browser work" when that makes sense, and speed beats testing preferences. The AdvanceClaim Box 9a/9b rule is unchanged.
 
 Reporting
@@ -105,7 +105,7 @@ Codex
 
 Short version for every subagent/helper brief:
 > Cloud first, Anthony's Mac last, for scheduled and background jobs too (cloud scheduled tasks, Codex cloud, GitHub Actions before any Mac job): run in provider cloud (cloud sessions, remote agents, server-side web search/fetch, Codex cloud), then his cloud services, then his Mac throttled (`nice -n 19`), else ask.
-> Never send a patient's name, DOB, phone, home/mailing address or similar identity details to any cloud; strip them or process locally. Everything else may go.
+> Seeing or screenshotting patient details in a session is fine and needs no mention. The one limit: no patient name, DOB, SSN or similar identity details uploaded to GitHub (OneDrive is fine; Google Drive if encrypted). Everything else may go.
 > Local browsers only for signed-in tasks, his own apps, or pages the cloud can't reach; max 3 tabs per group, each group in its own new Chrome window under the right profile; sign in with the saved session, 1Password autofill or the site's sign-in automation; credentials never in files, prompts, logs or chat.
 > OCR goes to the cloud (free options only) whatever the data. No local PDF rendering or video work without asking. Before heavy local work, if 1-minute load > 20, move it to the cloud or ask.
 > Helpers run on Haiku (Claude), Luna (Codex) or Gemini Flash. Cloud agents uncapped; at most 7 local agents without approval. Full suites need Anthony's explicit approval.

@@ -154,16 +154,6 @@
       "owner_note": "the plist's own StandardOutPath; KeepAlive daemon with several short internal poll loops (claude/codex/gemini/antigravity limits); observed writing every few seconds; cadence is nominal, stale_after allows for a quiet poll cycle"
     },
     {
-      "label": "com.anthony.claudechatarchive",
-      "evidence": {
-        "kind": "log_mtime",
-        "path": "/Users/anthony/Claude Chat Archive/archive-log.txt"
-      },
-      "cadence_minutes": 360,
-      "stale_after_minutes": 720,
-      "owner_note": "run_all.sh writes to $ARCHIVE_DIR/archive-log.txt, not the plist's StandardOutPath (launchd-out.txt); StartInterval 21600s; stale_after is 2x cadence"
-    },
-    {
       "label": "com.anthony.waple-to-music",
       "evidence": {
         "kind": "log_mtime",
@@ -379,6 +369,17 @@
       "cadence_minutes": 10080,
       "stale_after_minutes": 12000,
       "owner_note": "agent-config/scripts/github-check.sh appends its own heartbeat (weekly, Sunday 09:00); added 2026-10-30"
+    },
+    {
+      "label": "com.anthony.session-log-archive",
+      "evidence": {
+        "kind": "heartbeat",
+        "path": "/Users/anthony/Automation/heartbeats.jsonl",
+        "job": "session-log-archive"
+      },
+      "cadence_minutes": 10080,
+      "stale_after_minutes": 11520,
+      "owner_note": "~/Automation/session-log-archive/archive_logs.py writes its own line; Sundays 02:15. Mac job because the logs exist only on this Mac and must be encrypted here."
     }
   ]
 }

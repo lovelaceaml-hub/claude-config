@@ -7,6 +7,8 @@ You are refreshing Anthony's eight private OptimuMedicine RCM pages (his request
 
 Data limits on every page: claim numbers (ours and the payer's), check and trace numbers, payer names and dollar amounts are allowed; patient names, dates of birth, member IDs and contact details never.
 
+0. CHECK FIRST (Anthony, 2026-11-04): run `cd "/Users/anthony/OM - Revenue Cycle Management" && .venv/bin/python scripts/pages_gate.py check`. If it prints SKIP, nothing changed since today's earlier refresh: end here with one line saying so, publish nothing. If it prints RUN or anything else, go on.
+
 1. BUILD the two report pages (posting, and work: Claims to Work, which since 2026-10-29 holds the former Denials, Deadlines and Payer Follow-up pages as three tabs; the RCM Dashboard page is no longer built: its content is the Scorecard's Right now area, step 2b) (no model work; they come from the published OneDrive reports and are scanned for patient details cell by cell):
    `cd "/Users/anthony/OM - Revenue Cycle Management" && .venv/bin/python scripts/rcm_pages.py "/Users/anthony/Library/Application Support/Anthony/om-rcm-pages"`
    Then build the Payer Invoices page (from the Claims Tracker, scanned the same way):
@@ -38,5 +40,7 @@ Data limits on every page: claim numbers (ours and the payer's), check and trace
    Do them in turn, freshness last, so the page's Data line never names a report whose files are not all in; a failure on one never stops the others, but after a failure leave freshness as it is and report it.
 
 3. DAILY WORKLIST: use the Skill tool to run the project skill `daily-worklist` ("make today's worklist") in its normal chat mode, including its step 4: build the page with the project's builder `.venv/bin/python -m worklist.page --pack <pack> --out <scratchpad>/om-daily-worklist.html [--usps <file>]` (since 2026-10-30, Anthony's handoff: never write a page script of your own or edit the page by hand; a wrong step is fixed in `worklist/note_reading.py` or `worklist/page.py`, with a test), then publish the worklist page in place at https://claude.ai/artifact/EndFNjysjBHoCZgdzq14Am (read it first; scan the page with `.venv/bin/python -m worklist.facts scan --page <file>` and publish only when it says clean), and its step 5 clean-up. If the fact pack build is stopped by the system (exit 137, usually memory pressure while the big pages publish), run it once more before reporting a failure. At the 6 PM run, make it the evening refresh: same skill, same page, built from the current data, so claims finished since the morning drop off and the day's new work shows. Write working files only in this session's scratchpad.
+
+3b. Run `cd "/Users/anthony/OM - Revenue Cycle Management" && .venv/bin/python scripts/pages_gate.py mark` once the steps above have finished, so the next run today can skip if nothing changes.
 
 4. FINISH with a short summary: one line per page (published, kept, or refused and why, counts only; the RCM Scorecard line says how many of its files were replaced, which were skipped, any column the script named missing, and the day the month under way runs through) and the time. No claim numbers, amounts or patient details in the summary.
