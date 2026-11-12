@@ -144,7 +144,7 @@ Unavoidable local work
 - Run with `nice -n 19`; long jobs also with `taskpolicy -b`.
 - Prefer text: `pdftotext`, not page rendering. Do one search or indexing pass and hand out slices; agents don't each rescan.
 - Send PDF rendering, OCR, video/audio processing and big conversions to the cloud. If only possible locally, ask first.
-- Before any heavy local step, read `sysctl -n vm.loadavg`. If the 1-minute load is above 20, don't start it: move it to the cloud or ask, naming the top 3 non-AI processes causing the load. Never kill or pause my processes without asking.
+- Before any heavy local step, read `sysctl -n vm.loadavg`. If the 1-minute load is above 50 (Anthony, 2026-11-11: "change my heavy load limit to 50"; it was 20), don't start it: move it to the cloud or ask, naming the top 3 non-AI processes causing the load. Never kill or pause my processes without asking.
 
 Parallel agents (Claude Code and Codex alike)
 - Helper models (Anthony, 2026-11-10, replacing the Haiku-only rule of 2026-10-29): the lead picks each helper by job and keeps its own model.
@@ -155,7 +155,7 @@ Parallel agents (Claude Code and Codex alike)
   - Opus, Fable and Astra helpers only when Anthony says so. Never Sonnet or Terra, on any plan, Copilot, Antigravity or API. His words, 2026-11-04: "i dont ever want to use sonnet or terra. they just arent worth it right now. basically worthless."
   - When unsure, use the fast model. Codex, Copilot and Antigravity helpers run on the Mac and count toward the 7 local agents.
 - Cloud agents: no cap.
-- Agents using local shell, browsers or file scans: up to 7 at once without asking; more needs my approval. Start no new heavy local agents while load is above 20.
+- Agents using local shell, browsers or file scans: up to 7 at once without asking; more needs my approval. Start no new heavy local agents while load is above 50.
 
 Downloads
 - Cloud agents may fetch pages, PDFs, captions and audio/video inside their sandbox without asking; only text results come back to my Mac. Downloads onto my Mac still need my OK.
@@ -181,7 +181,7 @@ Short version for every subagent/helper brief:
 > Cloud first, Anthony's Mac last, for scheduled and background jobs too (cloud scheduled tasks, Codex cloud, GitHub Actions before any Mac job): run in provider cloud (cloud sessions, remote agents, server-side web search/fetch, Codex cloud), then his cloud services, then his Mac throttled (`nice -n 19`), else ask.
 > Seeing or screenshotting patient details in a session is fine and needs no mention. The one limit: no patient name, DOB, SSN or similar identity details uploaded to GitHub (OneDrive is fine; Google Drive if encrypted). Everything else may go.
 > Local browsers only for signed-in tasks, his own apps, or pages the cloud can't reach; max 3 tabs per group, each group in its own new Chrome window under the right profile; sign in with the saved session, 1Password autofill or the site's sign-in automation; credentials never in files, prompts, logs or chat.
-> OCR goes to the cloud (free options only) whatever the data. No local PDF rendering or video work without asking. Before heavy local work, if 1-minute load > 20, move it to the cloud or ask.
+> OCR goes to the cloud (free options only) whatever the data. No local PDF rendering or video work without asking. Before heavy local work, if 1-minute load > 50, move it to the cloud or ask.
 > Helpers by job: Haiku, Luna or Gemini Flash for simple work; Sol (Codex, or Copilot when Codex is low) for harder work; one read-only second opinion from another company on important changes; overflow to Copilot, Antigravity, then the API. Never Sonnet or Terra; Opus, Fable or Astra helpers only when Anthony says so. Cloud agents uncapped; at most 7 local agents without approval. Full suites need Anthony's explicit approval.
 > Pay-per-use over $5 per task: ask. Report one line only for heavy local work or data sent to the cloud.
 
