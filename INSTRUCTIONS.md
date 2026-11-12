@@ -175,7 +175,7 @@ Reporting
 
 Codex
 - Prefer Codex cloud tasks over the local CLI or app for heavy or long work. Turn on internet only for environments that need it. The local CLI stays on full access (`danger-full-access`, approvals `never`). His choice, 2026-11-03: "Keep full access". Treat the computer-use helper as local browser use.
-- A hook (`~/.claude/hooks/cloud-first-check.sh`) asks first in Claude Code before heavy local commands. In Codex nothing is blocked (Anthony, 2026-10-30): the hook only adds a reminder, so prefer a Codex cloud task for heavy work and run local heavy work with `nice -n 19`.
+- A hook (`~/.claude/hooks/cloud-first-check.sh`) adds a reminder before heavy local commands and never asks or blocks, in Codex (Anthony, 2026-10-30) and in Claude Code (Anthony, 2026-11-11: "Stop asking for so many permissions. I grant you all the permissions"). So prefer a cloud session or Codex cloud task for heavy work and run local heavy work with `nice -n 19`.
 
 Short version for every subagent/helper brief:
 > Cloud first, Anthony's Mac last, for scheduled and background jobs too (cloud scheduled tasks, Codex cloud, GitHub Actions before any Mac job): run in provider cloud (cloud sessions, remote agents, server-side web search/fetch, Codex cloud), then his cloud services, then his Mac throttled (`nice -n 19`), else ask.
