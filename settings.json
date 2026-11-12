@@ -21,7 +21,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "opus[1m]",
   "hooks": {
     "SessionStart": [
       {
@@ -89,7 +89,8 @@
       "Anthony has given standing authorization (2026-10-02) for the agent to do any setup a task he asked for needs in his own Google Cloud and Firebase projects (lv-zion-duties and his other projects): enabling APIs, and granting IAM roles, including Service Account Token Creator, to his own service accounts and to his own user alovelace144@gmail.com.",
       "Service accounts in Anthony projects, such as lv-zion-worship@lv-zion-duties.iam.gserviceaccount.com, are the agent own logins, created by agents for this work. Impersonating them or minting their access tokens to do a task Anthony asked for is authorized and is not credential exploration.",
       "Anthony authorizes the agent to read and write his apps live Firestore data and app settings (for example app/settings in lv-zion-duties) with admin scripts using his own gcloud credentials, and to read and write the Google Sheets his apps are connected to, when carrying out something he asked for.",
-      "Anthony wants the agent to save his rules and corrections to its memory files under ~/.claude/projects/*/memory whenever he asks."
+      "Anthony wants the agent to save his rules and corrections to its memory files under ~/.claude/projects/*/memory whenever he asks.",
+      "Anthony gave a standing blanket grant on 2026-11-11 (his words: \"Stop asking for so many permissions. I grant you all the permissions\"): the agent may run the shell commands, scripts, file edits, installs, git and GitHub operations, cloud and deploy steps and browser actions that a task he asked for needs, in his own projects, accounts and Mac, without asking first. Still not covered: permanently deleting his data, spending money, sending messages or publishing publicly on his behalf, and sending secrets or patient identity details to outside destinations."
     ],
     "soft_deny": [
       "$defaults"
