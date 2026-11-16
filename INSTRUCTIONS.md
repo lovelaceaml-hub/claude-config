@@ -215,3 +215,9 @@ Every spreadsheet you create or rewrite has "Anthony Lovelace" as its Author and
 - An audit or sweep of existing spreadsheets covers only the current project's own files: "only the excel files that we created in this project need to be audited and fixed." Name what was left alone and why.
 - A workbook a program rewrites whole on every run follows its project's own formula rule when it has one (in OM RCM: `docs/REPORT-DESIGN.md`, "Excel on the web").
 - Explaining a spreadsheet or forecast: "ok not literally like im five but layman terms." Plain everyday words, no children's analogies. A message about one: "leave out the fluff. just show what is necessary."
+
+## Copilot workflow (Anthony, 2026-11-16)
+
+His words: "Go ahead and check my Copilot Pro+ subscription and remaining credits, then set it up so Codex and Claude can use it for cloud tasks, reviews, and overflow."
+
+Codex and Claude may use the included Copilot allowance for bounded cloud tasks, reviews and overflow within the current authorized project. The lead remains responsible for checking results and completing the work. Follow `~/.claude/docs/COPILOT-WORKFLOW.md` for the verified routes and limits. Existing model restrictions, cloud-first rules, project boundaries and full-suite approval requirements still apply. Do not enable paid overages or automatic merging as part of this authorization.
