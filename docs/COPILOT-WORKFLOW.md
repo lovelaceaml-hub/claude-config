@@ -1,5 +1,17 @@
 # Copilot workflow for Codex and Claude
 
+## Automatic behavior
+
+The shared rule now requires Copilot reviews for task code changes and overflow at 80% used or a confirmed usage limit. The lead checks supported live usage before substantial work and during long work. Stale readings never count as spare capacity. A fully exhausted lead cannot initiate a new handoff, so route before exhaustion.
+
+Foreground hooks in Claude Code and Codex add routing context on each user prompt. A Stop hook runs one bounded, tool-free Luna code review for new task changes in the active Git checkout, then returns findings to the lead. It cannot edit, test, publish, merge, or launch subagents. The lead handles supported corrections.
+
+This needs the Mac's active coding checkout and local CLI subscription login. No scheduled or background job was created. Cloud-first remains the route for long tasks or oversized reviews.
+
+The review skips files already dirty or untracked when the session first saw that checkout, symlinks, non-code files, secret-like filenames, subagents, unchanged evidence and repeated Stop continuations. If an initially dirty code file changes again, the Stop hook explicitly sends the lead back to review the authorized edits, without submitting the earlier unrelated changes. Non-Git workspaces and cloud sessions rely on the shared rule. A review over 60 KB or one that cannot finish within 120 seconds needs a bounded cloud review. Luna is the explicit automatic-review model; the lead can request a stronger permitted reviewer for complex changes. Each local attempt has a 100-credit soft cap and runs once per diff, including failures, so it cannot loop and spend repeatedly.
+
+Hook definitions are backed up in `config/copilot/hooks.json`; the runtime is `scripts/copilot-auto.py`. Merge those definitions into `~/.claude/settings.json` and `~/.codex/hooks.json` on a replacement Mac. Preserve other hooks and settings. Codex requires its normal hook trust review before new hooks execute. Existing running sessions may need to reopen to load hook configuration.
+
 ## Routes
 
 - Lead assistant: keep the current Claude or Codex session responsible for scope, verification and delivery.
@@ -49,3 +61,11 @@ Pass the repository, base commit, isolated branch, exact task, allowed files, co
 - No cloud task was launched during setup. Cloud model selection and each project's checks must be inspected when dispatching the first real task.
 
 References: https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-cli and https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/changing-the-ai-model
+
+## Automatic setup validation
+
+On November 16, 2026 the UserPromptSubmit and Stop definitions were merged into both local runtimes, preserving existing settings and hooks. Codex hook trust was completed through its normal hook browser. The shared rule applies to Claude and Codex sessions; hook execution requires those coding runtimes, not ordinary Claude web chat.
+
+Focused fixture checks passed for the 80% threshold, stale and missing usage, clean-session no-op, initial-edit notice, automatic review continuation, unchanged-diff deduplication, timeout reporting and loop prevention. A live Luna review completed through the subscription. Its initial-edit finding was addressed by an explicit continuation for changed initial edits. The source-only review did not publish repository content or change files. No full project suite was run.
+
+Automatic overflow is lead-directed delegation, not replacement of the model powering an existing chat. It cannot revive a lead after all allowance is exhausted. No continuous watcher was installed. Already-open sessions may need one reopen to load hooks.
