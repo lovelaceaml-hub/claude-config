@@ -132,7 +132,7 @@ def main():
         except (OSError, ValueError):
             doc = {}
         lines = routing(doc, dt.datetime.now(dt.timezone.utc))
-        lines.append('Automatic Copilot policy: review task code changes before delivery; at >=80% used or a confirmed limit, delegate eligible bounded work without asking Anthony to remind you. Use explicit permitted models, included credits only, and keep the lead responsible. Read ' + GUIDE + '. Prefer cloud for long work. Preserve approval boundaries. If the lead is completely rate-limited, it cannot initiate a handoff; prepare one before exhaustion.')
+        lines.append('Automatic Copilot policy: review task code changes before delivery; at >=80% used or a confirmed limit, delegate eligible bounded work without asking Anthony to remind you. Use explicit permitted models, included credits only, and keep the lead responsible. Read ' + GUIDE + '. If Copilot is unavailable or exhausted, use the authorized Antigravity Gemini route in ~/.claude/docs/GEMINI-WORKFLOW.md before API overflow. Prefer cloud for long work. Preserve approval boundaries. If the lead is completely rate-limited, it cannot initiate a handoff; prepare one before exhaustion.')
         print('\n'.join(lines))
         try:
             root = Path(git(cwd, 'rev-parse', '--show-toplevel').strip())

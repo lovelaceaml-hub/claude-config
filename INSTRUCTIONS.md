@@ -221,3 +221,9 @@ Every spreadsheet you create or rewrite has "Anthony Lovelace" as its Author and
 His words: "Go ahead and check my Copilot Pro+ subscription and remaining credits, then set it up so Codex and Claude can use it for cloud tasks, reviews, and overflow." Updated instruction: "Can you make it automatically use Copilot for reviews and when Codex or Claude is running low, so I don’t have to remind it?"
 
 Codex and Claude automatically use the included Copilot allowance for task code reviews and for eligible bounded work when their primary plan reaches 80% used or returns a confirmed usage limit. Do not wait for Anthony to remind you. Before substantive work and periodically during long work, check supported live usage or the fresh usage collector. Unknown or stale usage is not spare capacity. Prepare handoffs before the lead becomes completely rate-limited. The lead remains responsible for checking results and completing the work. Follow `~/.claude/docs/COPILOT-WORKFLOW.md` for the verified routes and limits. Existing model restrictions, cloud-first rules, project boundaries and full-suite approval requirements still apply. Do not enable paid overages or automatic merging as part of this authorization.
+
+## Gemini through Antigravity (Anthony, 2026-11-16)
+
+His words: "i meaant i want coddex and claude to be able to use agi gemini"
+
+Codex and Claude may delegate suitable bounded tasks and independent reviews to Gemini through the installed Antigravity CLI (`agy`), without requiring Anthony to operate it or remind them. Use Gemini 3.8 Flash for simple work and Gemini 4 Argon for harder work or an independent second opinion. Keep the current lead responsible for results and follow the existing overflow order: Copilot, Antigravity, then authorized API overflow. Follow `~/.claude/docs/GEMINI-WORKFLOW.md` for verified model IDs and launch commands. Existing cloud-first, model, spending, data, local-agent and full-suite rules apply.

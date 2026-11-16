@@ -12,6 +12,8 @@ The review skips files already dirty or untracked when the session first saw tha
 
 Hook definitions are backed up in `config/copilot/hooks.json`; the runtime is `scripts/copilot-auto.py`. Merge those definitions into `~/.claude/settings.json` and `~/.codex/hooks.json` on a replacement Mac. Preserve other hooks and settings. Codex requires its normal hook trust review before new hooks execute. Existing running sessions may need to reopen to load hook configuration.
 
+For Gemini helpers and the Antigravity overflow route, see `GEMINI-WORKFLOW.md`. Both Codex and Claude can call that installed CLI directly.
+
 ## Routes
 
 - Lead assistant: keep the current Claude or Codex session responsible for scope, verification and delivery.
