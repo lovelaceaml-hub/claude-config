@@ -43,6 +43,12 @@ The CLI warns that plan mode has no effect when slash command expansion is disab
 
 Automatic delegation was made mandatory on November 16, 2026. It remains lead-directed task selection, not an independent background dispatcher. Both coding runtimes use the existing trusted routing hook; no new hook definition or account permission is needed.
 
-## Separate Gemini CLI
+## Separate Gemini CLI: current access limitation
 
-The separate `gemini` command is also installed, version 0.53.1 as verified on November 16, 2026. Its selected authentication type is `oauth-personal` (Google-account sign-in), not an API-key mode. No live inference request or model-catalog check was made through this separate CLI. Do not assume Antigravity model IDs or allowances apply to it. The verified automatic delegation route in this guide remains `agy`.
+The separate `gemini` command is installed, version 0.53.1. Its configured authentication is `oauth-personal`, but a live November 16 model-selection attempt failed with error #3501, no valid product license. No model was verified usable through that sign-in. This supersedes the earlier configuration-only check.
+
+Google's May 19 announcement states that personal, AI Pro and AI Ultra Gemini CLI access ended June 18, 2026. Gemini CLI remains supported for qualifying Gemini Code Assist Standard/Enterprise licenses and paid API access. Installed model names or old model-selection documentation are not evidence of this account's entitlement.
+
+Codex and Claude automatically use the verified Antigravity `agy` route for suitable Gemini tasks and overflow. Do not alias over or replace the vendor `gemini` executable. Do not repeatedly retry the blocked CLI, change account settings, obtain a new license or switch to an inherited API key silently. The independent CLI may be added later if a supported entitlement and successful model check establish access. Existing plan-covered routes remain first.
+
+Official source: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/
