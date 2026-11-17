@@ -6,9 +6,9 @@ Both leads can invoke the installed Antigravity CLI directly. Anthony does not n
 
 Verified with `agy models` on November 16, 2026:
 
-- Routine work: `gemini-3.8-flash-low` or `gemini-3.8-flash-medium`.
+- Routine work: `gemini-4-hydrogen-medium`. Flash is a fallback when Hydrogen is unavailable.
 - Harder analysis or independent review: `gemini-4-argon-medium` or `gemini-4-argon-high`.
-- Also available in the Antigravity model list: Gemini 4 Hydrogen, with `gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high` and `gemini-4-hydrogen-xhigh`. Its availability does not change the current Flash/Argon routing defaults.
+- Also available in the Antigravity model list: Gemini 4 Hydrogen, with `gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high` and `gemini-4-hydrogen-xhigh`. Medium effort is the routine automatic default; availability of other efforts is not an automatic selection.
 - Pin the model explicitly. Never use Sonnet, Terra, or another provider model through this route. Do not silently replace a requested model.
 
 ## Launching a bounded helper
@@ -17,7 +17,7 @@ Run from the exact authorized checkout. For edits, use an isolated branch or wor
 
 ```sh
 nice -n 19 /Users/anthony/.local/bin/agy \
-  --model gemini-3.8-flash-low --mode plan \
+  --model gemini-4-hydrogen-medium --mode plan \
   --print-timeout 60s \
   --output-format json \
   --print 'Read-only bounded task and complete helper brief here.'
@@ -43,12 +43,15 @@ The CLI warns that plan mode has no effect when slash command expansion is disab
 
 Automatic delegation was made mandatory on November 16, 2026. It remains lead-directed task selection, not an independent background dispatcher. Both coding runtimes use the existing trusted routing hook; no new hook definition or account permission is needed.
 
-## Separate Gemini CLI: current access limitation
+## Standalone Gemini CLI removed
 
-The separate `gemini` command is installed, version 0.53.1. Its configured authentication is `oauth-personal`, but a live November 16 model-selection attempt failed with error #3501, no valid product license. No model was verified usable through that sign-in. This supersedes the earlier configuration-only check.
+On November 16, 2026, Anthony requested removal of the independent CLI. Version 0.53.1 under Node 24.18.0 was uninstalled. `gemini` is no longer on PATH, and `agy models` still works. Shared instructions, credentials, API keys and conversation history remain intact. Do not invoke the retired executable.
 
-Google's May 19 announcement states that personal, AI Pro and AI Ultra Gemini CLI access ended June 18, 2026. Gemini CLI remains supported for qualifying Gemini Code Assist Standard/Enterprise licenses and paid API access. Installed model names or old model-selection documentation are not evidence of this account's entitlement.
+Before removal, the CLI failed its Google-account model check with license error #3501. Google's [transition announcement](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) explains the move to Antigravity. No paid API fallback was enabled.
 
-Codex and Claude automatically use the verified Antigravity `agy` route for suitable Gemini tasks and overflow. Do not alias over or replace the vendor `gemini` executable. Do not repeatedly retry the blocked CLI, change account settings, obtain a new license or switch to an inherited API key silently. The independent CLI may be added later if a supported entitlement and successful model check establish access. Existing plan-covered routes remain first.
+## Hydrogen routine default, November 16
 
-Official source: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/
+Anthony corrected the routine model: "im pretty sure hydrogen was created to replace flash."
+Google describes Hydrogen as an upgrade from Flash for rapid execution, while Argon serves harder reasoning. [Official announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/).
+
+A bounded Hydrogen call returned `HYDROGEN_READY` with status `SUCCESS`. Use `gemini-4-hydrogen-medium` for routine work, Argon for harder analysis and Flash only as a fallback. Full-suite tests retain their separate approved-model rule.

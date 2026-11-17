@@ -21,6 +21,24 @@ def git(root, *args):
     return subprocess.check_output(['git', '-C', str(root), *args], stderr=subprocess.DEVNULL, timeout=5).decode('utf-8', 'replace')
 
 
+def live_windows(provider, now):
+    windows = []
+    for window in provider.get('windows', []):
+        if window.get('expired') or window.get('suspect'):
+            continue
+        reset = window.get('resetsAt')
+        if reset:
+            try:
+                if dt.datetime.fromisoformat(reset.replace('Z', '+00:00')) <= now:
+                    continue
+            except (ValueError, TypeError):
+                continue
+        value = window.get('utilization')
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and 0 <= value <= 100:
+            windows.append(window)
+    return windows
+
+
 def routing(doc, now):
     result = []
     for name in ('claude', 'codex'):
@@ -30,9 +48,12 @@ def routing(doc, now):
             fresh = 0 <= (now - stamp).total_seconds() <= 600
         except (KeyError, ValueError, TypeError):
             fresh = False
-        windows = [w for w in p.get('windows', []) if not w.get('expired') and w.get('utilization') is not None]
+        windows = live_windows(p, now)
         if not fresh or not p.get('ok') or p.get('stale') or not windows:
             result.append(name + ': usage unknown; check the supported live usage interface before substantial work. Unknown is not spare capacity.')
+            continue
+        if any(w.get('limitReached') for w in windows):
+            result.append(name + ': confirmed usage limit. Delegate eligible bounded work to Copilot now.')
             continue
         used = max(float(w['utilization']) for w in windows)
         action = 'Delegate eligible implementation and review work to Copilot now' if used >= 80 else 'Primary plan has headroom'
@@ -47,11 +68,12 @@ def gemini_routing(doc, now):
         fresh = 0 <= (now - stamp).total_seconds() <= 600
     except (KeyError, ValueError, TypeError):
         fresh = False
-    windows = [w for w in provider.get('windows', [])
-               if w.get('key') in ('gemini_bucket', 'gemini_weekly_bucket')
-               and not w.get('expired') and w.get('utilization') is not None]
+    windows = [w for w in live_windows(provider, now)
+               if w.get('key') in ('gemini_bucket', 'gemini_weekly_bucket')]
     if not fresh or not provider.get('ok') or provider.get('stale') or not windows:
         return 'Gemini via Antigravity: capacity unknown. For a suitable assignment, make one small supported readiness check; do not interpret expired or missing windows as spare capacity.'
+    if any(w.get('limitReached') for w in windows):
+        return 'Gemini via Antigravity: provider reports a usage limit. Use the next authorized route, never assume spare capacity.'
     try:
         values = [float(w['utilization']) for w in windows]
         if not all(math.isfinite(v) and 0 <= v <= 100 for v in values):
@@ -159,7 +181,7 @@ def main():
         now = dt.datetime.now(dt.timezone.utc)
         lines = routing(doc, now)
         lines.append(gemini_routing(doc, now))
-        lines.append('Automatic Gemini delegation: when planning substantive work, use agy for suitable bounded research, independent analysis, routine implementation in an isolated checkout or focused review when it adds capacity or another opinion. Flash is the routine default; Argon handles harder analysis. Do not wait for Anthony to request it. Keep trivial questions direct. The separate gemini CLI currently fails personal-account licensing (#3501); use the verified agy route, never silently fall through to an inherited API key. Follow ~/.claude/docs/GEMINI-WORKFLOW.md and all shared helper rules. Copilot remains first for low-plan overflow, then Antigravity Gemini, then authorized API overflow.')
+        lines.append('Automatic Gemini delegation: when planning substantive work, use agy for suitable bounded research, independent analysis, routine implementation in an isolated checkout or focused review when it adds capacity or another opinion. Hydrogen (gemini-4-hydrogen-medium) is the routine default; Argon handles harder analysis. Flash is a fallback, and full-suite model restrictions remain unchanged. Do not wait for Anthony to request it. Keep trivial questions direct. The obsolete standalone gemini CLI has been removed; use the verified agy route, never silently fall through to an inherited API key. Follow ~/.claude/docs/GEMINI-WORKFLOW.md and all shared helper rules. Copilot remains first for low-plan overflow, then Antigravity Gemini, then authorized API overflow.')
         lines.append('Automatic Copilot policy: review task code changes before delivery; at >=80% used or a confirmed limit, delegate eligible bounded work without asking Anthony to remind you. Use explicit permitted models, included credits only, and keep the lead responsible. Read ' + GUIDE + '. If Copilot is unavailable or exhausted, use the authorized Antigravity Gemini route in ~/.claude/docs/GEMINI-WORKFLOW.md before API overflow. Prefer cloud for long work. Preserve approval boundaries. If the lead is completely rate-limited, it cannot initiate a handoff; prepare one before exhaustion.')
         print('\n'.join(lines))
         try:

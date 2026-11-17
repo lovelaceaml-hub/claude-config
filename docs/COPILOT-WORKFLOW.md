@@ -71,3 +71,9 @@ On November 16, 2026 the UserPromptSubmit and Stop definitions were merged into 
 Focused fixture checks passed for the 80% threshold, stale and missing usage, clean-session no-op, initial-edit notice, automatic review continuation, unchanged-diff deduplication, timeout reporting and loop prevention. A live Luna review completed through the subscription. Its initial-edit finding was addressed by an explicit continuation for changed initial edits. The source-only review did not publish repository content or change files. No full project suite was run.
 
 Automatic overflow is lead-directed delegation, not replacement of the model powering an existing chat. It cannot revive a lead after all allowance is exhausted. No continuous watcher was installed. Already-open sessions may need one reopen to load hooks.
+
+## Live billing connection, November 16, 2026
+
+Anthony authorized the existing GitHub CLI login's required `user` permission. AI Usage now polls GitHub's documented personal AI-credit report every ten minutes, using the keyring login. November's 7,000-credit allowance was verified on the account page. The collector marks missing access as Connect billing and leaves unverified future allowances unknown. Use the fresh `providers.copilot.creditUsage` reading in AI Usage, or the supported live account page, before substantial delegation. Billing has reporting lag. Paid additional usage remains disabled with a $0 budget.
+
+Routine Gemini delegation now uses Hydrogen through Antigravity, with Argon for harder work and Flash as fallback. Standalone Gemini CLI was removed. The shared routing hook filters suspect, expired and malformed windows, and recognizes explicit source-reported usage limits.
