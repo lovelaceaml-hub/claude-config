@@ -3,6 +3,7 @@
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -37,6 +38,30 @@ def routing(doc, now):
         action = 'Delegate eligible implementation and review work to Copilot now' if used >= 80 else 'Primary plan has headroom'
         result.append('%s: %.0f%% used. %s.' % (name, used, action))
     return result
+
+
+def gemini_routing(doc, now):
+    provider = doc.get('providers', {}).get('antigravity', {})
+    try:
+        stamp = dt.datetime.fromisoformat(doc['generatedAt'].replace('Z', '+00:00'))
+        fresh = 0 <= (now - stamp).total_seconds() <= 600
+    except (KeyError, ValueError, TypeError):
+        fresh = False
+    windows = [w for w in provider.get('windows', [])
+               if w.get('key') in ('gemini_bucket', 'gemini_weekly_bucket')
+               and not w.get('expired') and w.get('utilization') is not None]
+    if not fresh or not provider.get('ok') or provider.get('stale') or not windows:
+        return 'Gemini via Antigravity: capacity unknown. For a suitable assignment, make one small supported readiness check; do not interpret expired or missing windows as spare capacity.'
+    try:
+        values = [float(w['utilization']) for w in windows]
+        if not all(math.isfinite(v) and 0 <= v <= 100 for v in values):
+            raise ValueError('invalid utilization')
+        used = max(values)
+    except (ValueError, TypeError):
+        return 'Gemini via Antigravity: capacity unknown (invalid usage reading). Make a supported readiness check before delegation.'
+    if used >= 80:
+        return 'Gemini via Antigravity: %.0f%% used. Preserve its remaining capacity; use the next authorized route if this pool cannot support the assignment.' % used
+    return 'Gemini via Antigravity: %.0f%% used. Available for suitable bounded assignments and independent review.' % used
 
 
 def code_path(path):
@@ -131,7 +156,10 @@ def main():
             doc = json.loads(STATUS.read_text())
         except (OSError, ValueError):
             doc = {}
-        lines = routing(doc, dt.datetime.now(dt.timezone.utc))
+        now = dt.datetime.now(dt.timezone.utc)
+        lines = routing(doc, now)
+        lines.append(gemini_routing(doc, now))
+        lines.append('Automatic Gemini delegation: when planning substantive work, use agy for suitable bounded research, independent analysis, routine implementation in an isolated checkout or focused review when it adds capacity or another opinion. Flash is the routine default; Argon handles harder analysis. Do not wait for Anthony to request it. Keep trivial questions direct. Follow ~/.claude/docs/GEMINI-WORKFLOW.md and all shared helper rules. Copilot remains first for low-plan overflow, then Antigravity Gemini, then authorized API overflow.')
         lines.append('Automatic Copilot policy: review task code changes before delivery; at >=80% used or a confirmed limit, delegate eligible bounded work without asking Anthony to remind you. Use explicit permitted models, included credits only, and keep the lead responsible. Read ' + GUIDE + '. If Copilot is unavailable or exhausted, use the authorized Antigravity Gemini route in ~/.claude/docs/GEMINI-WORKFLOW.md before API overflow. Prefer cloud for long work. Preserve approval boundaries. If the lead is completely rate-limited, it cannot initiate a handoff; prepare one before exhaustion.')
         print('\n'.join(lines))
         try:

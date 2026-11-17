@@ -8,6 +8,7 @@ Verified with `agy models` on November 16, 2026:
 
 - Routine work: `gemini-3.8-flash-low` or `gemini-3.8-flash-medium`.
 - Harder analysis or independent review: `gemini-4-argon-medium` or `gemini-4-argon-high`.
+- Also available in the Antigravity model list: Gemini 4 Hydrogen, with `gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high` and `gemini-4-hydrogen-xhigh`. Its availability does not change the current Flash/Argon routing defaults.
 - Pin the model explicitly. Never use Sonnet, Terra, or another provider model through this route. Do not silently replace a requested model.
 
 ## Launching a bounded helper
@@ -28,9 +29,9 @@ For explicitly authorized edits, choose `--mode accept-edits` in the isolated ch
 
 The installed CLI advertises `--remote-agent`, but the verified runtime rejects its combination with `--print`: `--remote-agent does not support --print yet`. Do not claim unattended remote Antigravity delegation works through that combination. Prefer a supported provider cloud task for heavy or long work. Use `agy --print` for small foreground tasks that need the Mac checkout; keep it throttled and within the seven-local-agent cap. Model inference goes to the provider, while the helper and file tools run on the Mac.
 
-## Routing
+## Automatic routing
 
-Use Gemini when it fits the task or supplies a useful independent review. For low-allowance overflow, preserve the order Copilot, Antigravity, then authorized API overflow. Before substantial work, inspect fresh supported usage. The collector's November 16 Antigravity windows were marked expired, so their displayed zero did not prove spare capacity. A successful small check establishes current access, not a remaining quota.
+Both leads assess Gemini during planning and automatically delegate suitable bounded research, independent analysis, routine implementation or focused review when it adds capacity or an independent opinion. Anthony does not need to request Gemini each time. Trivial questions stay with the lead, and completed work is not duplicated. The per-prompt routing hook surfaces Gemini capacity separately from Claude and Codex, including stale or expired readings. For low-allowance overflow, preserve the order Copilot, Antigravity, then authorized API overflow. Before substantial work, inspect fresh supported usage. The collector's November 16 Antigravity windows were marked expired, so their displayed zero did not prove spare capacity. A successful small check establishes current access, not a remaining quota.
 
 Copilot's automatic code-review hook still uses Luna by default. This setup adds Gemini as a callable helper and overflow destination; it does not replace that review default. If Gemini is unavailable, the lead follows the next authorized route and reports the concrete limit without asking Anthony to run the terminal.
 
@@ -39,3 +40,9 @@ Copilot's automatic code-review hook still uses Luna by default. This setup adds
 A bounded November 16, 2026 call using `gemini-3.8-flash-low` returned status `SUCCESS` and the exact response `AGY_GEMINI_READY`. No task tools were requested. This verifies the existing sign-in and model access. Argon was present in the live model list, but no Argon inference check was needed.
 
 The CLI warns that plan mode has no effect when slash command expansion is disabled. The recipe above therefore keeps plan mode without combining it with `--disable-slash-commands`. Plan mode is guidance, not a substitute for a bounded brief and checking denied actions and results.
+
+Automatic delegation was made mandatory on November 16, 2026. It remains lead-directed task selection, not an independent background dispatcher. Both coding runtimes use the existing trusted routing hook; no new hook definition or account permission is needed.
+
+## Separate Gemini CLI
+
+The separate `gemini` command is also installed, version 0.53.1 as verified on November 16, 2026. Its selected authentication type is `oauth-personal` (Google-account sign-in), not an API-key mode. No live inference request or model-catalog check was made through this separate CLI. Do not assume Antigravity model IDs or allowances apply to it. The verified automatic delegation route in this guide remains `agy`.
