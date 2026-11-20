@@ -11,7 +11,29 @@ Verified with `agy models` on November 16, 2026:
 - Also available in the Antigravity model list: Gemini 4 Hydrogen, with `gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high` and `gemini-4-hydrogen-xhigh`. Medium effort is the routine automatic default; availability of other efforts is not an automatic selection.
 - Pin the model explicitly. Never use Sonnet, Terra, or another provider model through this route. Do not silently replace a requested model.
 
-## Launching a bounded helper
+## The wrapper (use this first)
+
+`/Users/anthony/.claude/scripts/run-agy-agent.sh` is the standard way for Claude Code and Codex to hand a bounded task to Gemini (added November 20, 2026).
+
+```sh
+/Users/anthony/.claude/scripts/run-agy-agent.sh PROJECT_DIR 'Task brief here.'
+/Users/anthony/.claude/scripts/run-agy-agent.sh PROJECT_DIR - < brief.txt
+/Users/anthony/.claude/scripts/run-agy-agent.sh --conversation ID PROJECT_DIR 'Follow-up question.'
+```
+
+What it does:
+
+- Runs `agy` from the project folder with `nice -n 19`, Hydrogen medium, plan (read-only) mode, JSON output and a 300 second limit by default.
+- A new conversation first tells Gemini to read the project's `CLAUDE.md`, `AGENTS.md` and `docs/HANDOFF.md` (whichever exist), then the short helper rules (read-only, stay in the folder, no email or posting, no secrets, no full suite, no dashes), then the task. A `--conversation` follow-up sends only the new text.
+- Prints one JSON object: `status`, `conversation_id`, `response`, `duration_seconds`, `total_tokens` (`--raw` gives agy's full JSON). Exits 0 only on `SUCCESS` with a non-empty response.
+- Options: `--model` (Hydrogen or Argon low to xhigh, Flash fallback; anything else is refused), `--mode accept-edits` (refused unless the folder is a git worktree), `--timeout 5m` (never 0).
+- Refuses to start when the Mac's 1-minute load is above 50, and refuses folders outside `/Users/anthony`. agy failed with "backend returned an empty conversation id" when started from `/private/tmp`, so run it from a real project folder or worktree.
+
+Verified November 20, 2026: a read-only question in an OM RCM worktree returned `SUCCESS` in 32 seconds with the right answer after reading the three files; a `--conversation` follow-up returned `SUCCESS` in the same conversation; the worktree stayed clean. Each new conversation costs about 90,000 tokens of reading, so batch small questions into one brief.
+
+The wrapper does not give agy Chrome or any browser control.
+
+## Launching a bounded helper by hand
 
 Run from the exact authorized checkout. For edits, use an isolated branch or worktree. The lead supplies a complete task brief, shared short helper rules, allowed files, current commit, completion checks and full-suite restrictions. Keep the lead's current session responsible for inspecting results and delivering.
 
