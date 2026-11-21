@@ -205,6 +205,23 @@ def main():
     try:
         text = payload(root, state)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        # Flag an oversized or unreadable change set once; stay quiet until it changes again.
+        try:
+            seen = hashlib.sha256((str(exc) + git(root, 'rev-parse', 'HEAD') + git(root, 'diff', '--no-ext-diff', '--no-textconv', state['head'])
+                                   + git(root, 'ls-files', '--others', '--exclude-standard', '-z')).encode()).hexdigest()
+        except (OSError, subprocess.SubprocessError):
+            seen = None
+        if seen and state.get('flagged') == seen:
+            return
+        if seen:
+            # Start counting from here: in a shared checkout other sessions' merges would otherwise keep
+            # growing this session's change set and flag it again every turn. The lead owns the bounded review.
+            try:
+                state = baseline(root)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            state['flagged'] = seen
+            save(path, state)
         print(json.dumps({'decision': 'block', 'reason': 'Automatic code review needs the lead: ' + str(exc) + '. Use the shared bounded cloud review route. Do not claim a pass.'}))
         return
     changed_initial = [p for p, old in state.get('initial_hashes', {}).items() if file_hash(root, p) != old]
