@@ -77,3 +77,7 @@ Anthony corrected the routine model: "im pretty sure hydrogen was created to rep
 Google describes Hydrogen as an upgrade from Flash for rapid execution, while Argon serves harder reasoning. [Official announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/).
 
 A bounded Hydrogen call returned `HYDROGEN_READY` with status `SUCCESS`. Use `gemini-4-hydrogen-medium` for routine work, Argon for harder analysis and Flash only as a fallback. Full-suite tests retain their separate approved-model rule.
+
+## Read-only git history allowed everywhere (Anthony, 2026-11-22)
+
+Anthony asked to make this universal after two reviews stopped because headless agy auto-denied `git log`. The user-level allow list in `~/.gemini/antigravity-cli/settings.json` (applies to every project) now also allows `git log`, `git show`, `git branch`, `git for-each-ref`, `git ls-tree` and `git rev-parse`, alongside the existing `git status` and `git diff`. These only read history. Verified the same day: a Hydrogen plan-mode call in concert-backdrops ran `git log` and `git branch -r` with no denied actions. Still never use `--dangerously-skip-permissions`. Check `denied_actions` in the JSON output: a `SUCCESS` status with an empty response usually means a needed command was denied.
