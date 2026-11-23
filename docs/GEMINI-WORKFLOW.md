@@ -81,3 +81,12 @@ A bounded Hydrogen call returned `HYDROGEN_READY` with status `SUCCESS`. Use `ge
 ## Read-only git history allowed everywhere (Anthony, 2026-11-22)
 
 Anthony asked to make this universal after two reviews stopped because headless agy auto-denied `git log`. The user-level allow list in `~/.gemini/antigravity-cli/settings.json` (applies to every project) now also allows `git log`, `git show`, `git branch`, `git for-each-ref`, `git ls-tree` and `git rev-parse`, alongside the existing `git status` and `git diff`. These only read history. Verified the same day: a Hydrogen plan-mode call in concert-backdrops ran `git log` and `git branch -r` with no denied actions. Still never use `--dangerously-skip-permissions`. Check `denied_actions` in the JSON output: a `SUCCESS` status with an empty response usually means a needed command was denied.
+
+## Neon and Argon for harder work (Anthony, 2026-11-22)
+
+His words: "agy can be used since i have Gemini subscription and should use it. Neon and argon are very good capable models"
+
+- The Gemini subscription covers agy use, so leads use it readily for substantive work, not only overflow or routine tasks.
+- Gemini 4 Neon (`gemini-4-neon-low|medium|high|xhigh`, listed by `agy models` on 2026-11-22) and Gemini 4 Argon are the capable choices for harder work: implementation in an isolated git worktree (`--mode accept-edits`), research, analysis and independent reviews. Hydrogen stays the default for simple, mechanical tasks.
+- The wrapper `scripts/run-agy-agent.sh` now accepts Neon. Neon high and Argon high both completed full read-only reviews of concert-backdrops on 2026-11-22.
+- Headless agy cannot ask for permission. Give it a brief that needs only file tools, or allowed simple commands (one command per call, no chaining with `&&`, `|` or `;`); chained commands are auto-denied and the run ends with an empty response.

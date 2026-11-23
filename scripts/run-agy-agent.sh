@@ -60,8 +60,9 @@ fi
 case "$model" in
   gemini-4-hydrogen-low|gemini-4-hydrogen-medium|gemini-4-hydrogen-high|gemini-4-hydrogen-xhigh) ;;
   gemini-4-argon-low|gemini-4-argon-medium|gemini-4-argon-high|gemini-4-argon-xhigh) ;;
+  gemini-4-neon-low|gemini-4-neon-medium|gemini-4-neon-high|gemini-4-neon-xhigh) ;;
   gemini-3.8-flash-low|gemini-3.8-flash-medium|gemini-3.8-flash-high) ;;
-  *) fail "model $model is not on the approved Gemini list (Hydrogen, Argon, Flash fallback)." ;;
+  *) fail "model $model is not on the approved Gemini list (Hydrogen, Argon, Neon, Flash fallback)." ;;
 esac
 
 case "$mode" in
