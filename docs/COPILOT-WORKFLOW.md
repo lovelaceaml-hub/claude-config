@@ -23,7 +23,7 @@ For Gemini helpers and the Antigravity overflow route, see `GEMINI-WORKFLOW.md`.
 
 ## Model selection and cost
 
-- Default CLI model: `gpt-6-luna`. Harder work: `gpt-6.1-sol`. Independent review from an OpenAI lead: `gemini-3.8-flash` when available. Follow the shared model rules for all other choices.
+- Default CLI model: `gpt-6-luna`. Harder work: the newest Sol, `gpt-6.2-sol` since 2026-11-23. Independent review from an OpenAI lead: Gemini 4 Neon medium through agy (never Flash, Anthony 2026-11-23), or Grok or Kimi through Copilot on code only. Follow the shared model rules for all other choices.
 - Never use Auto for delegated tasks: it can select prohibited models. Never silently substitute a model when the requested one is unavailable.
 - GitHub's current `gh agent-task create` command has no model selector. Official cloud docs say entrypoints without a picker use Auto. Do not use that creation command or `/delegate` until permitted model selection is supported and verified. Listing and viewing tasks with `gh agent-task` works.
 - Partner Claude/Codex agents are separate from the local Claude and Codex apps. Their account toggles are off as of setup. They are not needed for either lead to delegate to Copilot. Do not enable them silently or use ambiguous @Claude/@Codex mentions.
@@ -39,7 +39,7 @@ Read-only review:
 
 ```sh
 nice -n 19 copilot -C /absolute/project/path \
-  --model gemini-3.8-flash --max-ai-credits 100 \
+  --model gpt-6-luna --max-ai-credits 100 \
   --disable-builtin-mcps --available-tools view grep glob \
   --deny-tool write --deny-tool shell --no-ask-user \
   -p 'Review the specified change only. Read AGENTS.md first. Do not edit, run commands, delegate, or publish. Report actionable findings with file and line evidence.'
@@ -49,7 +49,7 @@ For overflow edits, the lead chooses only the tool permissions necessary for the
 
 ## Handoff contents
 
-Pass the repository, base commit, isolated branch, exact task, allowed files, completion checks, permitted model, credit cap and the shared short helper brief. No patient identity details on GitHub. No secrets in prompts or files. Include full-suite restrictions explicitly. Do not let the helper run additional agents with unapproved models. Inspect results before landing them.
+Pass the repository, base commit, isolated branch, exact task, allowed files, completion checks, permitted model, credit cap and the shared short helper brief. Follow the owning project’s data handling rules and keep restricted personal data out of GitHub. No secrets in prompts or files. Include full-suite restrictions explicitly. Do not let the helper run additional agents with unapproved models. Inspect results before landing them.
 
 ## Verification on November 16, 2026
 
@@ -76,4 +76,4 @@ Automatic overflow is lead-directed delegation, not replacement of the model pow
 
 Anthony authorized the existing GitHub CLI login's required `user` permission. AI Usage now polls GitHub's documented personal AI-credit report every ten minutes, using the keyring login. November's 7,000-credit allowance was verified on the account page. The collector marks missing access as Connect billing and leaves unverified future allowances unknown. Use the fresh `providers.copilot.creditUsage` reading in AI Usage, or the supported live account page, before substantial delegation. Billing has reporting lag. Paid additional usage remains disabled with a $0 budget.
 
-Routine Gemini delegation now uses Hydrogen through Antigravity, with Argon for harder work and Flash as fallback. Standalone Gemini CLI was removed. The shared routing hook filters suspect, expired and malformed windows, and recognizes explicit source-reported usage limits.
+Routine Gemini delegation now uses Hydrogen through Antigravity, with Neon medium for harder work; never Argon, high effort or Flash (Anthony, 2026-11-23). Standalone Gemini CLI was removed. The shared routing hook filters suspect, expired and malformed windows, and recognizes explicit source-reported usage limits.

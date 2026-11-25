@@ -6,8 +6,7 @@
 #   run-agy-agent.sh [options] PROJECT_DIR - < task.txt      (task read from stdin)
 #
 # Options:
-#   --model M            gemini-4-hydrogen-{low,medium,high,xhigh} (default medium),
-#                        gemini-4-argon-{low,medium,high,xhigh}, gemini-3.8-flash-{low,medium,high} (fallback)
+#   --model M            gemini-4-hydrogen-medium (default) or gemini-4-neon-medium; nothing else (Anthony, 2026-11-23)
 #   --mode M             plan (default, read-only guidance) or accept-edits (only in an isolated worktree)
 #   --timeout T          agy print timeout, such as 300s (default 300s)
 #   --conversation ID    continue an earlier agy conversation (the project context is not repeated)
@@ -58,11 +57,8 @@ fi
 [ -n "$(printf '%s' "$task" | tr -d '[:space:]')" ] || fail 'the task is empty.'
 
 case "$model" in
-  gemini-4-hydrogen-low|gemini-4-hydrogen-medium|gemini-4-hydrogen-high|gemini-4-hydrogen-xhigh) ;;
-  gemini-4-argon-low|gemini-4-argon-medium|gemini-4-argon-high|gemini-4-argon-xhigh) ;;
-  gemini-4-neon-low|gemini-4-neon-medium|gemini-4-neon-high|gemini-4-neon-xhigh) ;;
-  gemini-3.8-flash-low|gemini-3.8-flash-medium|gemini-3.8-flash-high) ;;
-  *) fail "model $model is not on the approved Gemini list (Hydrogen, Argon, Neon, Flash fallback)." ;;
+  gemini-4-hydrogen-medium|gemini-4-neon-medium) ;;
+  *) fail "model $model is not allowed: only gemini-4-hydrogen-medium and gemini-4-neon-medium (Anthony, 2026-11-23)." ;;
 esac
 
 case "$mode" in
@@ -125,7 +121,7 @@ ${context_block}
 Helper rules:
 - ${mode_rule}
 - Stay inside the project folder. No email, no messages, no posting, no purchases, no account or settings changes.
-- Secrets never go in files, output or logs. Do not upload patient names, dates of birth, SSNs or similar identity details to GitHub.
+- Secrets never go in files, output or logs. Keep restricted personal data out of GitHub. Follow the owning project's data handling rules.
 - Never run a full test suite. Focused checks only.
 - Plain language in your answer. Never use an em dash or en dash.
 - Say clearly what you checked and what you could not check. If something is uncertain, say it is unverified.

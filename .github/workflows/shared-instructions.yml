@@ -1,0 +1,38 @@
+name: Shared instructions check
+on:
+  pull_request:
+    paths:
+      - INSTRUCTIONS.md
+      - AGENTS.md
+      - scripts/shared-policy.py
+      - .github/workflows/shared-instructions.yml
+  schedule:
+    - cron: '17 16 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shared-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the published shared instructions
+        run: python3 scripts/shared-policy.py AGENTS.md
+      - name: Verify the private pilot on scheduled or manual runs
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.POLICY_PILOT_READ_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Private pilot freshness was not checked. No read-only pilot token is configured."
+            exit 0
+          fi
+          mkdir "$RUNNER_TEMP/shared-policy-pilot"
+          gh api repos/lovelaceaml-hub/ai-usage-dashboard/contents/AGENTS.md \
+            -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/shared-policy-pilot/AGENTS.md"
+          python3 scripts/shared-policy.py "$RUNNER_TEMP/shared-policy-pilot/AGENTS.md"

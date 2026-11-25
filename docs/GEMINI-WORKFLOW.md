@@ -4,10 +4,12 @@ Both leads can invoke the installed Antigravity CLI directly. Anthony does not n
 
 ## Choosing the model
 
+**Current rule, replacing every older model choice on this page:** Gemini models (Anthony, 2026-11-23: "only use hydrogen and neon medium"): agy runs only `gemini-4-hydrogen-medium` (default) and `gemini-4-neon-medium` (harder work). Never Argon, never a high or xhigh effort, never Flash.
+
 Verified with `agy models` on November 16, 2026:
 
-- Routine work: `gemini-4-hydrogen-medium`. Flash is a fallback when Hydrogen is unavailable.
-- Harder analysis or independent review: `gemini-4-argon-medium` or `gemini-4-argon-high`.
+- Routine work: `gemini-4-hydrogen-medium`. (No Flash fallback since 2026-11-23.)
+- Harder analysis or independent review: `gemini-4-neon-medium` (Argon was the choice here before 2026-11-23).
 - Also available in the Antigravity model list: Gemini 4 Hydrogen, with `gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high` and `gemini-4-hydrogen-xhigh`. Medium effort is the routine automatic default; availability of other efforts is not an automatic selection.
 - Pin the model explicitly. Never use Sonnet, Terra, or another provider model through this route. Do not silently replace a requested model.
 
@@ -26,10 +28,10 @@ What it does:
 - Runs `agy` from the project folder with `nice -n 19`, Hydrogen medium, plan (read-only) mode, JSON output and a 300 second limit by default.
 - A new conversation first tells Gemini to read the project's `CLAUDE.md`, `AGENTS.md` and `docs/HANDOFF.md` (whichever exist), then the short helper rules (read-only, stay in the folder, no email or posting, no secrets, no full suite, no dashes), then the task. A `--conversation` follow-up sends only the new text.
 - Prints one JSON object: `status`, `conversation_id`, `response`, `duration_seconds`, `total_tokens` (`--raw` gives agy's full JSON). Exits 0 only on `SUCCESS` with a non-empty response.
-- Options: `--model` (Hydrogen or Argon low to xhigh, Flash fallback; anything else is refused), `--mode accept-edits` (refused unless the folder is a git worktree), `--timeout 5m` (never 0).
+- Options: `--model` (only `gemini-4-hydrogen-medium` or `gemini-4-neon-medium` since 2026-11-23; anything else is refused), `--mode accept-edits` (refused unless the folder is a git worktree), `--timeout 5m` (never 0).
 - Refuses to start when the Mac's 1-minute load is above 50, and refuses folders outside `/Users/anthony`. agy failed with "backend returned an empty conversation id" when started from `/private/tmp`, so run it from a real project folder or worktree.
 
-Verified November 20, 2026: a read-only question in an OM RCM worktree returned `SUCCESS` in 32 seconds with the right answer after reading the three files; a `--conversation` follow-up returned `SUCCESS` in the same conversation; the worktree stayed clean. Each new conversation costs about 90,000 tokens of reading, so batch small questions into one brief.
+Verified November 20, 2026: a read-only question in a project worktree returned `SUCCESS` in 32 seconds with the right answer after reading the three files; a `--conversation` follow-up returned `SUCCESS` in the same conversation; the worktree stayed clean. Each new conversation costs about 90,000 tokens of reading, so batch small questions into one brief.
 
 The wrapper does not give agy Chrome or any browser control.
 
@@ -76,17 +78,17 @@ Before removal, the CLI failed its Google-account model check with license error
 Anthony corrected the routine model: "im pretty sure hydrogen was created to replace flash."
 Google describes Hydrogen as an upgrade from Flash for rapid execution, while Argon serves harder reasoning. [Official announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/).
 
-A bounded Hydrogen call returned `HYDROGEN_READY` with status `SUCCESS`. Use `gemini-4-hydrogen-medium` for routine work, Argon for harder analysis and Flash only as a fallback. Full-suite tests retain their separate approved-model rule.
+A bounded Hydrogen call returned `HYDROGEN_READY` with status `SUCCESS`. Use `gemini-4-hydrogen-medium` for routine work. (The Argon and Flash choices of that day were replaced on 2026-11-23: Neon medium for harder work, never Argon or Flash.) Full-suite tests retain their separate approved-model rule.
 
 ## Read-only git history allowed everywhere (Anthony, 2026-11-22)
 
 Anthony asked to make this universal after two reviews stopped because headless agy auto-denied `git log`. The user-level allow list in `~/.gemini/antigravity-cli/settings.json` (applies to every project) now also allows `git log`, `git show`, `git branch`, `git for-each-ref`, `git ls-tree` and `git rev-parse`, alongside the existing `git status` and `git diff`. These only read history. Verified the same day: a Hydrogen plan-mode call in concert-backdrops ran `git log` and `git branch -r` with no denied actions. Still never use `--dangerously-skip-permissions`. Check `denied_actions` in the JSON output: a `SUCCESS` status with an empty response usually means a needed command was denied.
 
-## Neon and Argon for harder work (Anthony, 2026-11-22)
+## Neon for harder work (Anthony, 2026-11-22; narrowed 2026-11-23)
 
 His words: "agy can be used since i have Gemini subscription and should use it. Neon and argon are very good capable models"
 
 - The Gemini subscription covers agy use, so leads use it readily for substantive work, not only overflow or routine tasks.
-- Gemini 4 Neon (`gemini-4-neon-low|medium|high|xhigh`, listed by `agy models` on 2026-11-22) and Gemini 4 Argon are the capable choices for harder work: implementation in an isolated git worktree (`--mode accept-edits`), research, analysis and independent reviews. Hydrogen stays the default for simple, mechanical tasks.
-- The wrapper `scripts/run-agy-agent.sh` now accepts Neon. Neon high and Argon high both completed full read-only reviews of concert-backdrops on 2026-11-22.
+- Gemini 4 Neon medium (`gemini-4-neon-medium`) is the choice for harder work since 2026-11-23 (Argon and the low, high and xhigh efforts are no longer used): implementation in an isolated git worktree (`--mode accept-edits`), research, analysis and independent reviews. Hydrogen stays the default for simple, mechanical tasks.
+- The wrapper `scripts/run-agy-agent.sh` accepts only Hydrogen medium and Neon medium. (History: Neon high and Argon high completed read-only reviews of concert-backdrops on 2026-11-22, before the 11/23 rule.)
 - Headless agy cannot ask for permission. Give it a brief that needs only file tools, or allowed simple commands (one command per call, no chaining with `&&`, `|` or `;`); chained commands are auto-denied and the run ends with an empty response.

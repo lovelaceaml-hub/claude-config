@@ -34,7 +34,7 @@
 //   section       --section, else "<Plan ID>/<lane-id>"
 //   role          executor, unless --role was passed (the lane order says
 //                 otherwise); ledger-append.sh enforces the vocabulary
-//   model, effort the agy model id and --effort used at launch
+//   model, effort the agy model id and effort recorded at launch
 //                 ("not-recorded" when no launch metadata exists)
 //   sandbox       accept-edits (the agy --mode)
 //   thread_id     the reply's conversation_id
@@ -93,11 +93,11 @@
 //     check is never bypassable by a flag.
 //
 // (c) The agy command line is built from a fixed flag allowlist (--print,
-//     --add-dir, --mode accept-edits, --model, --effort, --print-timeout,
+//     --add-dir, --mode accept-edits, --model, --print-timeout,
 //     --disable-slash-commands, --output-format json) and nothing else;
 //     buildAgyCommand refuses (throws, caught by the CLI as a refusal,
 //     exit 2) to build a command for any --model that does not match
-//     gemini-* (agy only ever runs a Gemini model in this plan), and
+//     only Gemini 4 Hydrogen medium or Gemini 4 Neon medium, and
 //     assertOnlyAllowedAgyFlags is a second, independently testable check
 //     that no other flag -- in particular never --dangerously-skip-permissions
 //     or --sandbox -- can appear in the built argv, and that --output-format
@@ -148,7 +148,6 @@ const AGY_ALLOWED_FLAGS = Object.freeze([
   '--add-dir',
   '--mode',
   '--model',
-  '--effort',
   '--print-timeout',
   '--disable-slash-commands',
   '--output-format',
@@ -221,7 +220,6 @@ const AGY_VALUE_TAKING_FLAGS = new Set([
   '--add-dir',
   '--mode',
   '--model',
-  '--effort',
   '--print-timeout',
   '--output-format',
 ]);
@@ -252,7 +250,8 @@ export function assertOnlyAllowedAgyFlags(args) {
   return true;
 }
 
-const GEMINI_MODEL_RE = /^gemini-/;
+const DEFAULT_AGY_MODEL = 'gemini-4-hydrogen-medium';
+const ALLOWED_AGY_MODELS = new Set([DEFAULT_AGY_MODEL, 'gemini-4-neon-medium']);
 
 // Lane 4 addendum L1 (round 4 completion review): the agy allow-rule
 // (checkAgyAllowRules above) only grants write_file access under
@@ -277,8 +276,8 @@ export function assertWorktreeUnderRoot(worktreePath, root) {
 }
 
 export function buildAgyCommand({ orderText, worktree, model, effort, timeoutMin }) {
-  if (!GEMINI_MODEL_RE.test(String(model))) {
-    throw new Error(`refusing to build an agy command for non-Gemini model "${model}"; agy only ever runs a gemini-* model`);
+  if (!ALLOWED_AGY_MODELS.has(model) || effort !== 'medium') {
+    throw new Error(`agy requires Hydrogen or Neon with medium effort; got "${model}" at "${effort}"`);
   }
   const args = [
     '--print',
@@ -289,8 +288,6 @@ export function buildAgyCommand({ orderText, worktree, model, effort, timeoutMin
     'accept-edits',
     '--model',
     model,
-    '--effort',
-    effort,
     '--print-timeout',
     `${timeoutMin}m`,
     '--disable-slash-commands',
@@ -300,8 +297,6 @@ export function buildAgyCommand({ orderText, worktree, model, effort, timeoutMin
   assertOnlyAllowedAgyFlags(args);
   return { command: 'agy', args };
 }
-
-const DEFAULT_AGY_MODEL = 'gemini-3.8-flash-high';
 
 // Strips a trailing agy effort suffix (-high, -medium, -low) from a model
 // id, mapping an agy runtime id to the Lane Planner catalog's model id
@@ -360,7 +355,7 @@ export function planLaunch({
     ? assertWorktreeUnderRoot(worktree, effectiveWorktreeRoot)
     : path.join(effectiveWorktreeRoot, laneId);
   const resolvedModel = model || DEFAULT_AGY_MODEL;
-  const resolvedEffort = effort || 'high';
+  const resolvedEffort = effort || 'medium';
   const resolvedTimeout = timeoutMin || 45;
 
   const settingsPath = agySettingsPath || DEFAULT_AGY_SETTINGS_PATH;
@@ -369,11 +364,11 @@ export function planLaunch({
     return { refused: true, code: 'agy-not-ready', reason: allowCheck.reason, spillMessage: spillInstruction(laneId) };
   }
 
-  if (!GEMINI_MODEL_RE.test(resolvedModel)) {
+  if (!ALLOWED_AGY_MODELS.has(resolvedModel) || resolvedEffort !== 'medium') {
     return {
       refused: true,
       code: 'bad-model',
-      reason: `--model "${resolvedModel}" is not a Gemini id; agy only ever runs a gemini-* model`,
+      reason: `agy requires Hydrogen or Neon with medium effort; got "${resolvedModel}" at "${resolvedEffort}"`,
       spillMessage: spillInstruction(laneId),
     };
   }
@@ -1020,15 +1015,15 @@ async function runCheck() {
   const agyCmd = buildAgyCommand({
     orderText: 'ORDER TEXT HERE',
     worktree: '/tmp/wt/L1',
-    model: 'gemini-3.8-flash',
-    effort: 'high',
+    model: 'gemini-4-hydrogen-medium',
+    effort: 'medium',
     timeoutMin: 45,
   });
   record('agy command is the agy binary', agyCmd.command === 'agy');
   record('agy command carries --print with the order text verbatim', agyCmd.args[0] === '--print' && agyCmd.args[1] === 'ORDER TEXT HERE');
   record('agy command carries --add-dir with the worktree', agyCmd.args.includes('--add-dir') && agyCmd.args.includes('/tmp/wt/L1'));
   record('agy command carries --mode accept-edits', agyCmd.args.includes('--mode') && agyCmd.args.includes('accept-edits'));
-  record('agy command carries the model and effort', agyCmd.args.includes('--model') && agyCmd.args.includes('gemini-3.8-flash') && agyCmd.args.includes('--effort') && agyCmd.args.includes('high'));
+  record('agy command carries the medium model ID', agyCmd.args.includes('--model') && agyCmd.args.includes('gemini-4-hydrogen-medium') && !agyCmd.args.includes('--effort'));
   record('agy command formats the timeout as "<n>m"', agyCmd.args.includes('--print-timeout') && agyCmd.args.includes('45m'));
   record('agy command disables slash commands', agyCmd.args.includes('--disable-slash-commands'));
   record(
@@ -1073,8 +1068,8 @@ async function runCheck() {
   const yamlOrderCmd = buildAgyCommand({
     orderText: yamlFrontMatterOrder,
     worktree: '/tmp/wt/L1',
-    model: 'gemini-3.8-flash',
-    effort: 'high',
+    model: 'gemini-4-hydrogen-medium',
+    effort: 'medium',
     timeoutMin: 45,
   });
   let yamlOrderAccepted = false;
@@ -1183,10 +1178,10 @@ async function runCheck() {
     agySettingsPath: path.join(fixtureDir, 'agy-settings-with-allow.json'),
   });
   record('planLaunch allows agy when the exact allow-rule is present', allowedPlan.refused === false);
-  record('the resolved plan defaults to the gemini-3.8-flash-high agy model id', allowedPlan.model === 'gemini-3.8-flash-high');
+  record('the resolved plan defaults to Hydrogen medium', allowedPlan.model === 'gemini-4-hydrogen-medium');
   record('the resolved plan defaults to a 45 minute agy timeout', allowedPlan.timeoutMin === 45);
   record('the resolved plan carries the order text through into --print', allowedPlan.args.includes(fs.readFileSync(orderPath, 'utf8')));
-  record('the built argv still carries the full agy model id, effort suffix included', allowedPlan.args.includes('--model') && allowedPlan.args.includes('gemini-3.8-flash-high'));
+  record('the built argv still carries the full agy model id, effort suffix included', allowedPlan.args.includes('--model') && allowedPlan.args.includes('gemini-4-hydrogen-medium'));
 
   // (c) a non-Gemini --model is refused even when the allow-rule is fine.
   const badModelPlan = planLaunch({
@@ -1292,8 +1287,8 @@ async function runCheck() {
     args: ['-c', `printf '%s\\n' '{"status":"SUCCESS","response":"stub agy output"}'; exit 0`],
     cwd: worktree,
     worktree,
-    model: 'gemini-3.8-flash',
-    effort: 'high',
+    model: 'gemini-4-hydrogen-medium',
+    effort: 'medium',
     timeoutMin: 1,
   };
   const launched = executeLaunch(quickPlan, { runTree, laneId: 'L1' });
@@ -1341,8 +1336,8 @@ async function runCheck() {
     args: ['-c', 'sleep 2'],
     cwd: slowWorktree,
     worktree: slowWorktree,
-    model: 'gemini-3.8-flash',
-    effort: 'high',
+    model: 'gemini-4-hydrogen-medium',
+    effort: 'medium',
     timeoutMin: 1,
   };
   const slowLaunched = executeLaunch(slowPlan, { runTree, laneId: 'L2' });
