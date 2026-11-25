@@ -34,11 +34,14 @@ The `~/.claude` repository uses an allow-list. Do not change it to a normal bloc
 
 ## 3. Recreate the instruction links
 
-All three runtimes read one file, `~/.claude/INSTRUCTIONS.md` (since the 2026-09-29 fresh start; there are no adapters and nothing to render). Recreate these links:
+All four local clients read `~/.claude/INSTRUCTIONS.md`. Recreate these links:
 
     ~/.claude/CLAUDE.md  -> INSTRUCTIONS.md
     ~/.codex/AGENTS.md   -> ~/.claude/INSTRUCTIONS.md
     ~/.gemini/GEMINI.md  -> ~/.claude/INSTRUCTIONS.md
+    ~/.copilot/copilot-instructions.md -> ~/.claude/INSTRUCTIONS.md
+
+Cloud jobs use [the versioned repository instructions](SHARED-INSTRUCTIONS-ROLLOUT.md).
 
 ## 4. Restore shared skills
 
@@ -100,9 +103,9 @@ Both modes scan every changed file version in outbound commit history for
 credential-shaped content before they push, including values removed by a later
 local commit.
 
-Start a fresh Claude session and check `/context` or `/memory`. It should load the shared policy and Claude adapter once.
+Start a fresh Claude session and check `/context` or `/memory`. It should load the shared instructions once.
 
-Start a fresh Codex task inside `~/Projects`. It should load the generated shared policy plus the Codex adapter and discover the shared skills.
+Start a fresh Codex task inside `~/Projects`. It should load the shared instructions and discover the owning project’s skills.
 
 The first time Codex sends an isolated review to Claude, approve the narrow `/Users/anthony/.claude/scripts/run-codex-claude-review.sh` command prefix. That launcher runs outside the workspace sandbox only so the native Claude executable can read its existing macOS Keychain credential; Claude's reviewer tools, customizations, connectors, session persistence, and live-repository access remain disabled.
 
@@ -110,7 +113,7 @@ Approve `/Users/anthony/.claude/scripts/run-codex-claude-agent.sh` when Codex fi
 
 Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices. For a clearly separable large task, Codex should also describe the main session leading and helpers running on `gpt-6-luna`.
 
-In that fresh Codex task, ask it to launch a no-file `gpt-6-luna` probe. If the launcher does not expose `gpt-6-luna`, the helper falls back to `gpt-6.1-sol`; recheck after the next Codex update.
+In that fresh Codex task, ask it to launch a no-file `gpt-6-luna` probe. If the approved model is unavailable, report it and use the current shared routing rules.
 
 ## Items that require separate restoration
 

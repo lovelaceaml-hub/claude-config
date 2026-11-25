@@ -17,6 +17,7 @@ WORK_ONLY = re.compile(
     re.IGNORECASE,
 )
 SECTIONS = (
+    ("How to reply", ("Anthony, 2026-11-25: \"Make sure your responses",)),
     ("Data and secrets", ("- Secrets (keys, tokens, passwords)",)),
     (
         "Full-suite testing requires Anthony's explicit approval",
@@ -62,7 +63,8 @@ def render(source: str) -> str:
 
 def with_block(current: str, block: str) -> str:
     if START not in current and END not in current:
-        return current.rstrip() + "\n\n" + block
+        separator = "\n" if current.endswith("\n") else "\n\n"
+        return current + separator + block
     if current.count(START) != 1 or current.count(END) != 1:
         raise ValueError("Expected exactly one generated block")
     start_at = current.index(START)

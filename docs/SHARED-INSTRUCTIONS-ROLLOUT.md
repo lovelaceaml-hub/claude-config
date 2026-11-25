@@ -12,3 +12,7 @@ When Anthony gives a standing correction, record his wording and date in the own
 4. Use the existing Mac audit for local links and the local pilot copy. The GitHub check verifies the central published copy weekly, on manual dispatch, and on scoped pull requests. Its private pilot check requires a repository-scoped read-only `POLICY_PILOT_READ_TOKEN`. Until that access exists, verify the published pilot with the existing GitHub connector. Never replace a credential with a token in a file or prompt.
 
 To roll back, revert the source change, regenerate both blocks, and verify the previous revision. Keep unrelated edits in place. Full project test suites require Anthony's explicit approval for the exact run.
+
+## When Actions cannot run
+
+Run `python3 scripts/test-shared-policy.py` and check both published files with `scripts/shared-policy.py` using their GitHub copies. If GitHub requires a status check, wait for that check to pass. GitHub-hosted Actions were blocked by the account budget on 2026-11-25. Keep this repository private because it includes private historical material. A public runner repository would need a fresh history and synthetic fixtures. Use a private execution service for reading the actual private copies.

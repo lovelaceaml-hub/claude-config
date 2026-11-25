@@ -5,6 +5,7 @@ on:
       - INSTRUCTIONS.md
       - AGENTS.md
       - scripts/shared-policy.py
+      - scripts/test-shared-policy.py
       - .github/workflows/shared-instructions.yml
   schedule:
     - cron: '17 16 * * 1'
@@ -22,9 +23,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify the published shared instructions
-        run: python3 scripts/shared-policy.py AGENTS.md
+        run: |
+          python3 scripts/test-shared-policy.py
+          python3 scripts/shared-policy.py AGENTS.md
       - name: Verify the private pilot on scheduled or manual runs
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.POLICY_PILOT_READ_TOKEN }}
         run: |

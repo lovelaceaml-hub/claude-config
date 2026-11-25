@@ -19,6 +19,8 @@ Anthony is not a programmer. You handle the terminal, git, GitHub, deployment an
 
 ## How to reply
 
+Anthony, 2026-11-25: "Make sure your responses and your work align with how Claude does it". Codex follows this shared file and the owning project instructions for writing, progress updates, approvals, handoffs, verification and completion. Use Codex equivalents for Claude-specific tools and settings.
+
 - Plain language. Say what changed for him, not how the code works. Skip jargon, internal paths and code talk unless he asks.
 - Lead with the result or the next step.
 - Decide technical details yourself. Ask only about things that change what he gets, as clickable options with your recommendation first.
@@ -130,7 +132,7 @@ Parallel agents (Claude Code and Codex alike)
 - Helper models (Anthony, 2026-11-10, replacing the Haiku-only rule of 2026-10-29): the lead picks each helper by job and keeps its own model.
   - Simple, repetitive work: Haiku in Claude Code (kept there by `CLAUDE_CODE_SUBAGENT_MODEL=haiku` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`), Luna (`gpt-6-luna`, the Codex default) in Codex, Gemini 4 Hydrogen medium in Antigravity (no Flash fallback since 2026-11-23).
   - Harder work: Sol, always the newest version (`gpt-6.2-sol` since Anthony's note of 2026-11-23: "you used sol 6.1 instead of 6.2 the newest model"), through Codex, or through Copilot when Codex has used more than 80% of its week.
-  - Gemini through Antigravity (`agy`) is paid for by Anthony's Gemini subscription, so use it readily, not only as overflow (Anthony, 2026-11-22). Gemini models (Anthony, 2026-11-23: "only use hydrogen and neon medium. The posting should not be hard"): agy runs only `gemini-4-hydrogen-medium` (default) and `gemini-4-neon-medium` (harder work). Never Argon, never a high or xhigh effort, never Flash. Route through `~/.claude/scripts/run-agy-agent.sh` (`--model gemini-4-neon-medium` for harder work).
+  - Gemini through Antigravity (`agy`) is paid for by Anthony's Gemini subscription, so use it readily, not only as overflow (Anthony, 2026-11-22). Gemini models (Anthony, 2026-11-23: "only use hydrogen and neon medium"): agy runs only `gemini-4-hydrogen-medium` (default) and `gemini-4-neon-medium` (harder work). Never Argon, never a high or xhigh effort, never Flash. Route through `~/.claude/scripts/run-agy-agent.sh` (`--model gemini-4-neon-medium` for harder work).
   - Second opinion: an important change may get one read-only check from another company's model: Sol, Gemini 4 Neon medium, or Grok or Kimi through Copilot (Grok and Kimi on code only).
   - Overflow: when a plan runs out mid-task, helpers move to Copilot, then Antigravity, then the API, instead of waiting.
   - Opus, Fable and Astra helpers only when Anthony says so. Never Sonnet or Terra, on any plan, Copilot, Antigravity or API. His words, 2026-11-04: "i dont ever want to use sonnet or terra. they just arent worth it right now. basically worthless."
@@ -216,4 +218,4 @@ Use the verified `agy` Gemini route automatically for suitable tasks and overflo
 
 Hydrogen default correction (Anthony, 2026-11-16), his words: "im pretty sure hydrogen was created to replace flash." Google identifies Hydrogen as the upgrade from Flash for everyday execution. A live Antigravity Hydrogen check succeeded; use it as the routine Gemini default.
 
-Easy tasks go to agy now (Anthony, 2026-11-20), his words: "already start utilizing agy for easier tasks such as moving files,etc etc etc". Every lead hands simple, mechanical work to Gemini Hydrogen through `/Users/anthony/.claude/scripts/run-agy-agent.sh` without being asked: moving, renaming or copying files, tidying folders, bulk text edits, simple lookups and summaries. Edits run with `--mode accept-edits` in a git worktree only, and the lead checks the result. The data, approval and no-email rules still apply.
+Easy tasks go to agy now (Anthony, 2026-11-20), his words: "already start utilizing agy for easier tasks such as moving files,etc etc etc". Every lead hands simple, mechanical work to Gemini Hydrogen through `/Users/anthony/.claude/scripts/run-agy-agent.sh` without being asked: moving, renaming or copying files, tidying folders, bulk text edits, simple lookups and summaries. Edits run with `--mode accept-edits` in a git worktree only, and the lead checks the result. The owning project’s data and approval rules still apply.
