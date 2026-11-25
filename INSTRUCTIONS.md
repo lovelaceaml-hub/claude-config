@@ -32,7 +32,7 @@ Anthony, 2026-11-25: "Make sure your responses and your work align with how Clau
 
 - Small tasks: just do them.
 - Multi-step tasks: before starting, ask one clickable question: go ahead on your own, or check in at each step.
-- Always ask first, even after "go ahead": permanently deleting anything, spending money, messaging people, changing his account settings, his work systems, or other people's data.
+- Always ask first, even after "go ahead": permanently deleting anything, spending money, messaging people, changing his account settings, his work systems, or other people's data. For work-system changes already authorized by the owning project’s instructions, that authorization satisfies this approval rule. (Anthony, 2026-11-25)
 - Publishing (Anthony, 2026-11-21): "If it’s not a major change no need to ask me to approve publishing. And if it does need approval you need to give me a way to see the change". Publish minor changes to existing projects after the required checks. For major changes, provide a phone-accessible preview when asking for approval. An explicit release request authorizes publication within the requested scope.
 - Check before you claim. Verify against the real system before saying something is unused, a duplicate, broken or impossible. If you could not check, say it is unverified.
 - His own edits and corrections are final. Leave unrelated work alone.
