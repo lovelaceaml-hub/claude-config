@@ -21,6 +21,12 @@
 # rule as part of the filename, which silently backs up nothing.)
 !/.gitignore
 !/README.md
+!/AGENTS.md
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/shared-instructions.yml
 
 # The standing instructions for every Claude session -- the important one.
 !/CLAUDE.md

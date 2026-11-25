@@ -29,7 +29,7 @@ Do not worry about choosing perfectly. Start in either tool and describe the out
 
 When a project has genuinely independent work, Codex splits it like this:
 
-- **The main Codex session leads** the project (it runs whichever model is picked in the Codex app, normally `gpt-6.1-sol`), makes the difficult decisions, and combines the results.
+- **The main Codex session leads** the project (it runs whichever model is picked in the Codex app, normally the newest Sol, `gpt-6.2-sol` since 2026-11-23), makes the difficult decisions, and combines the results.
 - **Helpers run on `gpt-6-luna`**, and only when you or an approved plan ask for them. One agent stays responsible for any files that overlap.
 - **`gpt-6-astra` is the critic** that attacks plans and looks for holes; it never builds.
 
@@ -93,7 +93,7 @@ The system will choose the smallest suitable home:
 
 ## Monthly health check
 
-On the first day of each month, the Mac runs a read-only check of the shared instructions file and its links, skills, settings, documentation, and backups. It does not rewrite policy. If it finds a problem, it writes a report and sends a Mac notification.
+For the current shared and cloud setup, see [Shared instructions rollout](SHARED-INSTRUCTIONS-ROLLOUT.md). On the first day of each month, the Mac runs a read-only check of the shared instructions file and its links, skills, settings, documentation, and backups. It does not rewrite policy. If it finds a problem, it writes a report and sends a Mac notification.
 
 You can also say “audit my AI operating system” or run:
 
