@@ -86,10 +86,8 @@
 //     JSON, and its permissions.allow array must contain the exact string
 //     "write_file(/Users/anthony/.claude/worktrees/**)". Anything else
 //     (file missing, invalid JSON, a near-miss entry, a differently
-//     shaped glob) fails closed: this script prints the spill instruction
-//     (run the lane directly as an Opus 5.5 - high helper; the 2026-10-01
-//     Opus 5.5 only ruling replaced the earlier Sonnet 5 helper, Lane Planner
-//     Wave 2 decision 1) and exits 2, without starting anything. This
+//     shaped glob) fails closed: this script tells the coordinator to use the
+//     approved shared routing policy and exits 2 without starting anything. This
 //     check is never bypassable by a flag.
 //
 // (c) The agy command line is built from a fixed flag allowlist (--print,
@@ -192,9 +190,8 @@ export function checkAgyAllowRules(settingsPath) {
 
 export function spillInstruction(laneId) {
   return (
-    `spill: run lane ${laneId} directly as an Opus 5.5 · high helper instead of dispatching to agy ` +
-    `(Lane Planner Wave 2 decision 1: agy only once the scoped allow-rules are in place; until then, ` +
-    `Claude helpers directly, per the gate; Claude helpers are Opus 5.5 only since 2026-10-01)`
+    `spill: lane ${laneId} could not use Antigravity. Use an eligible approved route from the shared instructions, ` +
+    'or record the lane as blocked and report the cause.'
   );
 }
 
@@ -1148,8 +1145,8 @@ async function runCheck() {
   record('planLaunch refuses agy when the exact allow-rule is absent', refusedPlan.refused === true && refusedPlan.code === 'agy-not-ready');
   record('the refusal names the missing exact permission string', refusedPlan.reason.includes(REQUIRED_AGY_ALLOW_ENTRY));
   record(
-    'the refusal carries a spill instruction naming Opus 5.5 (the Opus 5.5 only ruling), never Sonnet',
-    /Opus 5\.5/.test(refusedPlan.spillMessage) && !/Sonnet/.test(refusedPlan.spillMessage)
+    'the refusal directs the lead to the shared routing policy',
+    /shared instructions/.test(refusedPlan.spillMessage) && !/Opus|Sonnet/.test(refusedPlan.spillMessage)
   );
   const laneFileBeforeRefusal = fs.readFileSync(path.join(runTree, 'lanes', 'L1.md'), 'utf8');
   record('a refused plan is never executed (no launch dir created)', !fs.existsSync(path.join(runTree, 'launch')));
