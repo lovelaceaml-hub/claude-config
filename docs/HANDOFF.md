@@ -6,4 +6,4 @@ The four local clients share [the same instructions](../INSTRUCTIONS.md). Projec
 
 The scoped local audit and focused tests are the verification path while GitHub-hosted Actions are unavailable. The scheduled cloud check also needs scoped read-only access to the private pilot. Keep the original configuration repository private because it includes private historical material. See [publishing and verification](SHARED-INSTRUCTIONS-ROLLOUT.md) for exact checks and the cloud prerequisites.
 
-The November 25 revision makes personal operating rules adjustable defaults. A direct request or plain approval covers the action. The personal Copilot review hook reports findings without blocking completion.
+The November 25 revision makes personal and work operating rules adjustable defaults. A direct request or plain approval covers the action. The Copilot review hook reports findings without blocking completion.

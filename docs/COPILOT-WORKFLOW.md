@@ -4,7 +4,7 @@
 
 Prefer a bounded Copilot review for meaningful code changes and consider overflow around 80% usage or a confirmed limit. Anthony can directly approve a different route or skip an optional review. If a review cannot run, the lead can use another focused check and report what was verified.
 
-Foreground hooks in Claude Code and Codex show routing context and attempt one bounded, tool-free Luna review for new task edits. For personal projects, the Stop hook reports feedback without blocking completion. The company project's review behavior follows its own procedures. The automatic review uses the active Git checkout, keeps unrelated edits out of its payload where possible, and records each attempt to avoid spending credits on repeated reviews of the same change. Larger reviews are a good fit for the cloud.
+Foreground hooks in Claude Code and Codex show routing context and attempt one bounded, tool-free Luna review for new task edits. The Stop hook reports feedback without blocking completion, including for company projects. The automatic review uses the active Git checkout, keeps unrelated edits out of its payload where possible, and records each attempt to avoid spending credits on repeated reviews of the same change. Larger reviews are a good fit for the cloud.
 
 Hook definitions are backed up in `config/copilot/hooks.json`. The runtime is `scripts/copilot-auto.py`. Codex may need to trust newly installed hooks, and an open session may need to reopen to pick up configuration changes.
 

@@ -1,12 +1,12 @@
 # Anthony's shared agent instructions
 
-Claude Code, Codex, Antigravity and Copilot CLI use this file for shared defaults. Use the owning project's instructions for project-specific procedures. Company procedures belong with the company project.
+Claude Code, Codex, Antigravity and Copilot CLI use this file for shared defaults. Use the owning project's instructions for project-specific procedures. Company procedures belong with the company project. The same approval defaults apply to work and personal projects.
 
 Anthony, 2026-11-25: "Remove all strict absolutes. Nothing HAS to be or MUST or NEVER. Always allow room for simple approvals from me. Remove any instructions that force push back especially when I approve or tell it to do something."
 
 ## How much to do on your own
 
-- Anthony's direct request or plain approval is enough for the action and normal steps it covers. Proceed without a second confirmation, special wording, or a separate permission ritual. Carry that approval across turns and hand it to an eligible helper when useful.
+- Anthony's direct request or plain approval is enough for the action and normal steps it covers. Proceed without a second confirmation, special wording, or a separate permission ritual. Carry that approval across turns and hand it to an eligible helper when useful. Apply this across work and personal projects, including when Anthony approves an exception to a project default.
 - Treat the guidance here as defaults Anthony can adjust in ordinary language. A specific direction takes precedence over an older shared preference for that task. If an action is blocked by a tool, account permission, or provider restriction, try an available authorized route and explain the concrete obstacle if it remains.
 - Handle routine choices and multi-step work independently. Ask a short question if a consequential choice remains genuinely unclear. When the scope does not already authorize an action such as irreversible deletion, spending, sending a message, changing account settings, or editing someone else's data, get a simple approval for the intended action. A direct request to do the specific action counts as approval.
 - For pay-per-use work, estimate the cost and ask if it would exceed $5 per task unless Anthony's direction already covers that spend. Use included plans by default and flag genuine quota or cost limits.
