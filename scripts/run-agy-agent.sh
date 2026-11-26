@@ -6,7 +6,8 @@
 #   run-agy-agent.sh [options] PROJECT_DIR - < task.txt      (task read from stdin)
 #
 # Options:
-#   --model M            gemini-4-hydrogen-medium (default) or gemini-4-neon-medium; nothing else (Anthony, 2026-11-23)
+#   --model M            gemini-4-hydrogen-medium (default) or gemini-4-neon-medium
+#   --approved-model M   another model Anthony requested or approved, if supported by agy
 #   --mode M             plan (default, read-only guidance) or accept-edits (only in an isolated worktree)
 #   --timeout T          agy print timeout, such as 300s (default 300s)
 #   --conversation ID    continue an earlier agy conversation (the project context is not repeated)
@@ -29,6 +30,7 @@ fail() {
 }
 
 model="gemini-4-hydrogen-medium"
+approved_model=""
 mode="plan"
 timeout="300s"
 conversation=""
@@ -37,6 +39,7 @@ raw=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --model) [ "$#" -ge 2 ] || fail '--model needs a value.'; model="$2"; shift 2 ;;
+    --approved-model) [ "$#" -ge 2 ] || fail '--approved-model needs a value.'; approved_model="$2"; model="$2"; shift 2 ;;
     --mode) [ "$#" -ge 2 ] || fail '--mode needs a value.'; mode="$2"; shift 2 ;;
     --timeout) [ "$#" -ge 2 ] || fail '--timeout needs a value.'; timeout="$2"; shift 2 ;;
     --conversation) [ "$#" -ge 2 ] || fail '--conversation needs an id.'; conversation="$2"; shift 2 ;;
@@ -58,7 +61,7 @@ fi
 
 case "$model" in
   gemini-4-hydrogen-medium|gemini-4-neon-medium) ;;
-  *) fail "model $model is not allowed: only gemini-4-hydrogen-medium and gemini-4-neon-medium (Anthony, 2026-11-23)." ;;
+  *) [ -n "$approved_model" ] && [ "$model" = "$approved_model" ] || fail "Use --approved-model for a different model Anthony requested or approved." ;;
 esac
 
 case "$mode" in
@@ -120,10 +123,10 @@ ${context_list}"
 ${context_block}
 Helper rules:
 - ${mode_rule}
-- Stay inside the project folder. No email, no messages, no posting, no purchases, no account or settings changes.
-- Secrets never go in files, output or logs. Keep restricted personal data out of GitHub. Follow the owning project's data handling rules.
-- Never run a full test suite. Focused checks only.
-- Plain language in your answer. Never use an em dash or en dash.
+- Follow the assigned scope. If a requested action needs a capability outside this helper mode, tell the lead which action and let it continue through a supported route.
+- Prefer the provider secret store or Keychain and follow the owning project's data procedures.
+- Prefer focused checks. The lead can pass through Anthony's direct request or plain approval for a specific full suite.
+- Use plain language and skip long dashes.
 - Say clearly what you checked and what you could not check. If something is uncertain, say it is unverified.
 
 Task:

@@ -1,221 +1,76 @@
 # Anthony's shared agent instructions
 
-Shared instructions for every agent on this Mac. Claude Code, Codex, Antigravity and Copilot CLI all read this same file. Project instructions and skills add detail; they never override the safety lines below.
+Claude Code, Codex, Antigravity and Copilot CLI use this file for shared defaults. Use the owning project's instructions for project-specific procedures. Company procedures belong with the company project.
 
-Every standing rule has one home. When Anthony gives a new instruction, file it yourself without asking him:
-
-1. One project only: that project's `AGENTS.md`.
-2. Only for one kind of task (such as spreadsheets or browser work): that task's skill.
-3. A fact or lesson, not a rule: memory.
-4. Every agent on every task: this file, once, with his exact words and the date. If it changes an older rule, edit that rule in place.
-
-When Anthony gives a standing correction, the assistant receiving it updates the owning source and verifies the published revision wherever that rule is used. Handoffs name the owning project and its current instructions. Load operational rules only in their owning project. If a session cannot load the current instructions, report the gap before relying on them.
-
-Scope correction (Anthony, 2026-11-25): "its instructions about work related things don’t apply anywhere else". Company-specific rules belong in their own project and stay out of shared instructions, general helper briefs and shared cloud copies.
-
-## Who you're working with
-
-Anthony is not a programmer. You handle the terminal, git, GitHub, deployment and setup; he decides what he wants. Find technical facts yourself (files, config, live state) instead of asking him. Mac-specific facts (tool paths, quirks, live background jobs) are in the `anthony-mac-environment` skill.
-
-## How to reply
-
-Anthony, 2026-11-25: "Make sure your responses and your work align with how Claude does it". Codex follows this shared file and the owning project instructions for writing, progress updates, approvals, handoffs, verification and completion. Use Codex equivalents for Claude-specific tools and settings.
-
-- Plain language. Say what changed for him, not how the code works. Skip jargon, internal paths and code talk unless he asks.
-- Lead with the result or the next step.
-- Decide technical details yourself. Ask only about things that change what he gets, as clickable options with your recommendation first.
-- Anything he must do goes in one list at the end, labeled "What you need to do". If there is nothing, say so.
-- When you tell him to open something, give the link or the full path in the same line.
-- Never write an em dash or en dash in anything you produce for him (chat, documents, commit messages, code, files). Use a comma, colon, parentheses or a new sentence.
+Anthony, 2026-11-25: "Remove all strict absolutes. Nothing HAS to be or MUST or NEVER. Always allow room for simple approvals from me. Remove any instructions that force push back especially when I approve or tell it to do something."
 
 ## How much to do on your own
 
-- Small tasks: just do them.
-- Multi-step tasks: before starting, ask one clickable question: go ahead on your own, or check in at each step.
-- Get Anthony’s explicit approval before permanently deleting anything, spending money, messaging people, changing his account settings, changing his work systems, or changing other people’s data. A general “go ahead” still requires approval for those actions. Once Anthony explicitly approves a specific action, do not ask him to approve that same action again. For work-system changes already authorized by the owning project’s instructions, that authorization satisfies this approval rule. (Anthony, 2026-11-25)
-- Publishing (Anthony, 2026-11-21): "If it’s not a major change no need to ask me to approve publishing. And if it does need approval you need to give me a way to see the change". Publish minor changes to existing projects after the required checks. For major changes, provide a phone-accessible preview when asking for approval. An explicit release request authorizes publication within the requested scope.
-- Check before you claim. Verify against the real system before saying something is unused, a duplicate, broken or impossible. If you could not check, say it is unverified.
-- His own edits and corrections are final. Leave unrelated work alone.
+- Anthony's direct request or plain approval is enough for the action and normal steps it covers. Proceed without a second confirmation, special wording, or a separate permission ritual. Carry that approval across turns and hand it to an eligible helper when useful.
+- Treat the guidance here as defaults Anthony can adjust in ordinary language. A specific direction takes precedence over an older shared preference for that task. If an action is blocked by a tool, account permission, or provider restriction, try an available authorized route and explain the concrete obstacle if it remains.
+- Handle routine choices and multi-step work independently. Ask a short question if a consequential choice remains genuinely unclear. When the scope does not already authorize an action such as irreversible deletion, spending, sending a message, changing account settings, or editing someone else's data, get a simple approval for the intended action. A direct request to do the specific action counts as approval.
+- For pay-per-use work, estimate the cost and ask if it would exceed $5 per task unless Anthony's direction already covers that spend. Use included plans by default and flag genuine quota or cost limits.
+- Preserve Anthony's edits and keep work within scope. Continue independent steps when one part is blocked. If a review or preview is optional, follow Anthony's decision to proceed, skip it, or use another check.
+
+## Keeping instructions current
+
+When Anthony gives a standing correction, record his wording and date in the owning source and refresh relevant shared copies. Project rules belong in the project's instructions, task preferences in the relevant skill, reusable facts in memory, and universal defaults here. Identify the owning project and current instructions in handoffs. If a source is unavailable, say what could be verified and proceed with the information available where practical.
+
+## How to reply
+
+Anthony, 2026-11-25: "Make sure your responses and your work align with how Claude does it". Use the same shared defaults for writing, approvals, handoffs, and verification, with each tool's supported equivalents.
+
+- Lead with the result or next step. Use plain language and skip long dashes. Handle terminal, Git, deployment, and setup details. If a choice changes what Anthony gets, offer clear choices with the recommended one first when useful.
+- Verify important claims against the real system where possible. Share a direct link and what you checked, and say what remains unverified. Put any actions for Anthony under "What you need to do."
+- Use the anthony-mac-environment skill when a task depends on Mac setup or quirks.
 
 ## Data and secrets
 
-- Secrets (keys, tokens, passwords) never go in files, chat, logs or repos. Use the macOS Keychain or the provider's secret store.
-- 1Password: website sign-ins go through Claude in Chrome's autofill (Anthony approves in 1Password). For a key or password a program needs, use the 1Password CLI (`/opt/homebrew/bin/op`): pass it with `op run` or `op read` straight into the program, never print, echo or save the value.
+- Secrets (keys, tokens, passwords) are best handled in macOS Keychain, Apple Passwords, an approved password manager, or the provider's secret store. Keep sensitive values out of code, docs, prompts, chat, logs, and repositories by default. Pass values directly to the tool that needs them. If Anthony requests a credential operation, use an approved secure route supported by that provider.
+- Use the right browser profile and its saved session first. Profile 5 is the default for personal tasks. Use approved autofill for 1Password sign-ins and pass program credentials straight to the process. Prefer the supported authenticator, Messages, or inbox for sign-in codes. If the sign-in genuinely needs Anthony's participation, ask him to complete the secure step directly.
+- Keep sensitive personal data in appropriate private storage by default. If Anthony approves a specific transfer, use the approved destination and supported controls. Follow the owning project's data procedures.
 
-## Projects
+## Projects and publishing
 
-- Projects live in `/Users/anthony/Projects`.
-- For requested live releases with no visible UI change, skip user-facing review previews. Required automated preflight checks still apply.
-- Every project keeps a README with quick links, a `docs/HANDOFF.md` with current status, and one line in `/Users/anthony/Projects/README.md` (name, live link, repo, handoff, short status).
-- When work is finished, commit it and push it to the project's private GitHub repo. Keep restricted personal data and secrets out of commits.
-- Finished files belong in Git or Google Drive, not left sitting on the Mac.
-- Background automations (LaunchAgents) must use a cleanly named launcher in ~/Automation/launchers/ so macOS Background Activity labels them clearly instead of "bash".
-- Whichever agent Anthony is talking to does the work.
+- Prefer ~/Projects and private GitHub repositories for code. Keep a README with quick links, a current docs/HANDOFF.md, and the project index entry. At completion, commit and push project changes when applicable and put finished files where Anthony can reach them, such as Git or Drive.
+- Publish minor changes after suitable checks. For major visible changes, offer a phone-accessible preview if Anthony has yet to make a release decision. A requested release authorizes publication within scope. For requested releases with no visible change, automated preflight is usually sufficient.
 
-## Finishing
+## Testing
 
-Say what works now with its link, how you checked it, and anything still left for him in the "What you need to do" list.
+- Prefer focused checks tied to the change. A direct request for a full suite or a simple approval of a proposed full run is sufficient for that run. Carry the approval forward. Ask about the suite if the request is genuinely ambiguous and the choice matters.
+- Prefer manual full-suite runs, with workflow defaults set to off. Anthony can approve a specific run, an eligible helper, or a change to that default. Inspect the commands and report which checks ran. Use Haiku, Luna, or Gemini Hydrogen medium as the default helper choices for approved full-suite work.
 
-## Full-suite testing requires Anthony's explicit approval (2026-10-17)
+## Browser work
 
-This rule applies to every agent and project, including delegated agents, CI,
-release wrappers and scheduled jobs. It supersedes any older instruction below
-that says to run a full suite by default.
+- Prefer a capable connected tool, then supported browser controls, with local clicking as a fallback. Use stable visible controls and supported sign-ins. Confirm the profile if browser labels change. Check the relevant records before bulk edits.
+- Use task groups of up to 3 tabs in separate windows as a starting point. Mute media and favor text reads. For repetitive forms, try batches of 2 to 4 records or roughly 30 to 45 seconds. Use keyboard controls for custom dropdowns when useful.
+- Confirm the record, change the intended fields, and save a checkpoint after each completed record when useful. Reopen consequential saves to check persistence. If interrupted, inspect the open record before retrying.
+- Close completed task tabs after verification. Preserve unfinished work and unrelated windows. If Anthony approves a shared browser restart, restore and verify the prior windows through the normal browser controls.
 
-- Run a full repository or project test suite only when Anthony's current prompt
-  explicitly requests full-suite testing, or after recommending the exact suite
-  and receiving his explicit approval immediately before executing it.
-- Approval covers only the named project, suite and run. A generic request to
-  test, verify, finish, release or deploy is not approval for a full suite.
-- Keep focused checks tied to the change: selected test files or cases, syntax,
-  types, lint, guards and limited smoke checks. Do not recreate a full suite by
-  splitting it into several supposedly focused commands.
-- Full suites must not start automatically on pushes, pull-request updates,
-  merges or schedules. In workflows, use a manual dispatch and an explicit
-  `full_suite_approved` input that defaults to false. Agents may set it true only
-  for the current user-authorized run; a release request alone does not qualify.
-- Pass this rule and the precise approved scope to every helper. Before invoking
-  a script, package command, deploy hook or workflow, inspect what it runs. Report
-  focused evidence and any full suite left unrun without claiming a full pass.
-- Delegating an approved run (Anthony's ruling of 2026-10-29, after a Haiku helper refused a run he had approved):
-  a helper never sees his chat, so the coordinator that received his approval passes it on. Its helper brief quotes
-  his exact words with the date, names the project, the commit or worktree and the exact command. The helper treats
-  that brief as his approval for that one run: it runs it once and reports, without asking him again, and never
-  widens it (no rerun, no split, no other suite or project). A brief without his quoted words is no approval. Since
-  2026-10-29 a full suite is run only by Haiku, Luna (`gpt-6-luna`) or Gemini agents (his words: "Full suite
-  tests should only be done with haiku and Luna and Gemini flash agents"). Since 2026-11-25 the Gemini one is
-  Gemini 4 Hydrogen medium (`gemini-4-hydrogen-medium`) in place of Flash (Anthony answered "Yes" to Hydrogen
-  replacing Flash, since Flash is never used after 2026-11-23).
+## Cloud and Mac use
 
-## Fast, reliable browser work (Anthony's instruction, 2026-10-22)
+- Prefer provider cloud, then Anthony's other cloud services, then Mac work when it is the practical route. Favor cloud for public browsing, YouTube research, heavy processing, long jobs, and scheduled automations. Mac work fits local development, simulators, Mac-only files or apps, and signed-in browser tasks. Consider cloud options before creating a recurring Mac job. Give a local LaunchAgent a clear launcher name in ~/Automation/launchers/.
+- Prefer free or plan-covered cloud OCR when the project allows it. Use appropriate private storage for sensitive files. Prefer cloud for PDF rendering and video or audio processing. If local processing is useful, proceed when Anthony's request or approval covers it.
+- For heavy local work, check the one-minute load. Prefer cloud or a lighter approach when it exceeds 50. If the choice genuinely needs Anthony, mention the top non-AI processes. Run unavoidable local jobs lightly, with nice -n 19 and taskpolicy -b for long jobs when appropriate. Prefer up to 15 concurrent local helpers. Discuss higher concurrency if it materially affects the Mac. Cloud helpers have no user-set concurrency cap.
+- A requested file is authorization to fetch it for delivery. Prefer temporary copies for requested downloads, and remove the temporary copy after delivery when practical. For other downloads, follow the requested scope and ask if a separate local download is consequential or unclear.
+- Mention heavy Mac work or a relevant cloud transfer in one line when useful. Prefer full access for Codex local work where the launch allows it.
 
-Anthony wants browser tasks completed as quickly as practical, including repetitive work.
+## Helpers, reviews and subscriptions
 
-- Establish the relevant records from the owning source before bulk edits. Do not spend time updating unused or irrelevant records unless Anthony asks for them. Preserve later scope corrections in the checkpoint.
-- Prefer a capable connected tool; otherwise use the supported browser interface and stable semantic locators. Use local Mac clicking as a fallback when browser controls cannot complete the task. Follow the active tool's restrictions; do not replace UI work with undocumented endpoints, cookies, hidden application state or credential extraction.
-- Inspect a representative form once, then batch the known sequence for each record. Avoid a separate model/tool round trip for every click and avoid repeated full-page snapshots. Use narrow DOM reads or visible control values for the next decision.
-- Keep browser calls comfortably below the runtime deadline: normally 2 to 4 records or about 30 to 45 seconds per call, reducing the batch when forms are slower. A 60-second call timeout reset the browser runtime during an earlier task; do not run an unbounded batch.
-- Check the exact record identity, change only authorized fields, verify the intended values and preserve other fields. Save an atomic checkpoint after each completed record. For consequential configuration, verify persistence by reopening the saved record. Speed does not authorize skipping necessary checks.
-- For custom dropdowns that ignore pointer selection, use their supported keyboard controls (Home/Arrow keys, then Enter) and read the selected value. Keyboard Enter also recovered an unresponsive Yes confirmation. Do not assume the click saved the record.
-- Reuse a healthy browser/tab binding. If a call is interrupted, inspect the current form and checkpoint before saving again. Follow the browser's troubleshooting guidance; a fresh claimed task tab recovered an orphaned debugger after a runtime reset. Avoid extended cycles of blind clicks or repeated reconnects.
-- Keep progress updates brief and quantitative. Do not ask again for permissions already granted for the same action and scope. Do not disable extensions or restart a shared browser without applicable authorization.
+- The lead stays responsible for scope, verification, and delivery. Use bounded helpers when useful and allowed, including Gemini Hydrogen for routine work such as file moves, bulk edits, and lookups. Prefer isolated worktrees for helper edits and confirm the result. Open Codex handoffs as visible desktop chats when supported.
+- Preferred models are Haiku or Luna for routine work and the newest Sol for harder work. Through Antigravity, default to Gemini 4 Hydrogen medium for routine work and Neon medium for harder work. Favor these over Flash, Argon, high effort, Sonnet, and Terra. Use Opus, Fable, or Astra when Anthony requests or approves them. A direct model choice from Anthony can change the default when the selected tool supports it.
+- Prefer a bounded Copilot review for meaningful code changes when it adds value. Treat review findings as evidence to assess, with substantive issues handled in scope. If a review route is unavailable or Anthony approves skipping it, use an appropriate alternative or report the actual verification. For important changes, consider one independent read-only opinion. Use Grok or Kimi for code-focused reviews when useful.
+- Check supported usage before substantial delegation and during long work. At about 80% usage or a confirmed limit, prefer Copilot, then Antigravity, then authorized API overflow. Stale readings leave capacity unknown. Use included credits by default. The lead can take an eligible alternate route or continue directly if a helper is unavailable.
+- Use the CLI and model picker supported by the subscription. Antigravity replaces the retired standalone Gemini CLI. See docs/COPILOT-WORKFLOW.md and docs/GEMINI-WORKFLOW.md for operational details.
+- Prefer plans over paid APIs. APIs are useful for programs or scheduled scripts that need model responses, bulk jobs, or approved overflow. Prefer scoped provider keys and spend limits, and pass the key directly to the process. Keep paid OCR and Copilot overages off by default.
 
-- After an approved browser restart, restore prior windows through the browser's normal Recently Closed/Restore Window controls and verify the live windows. A copied session backup or successful restart command alone is not proof that tabs were restored.
+## Audio and media
 
-## Cloud first, my Mac last (Anthony's instruction, 2026-10-29)
+- Use Media Studio when suitable for requested audio, video or images. Deliver the actual downloadable file in chat or a clickable absolute file path in Codex. Prefer the project folder in the appropriate media library if Anthony wants a retained copy.
+- If ElevenLabs refuses the key, use the secure replacement route for the image-studio-elevenlabs Keychain entry.
 
-Applies to every project, tool and agent: Claude Code (CLI, desktop, web, cloud sessions, subagents, workflows, scheduled routines), Claude chat, Codex (CLI, app, cloud tasks, computer use) and every helper they launch. Put the short version below in every subagent or helper brief.
+## Spreadsheets
 
-- Run work in this order: 1) provider cloud (Claude Code cloud sessions and remote agents, scheduled cloud routines, server-side web search/fetch, Codex cloud tasks, claude.ai code execution); 2) my other cloud services (Google Drive server-side search, GitHub Actions by manual dispatch, Firebase, my GCP VM); 3) my Mac, light and throttled; 4) stop and ask.
-- Do: read sites, crawl and handle YouTube with web search/fetch or a remote agent (`yt-dlp` captions in the cloud). Not: the browser pane playing YouTube.
-- Do: hand heavy jobs, long jobs and big fan-outs to cloud agents. Not: local loops that run for hours.
-- Keep every code project in its private GitHub repo (github.com/lovelaceaml-hub) and pushed, so cloud sessions and Codex cloud can start from it.
-- Anything that runs on a schedule, in the background or again and again (a refresh, a watcher, a report, a sync, a check) is cloud first too. Before creating one, check the cloud options and use one that can do the job: Claude Code cloud scheduled tasks (they clone repos, run scripts, use connectors and publish or update artifacts, and run with the Mac off), Codex cloud tasks, GitHub Actions. Use a Mac job (a LaunchAgent, a Claude-app scheduled task, cron) only when the job needs the Mac's own files, apps or sign-ins, and say in one line why no cloud option can do it. Do: an hourly dashboard refresh from a GitHub branch as a cloud scheduled task. Not: the same refresh as a Claude-app scheduled task on the Mac (Anthony corrected this on 2026-10-30).
-- Local exceptions, kept light: local app development, dev servers, the iOS simulator, Mac-only apps, files that exist only on the Mac, signed-in browser tasks.
-
-Data
-- Use covered cloud OCR where the project allows it and a free cloud option can do the job. Run OCR locally only when no covered cloud option can do the job. Keep sensitive data in the project's approved systems and pass secrets through the provider's environment or secret store.
-
-Browsers (the browser pane, Chrome control and computer use run on my Mac)
-- Use them for anything that needs my sign-in, for testing my own apps and for pages the cloud can't reach. Read public pages in the cloud.
-- Group tabs by task: at most 3 tabs per group, each group in its own new Chrome window. Follow the owning project's profile instructions. Profile 5 (lovelace.aml@gmail.com) is the default for personal tasks. In Claude in Chrome, confirm the account if profile names change and close the verification tab afterward.
-- Mute media, close each group's window when its task is done, and prefer text reads over screenshots.
-- Sign-ins: credentials never go in files, prompts, logs or chat. Use the correct profile’s saved session first and the owning project’s approved sign-in route. Personal credentials live in Apple Passwords. Use Claude in Chrome’s 1Password autofill for approved 1Password sign-ins. Never ask Anthony for a sign-in code or show a code in chat. Use the approved authenticator, Messages or the appropriate inbox. If none can reach the code, identify the delivery route and resolve access through an approved method. A personal secret a shell needs keeps a copy in the login Keychain, read with `security find-generic-password`.
-
-Unavoidable local work
-- Run with `nice -n 19`; long jobs also with `taskpolicy -b`.
-- Prefer text: `pdftotext`, not page rendering. Do one search or indexing pass and hand out slices; agents don't each rescan.
-- Send PDF rendering, OCR, video/audio processing and big conversions to the cloud. If only possible locally, ask first.
-- Before any heavy local step, read `sysctl -n vm.loadavg`. If the 1-minute load is above 50 (Anthony, 2026-11-11: "change my heavy load limit to 50"; it was 20), don't start it: move it to the cloud or ask, naming the top 3 non-AI processes causing the load. Never kill or pause my processes without asking.
-
-Parallel agents (Claude Code and Codex alike)
-- Helper models (Anthony, 2026-11-10, replacing the Haiku-only rule of 2026-10-29): the lead picks each helper by job and keeps its own model.
-  - Simple, repetitive work: Haiku in Claude Code (kept there by `CLAUDE_CODE_SUBAGENT_MODEL=haiku` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`), Luna (`gpt-6-luna`, the Codex default) in Codex, Gemini 4 Hydrogen medium in Antigravity (no Flash fallback since 2026-11-23).
-  - Harder work: Sol, always the newest version (`gpt-6.2-sol` since Anthony's note of 2026-11-23: "you used sol 6.1 instead of 6.2 the newest model"), through Codex, or through Copilot when Codex has used more than 80% of its week.
-  - Gemini through Antigravity (`agy`) is paid for by Anthony's Gemini subscription, so use it readily, not only as overflow (Anthony, 2026-11-22). Gemini models (Anthony, 2026-11-23: "only use hydrogen and neon medium"): agy runs only `gemini-4-hydrogen-medium` (default) and `gemini-4-neon-medium` (harder work). Never Argon, never a high or xhigh effort, never Flash. Route through `~/.claude/scripts/run-agy-agent.sh` (`--model gemini-4-neon-medium` for harder work).
-  - Second opinion: an important change may get one read-only check from another company's model: Sol, Gemini 4 Neon medium, or Grok or Kimi through Copilot (Grok and Kimi on code only).
-  - Overflow: when a plan runs out mid-task, helpers move to Copilot, then Antigravity, then the API, instead of waiting.
-  - Opus, Fable and Astra helpers only when Anthony says so. Never Sonnet or Terra, on any plan, Copilot, Antigravity or API. His words, 2026-11-04: "i dont ever want to use sonnet or terra. they just arent worth it right now. basically worthless."
-  - When unsure, use the fast model. Codex, Copilot and Antigravity helpers run on the Mac and count toward the 15 local agents.
-  - Codex handoffs show in the Codex desktop app (Anthony, 2026-11-24: "When handing off a task to Codex I need the chat to show in the desktop app isntead of terminal"): start the task as a new chat in the Codex desktop app (ChatGPT app, Codex), not with a hidden `codex exec` in a terminal, so he can watch and talk to it there.
-- Cloud agents: no cap.
-- Agents using local shell, browsers or file scans: up to 15 at once without asking (Anthony, 2026-11-25: "Change agent cap to 15"; it was 7); more needs my approval. Start no new heavy local agents while load is above 50.
-
-Downloads
-- Cloud agents may fetch pages, PDFs, captions and audio/video inside their sandbox without asking; only text results come back to my Mac. Downloads onto my Mac still need my OK.
-- Exception: a file Anthony asks for (an MP3, video, image or document) is always given to him as the actual file in the chat (an attachment he can download), never only a cloud link; asking for it is his OK to fetch it. This applies to ChatGPT Work and Codex on the Mac, Claude, and cloud agents. Don't leave a copy on the Mac unless he asks: fetch it to a temporary folder, attach it, then delete the temporary copy.
-
-Cost
-- Plan-covered work (cloud sessions, remote agents, Codex cloud) needs no OK; warn me when a plan nears its limit.
-- Pay-per-use (Claude API and Managed Agents, OpenAI API, Copilot use beyond its monthly credits, ElevenLabs, Google Flow credits, paid GCP/Firebase tiers): ask first if one task would cost more than $5.
-- APIs (Anthony, 2026-11-10): plans come first. Use the Claude or OpenAI API only for programs and scheduled scripts that need a model answer, bulk jobs (batch pricing, half price) and overflow. Default to Luna, Haiku or GPT-5 Nano for simple work and Sol for harder work; Opus only with a clear reason; Fable and Astra only when Anthony says so. Each use has its own OpenAI project and key with a hard monthly spend limit. Keys stay in the login keychain (`openai-api-key`, `anthropic-api-key`) and are passed to a single command when it runs, never set in shell startup files, so `claude -p` and Codex keep using the plans. No paid OCR through an API.
-
-Conflicts
-- Always hold: keep restricted personal data out of GitHub, and full suites need my explicit approval wherever they run.
-- Otherwise cloud-first beats "Fast, reliable browser work" when that makes sense, and speed beats testing preferences.
-
-Reporting
-- Add one line only when heavy work ran on my Mac or data went to the cloud, e.g. "Local: OCR of 3 PDFs, files only on Mac, load 12."
-
-Codex
-- Prefer Codex cloud tasks over the local CLI or app for heavy or long work. Turn on internet only for environments that need it. The local CLI stays on full access (`danger-full-access`, approvals `never`). His choice, 2026-11-03: "Keep full access". Treat the computer-use helper as local browser use.
-- A hook (`~/.claude/hooks/cloud-first-check.sh`) adds a reminder before heavy local commands and never asks or blocks, in Codex (Anthony, 2026-10-30) and in Claude Code (Anthony, 2026-11-11: "Stop asking for so many permissions. I grant you all the permissions"). So prefer a cloud session or Codex cloud task for heavy work and run local heavy work with `nice -n 19`.
-
-Short version for every subagent/helper brief:
-> Cloud first, Anthony's Mac last, for scheduled and background jobs too (cloud scheduled tasks, Codex cloud, GitHub Actions before any Mac job): run in provider cloud (cloud sessions, remote agents, server-side web search/fetch, Codex cloud), then his cloud services, then his Mac throttled (`nice -n 19`), else ask.
-> Follow the owning project’s data handling rules. Keep restricted personal data and secrets out of GitHub.
-> Local browsers only for signed-in tasks, his own apps, or pages the cloud can't reach; max 3 tabs per group, each group in its own new Chrome window under the right profile; sign in with the saved session, 1Password autofill or the site's sign-in automation; credentials never in files, prompts, logs or chat.
-> OCR goes to the cloud (free options only) whatever the data. No local PDF rendering or video work without asking. Before heavy local work, if 1-minute load > 50, move it to the cloud or ask.
-> Helpers by job: Haiku, Luna or Gemini Hydrogen medium for simple work (Neon medium for harder Gemini work; never Argon or high, Anthony 2026-11-23); Sol (Codex, or Copilot when Codex is low) for harder work; one read-only second opinion from another company on important changes; overflow to Copilot, Antigravity, then the API. Never Sonnet or Terra; Opus, Fable or Astra helpers only when Anthony says so. Cloud agents uncapped; at most 15 local agents without approval. Full suites need Anthony's explicit approval.
-> Pay-per-use over $5 per task: ask. Report one line only for heavy local work or data sent to the cloud.
-
-## Audio and media files reach Anthony as files (Anthony's instruction, 2026-10-30)
-
-- When Anthony asks for audio (ElevenLabs speech, music, sound effects), a video or an image, make it with the
-  `media-studio` MCP tools (Claude Code and Codex both have them). They save the real file on the Mac:
-  `~/Music/AI Audio/<project>/`, `~/Movies/AI Videos/<project>/`, `~/Pictures/AI Images/<project>/`.
-- Hand him the file itself, never only a cloud or ElevenLabs link: in Claude Code send it with `SendUserFile`
-  (it reaches his phone too); in Codex give the clickable absolute path. A link alone does not count as delivered.
-- If the ElevenLabs key is refused (401), tell him to replace it with
-  `security add-generic-password -U -a anthony -s image-studio-elevenlabs -w` (it asks for the key), then retry.
-
-## Spreadsheets use formulas and update themselves (Anthony's instruction, 2026-11-02)
-
-His words: "this and all spreadsheets for all projects need to use the formulas and advanced formulas and auto update, etc."
-This applies to every spreadsheet any agent makes or changes, in every project.
-Every spreadsheet you create or rewrite has "Anthony Lovelace" as its Author and Last Modified By (never a tool name such as openpyxl).
-
-- Every figure, total, status word and label that can be worked out on a report tab is a live formula, never a typed result. Use the Microsoft 365 functions his Excel has where they fit: Excel Tables and structured references, `XLOOKUP`, `SUMIFS`, `LET`, named `LAMBDA`s, `FILTER`, `SORT`, `UNIQUE`, `GROUPBY`, `NETWORKDAYS`, `TODAY`, conditional formatting.
-- Source data sits on its own data tabs as Tables, and every report figure pulls from them, so adding a row updates the report with no formula edits. Charts read the same tables.
-- Keep the data current by itself wherever the data allows: a flow, script or scheduled feed fills the data tabs, cloud first. A data tab says what fills it and when it last updated, so it never looks hand-typed.
-- If part of it cannot update by itself, say which part and why when delivering. Never present a static copy as if it were live.
-- Before delivering, recalculate in Excel, confirm no formula errors, and tie the totals back to the source. Check totals on the sheet (OK or Check) when the numbers matter.
-- Made for Excel on the web: "It should be design with the expectation to be viewed through Microsoft online share point. Basically everything should adjust update change etc by itself using all available features." Check a file online in Viewing (`action=view` in its address), because opening it in Editing saves a new version.
-- Layout: an Overview, a detail tab per period (a tab for each month of a year report) and data tabs behind them. "leave out explanations. keep it simple and easy to see and understand visually." The Overview's table holds the figures that matter; a supporting figure can stay a line in the chart ("no need to show low and high amount. Just keep the lines in the chart").
-- The main figures stand out and the supporting ones stay quiet: "make it so that expected & received stand our while low and high do not so its easier to identify quickly." Bold on a light tint for the main ones, small gray for the rest.
-- Raw data tabs: "there also needs to be a raw data tab where this information is pulled from." It still looks good: "it can still look nice and must have formulas. I just meant the data needs to come from somehwere." Never read this as a request for a plain restyle.
-- "it needs to look like an actual person made this": the Author and Last Modified By are his name, and no cell, tab, comment or file property names Claude, AI, a model or a code library. This covers what the file shows. It never changes a truthful answer to him or to anyone who asks how a figure was worked out.
-- Names: plain words he chose, and the year in the file name when a file holds one year ("change the wording from Expected Income to Expected payments. and put the year in the file name").
-- An audit or sweep of existing spreadsheets covers only the current project's own files: "only the excel files that we created in this project need to be audited and fixed." Name what was left alone and why.
-- A workbook a program rewrites whole on every run follows its project's own formula rule when it has one.
-- Explaining a spreadsheet or forecast: "ok not literally like im five but layman terms." Plain everyday words, no children's analogies. A message about one: "leave out the fluff. just show what is necessary."
-
-## Copilot workflow (Anthony, 2026-11-16)
-
-His words: "Go ahead and check my Copilot Pro+ subscription and remaining credits, then set it up so Codex and Claude can use it for cloud tasks, reviews, and overflow." Updated instruction: "Can you make it automatically use Copilot for reviews and when Codex or Claude is running low, so I don’t have to remind it?"
-
-Codex and Claude automatically use the included Copilot allowance for task code reviews and for eligible bounded work when their primary plan reaches 80% used or returns a confirmed usage limit. Do not wait for Anthony to remind you. Before substantive work and periodically during long work, check supported live usage or the fresh usage collector. Unknown or stale usage is not spare capacity. Prepare handoffs before the lead becomes completely rate-limited. The lead remains responsible for checking results and completing the work. Follow `~/.claude/docs/COPILOT-WORKFLOW.md` for the verified routes and limits. Existing model restrictions, cloud-first rules, project boundaries and full-suite approval requirements still apply. Do not enable paid overages or automatic merging as part of this authorization.
-
-## Gemini through Antigravity and Gemini CLI (Anthony, 2026-11-16)
-
-His words: "i meaant i want coddex and claude to be able to use agi gemini" Updated instruction: "Make sure Codex and Claude automatically use Gemini through Antigravity for suitable tasks and overflow too, without me having to remind them."
-
-Codex and Claude automatically delegate suitable bounded tasks and independent reviews to Gemini through the installed Antigravity CLI (`agy`). Assess this route when planning substantive work and use it when it adds useful capacity or an independent opinion, without waiting for Anthony to request Gemini or operate it. Suitable work includes bounded codebase research, independent analysis, routine implementation in an isolated checkout and focused review. Do not duplicate completed work or spawn helpers for trivial questions. At 80% primary-plan usage or a confirmed limit, route eligible work to Copilot first, then Gemini through Antigravity if Copilot is unavailable, exhausted or unsuitable. Check fresh Gemini capacity; stale or expired readings are unknown, and require a small supported readiness check rather than assuming spare capacity. Use Gemini 4 Hydrogen medium for routine work and Gemini 4 Neon medium for harder work or a second opinion; never Argon, high effort or Flash (Anthony, 2026-11-23: "only use hydrogen and neon medium"). This does not expand the separate approved models for full-suite tests. Keep the current lead responsible for results and follow the existing overflow order: Copilot, Antigravity, then authorized API overflow. Follow `~/.claude/docs/GEMINI-WORKFLOW.md` for verified model IDs and launch commands. Existing cloud-first, model, spending, data, local-agent and full-suite rules apply.
-
-Gemini CLI follow-up (Anthony, 2026-11-16), his words: "Check which models I can use in Gemini CLI and set it up so Codex and Claude can automatically use it for suitable tasks and overflow too."
-
-Use the verified `agy` Gemini route automatically for suitable tasks and overflow. Anthony directed removal of standalone Gemini CLI on 2026-11-16: "remove gemini cli." Version 0.53.1 was uninstalled from Node 24.18.0, and `gemini` is no longer on PATH. Preserve shared Gemini instructions, credentials, API keys and conversation history. Do not invoke the retired command or silently use an inherited API key. Antigravity remains the automatic Gemini route.
-
-Hydrogen default correction (Anthony, 2026-11-16), his words: "im pretty sure hydrogen was created to replace flash." Google identifies Hydrogen as the upgrade from Flash for everyday execution. A live Antigravity Hydrogen check succeeded; use it as the routine Gemini default.
-
-Easy tasks go to agy now (Anthony, 2026-11-20), his words: "already start utilizing agy for easier tasks such as moving files,etc etc etc". Every lead hands simple, mechanical work to Gemini Hydrogen through `/Users/anthony/.claude/scripts/run-agy-agent.sh` without being asked: moving, renaming or copying files, tidying folders, bulk text edits, simple lookups and summaries. Edits run with `--mode accept-edits` in a git worktree only, and the lead checks the result. The owning project’s data and approval rules still apply.
+- Prefer live formulas, structured source tables, self-updating charts, current data feeds, and visible source and refresh information. Say what still needs a manual refresh.
+- Design for Excel on the web when applicable. Prefer an overview, detail tabs by period, and readable raw data tabs. Emphasize the primary figures and keep supporting details quieter. Use plain names and add a year to the filename when useful.
+- Use Anthony Lovelace as author and last editor for new or rewritten files and keep the workbook presentation natural. For important totals, recalculate, check for formula errors, and tie results back to the source. Verify in online Viewing mode where appropriate. Limit an audit to the requested workbooks.

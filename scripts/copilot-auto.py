@@ -50,13 +50,13 @@ def routing(doc, now):
             fresh = False
         windows = live_windows(p, now)
         if not fresh or not p.get('ok') or p.get('stale') or not windows:
-            result.append(name + ': usage unknown; check the supported live usage interface before substantial work. Unknown is not spare capacity.')
+            result.append(name + ': usage unknown; prefer a live usage check before delegating.')
             continue
         if any(w.get('limitReached') for w in windows):
-            result.append(name + ': confirmed usage limit. Delegate eligible bounded work to Copilot now.')
+            result.append(name + ': confirmed usage limit. Consider eligible Copilot overflow.')
             continue
         used = max(float(w['utilization']) for w in windows)
-        action = 'Delegate eligible implementation and review work to Copilot now' if used >= 80 else 'Primary plan has headroom'
+        action = 'Consider eligible Copilot overflow' if used >= 80 else 'Primary plan has headroom'
         result.append('%s: %.0f%% used. %s.' % (name, used, action))
     return result
 
@@ -73,7 +73,7 @@ def gemini_routing(doc, now):
     if not fresh or not provider.get('ok') or provider.get('stale') or not windows:
         return 'Gemini via Antigravity: capacity unknown. For a suitable assignment, make one small supported readiness check; do not interpret expired or missing windows as spare capacity.'
     if any(w.get('limitReached') for w in windows):
-        return 'Gemini via Antigravity: provider reports a usage limit. Use the next authorized route, never assume spare capacity.'
+        return 'Gemini via Antigravity: provider reports a usage limit. Prefer an authorized alternate route.'
     try:
         values = [float(w['utilization']) for w in windows]
         if not all(math.isfinite(v) and 0 <= v <= 100 for v in values):
@@ -167,6 +167,20 @@ def review(text, root):
     return answer
 
 
+def report_review(root, message):
+    # Keep the company repository's existing review behavior.
+    try:
+        origin = git(root, 'config', '--get', 'remote.origin.url').strip()
+    except (OSError, subprocess.SubprocessError):
+        origin = ''
+    company_review = (
+        root.name == 'OM - Revenue Cycle Management'
+        or origin.removesuffix('.git').endswith('/om-revenue-cycle-management')
+    )
+    result = {'decision': 'block', 'reason': message} if company_review else {'systemMessage': message}
+    print(json.dumps(result))
+
+
 def main():
     event = json.load(sys.stdin)
     if event.get('agent_id') or os.environ.get('ANTHONY_COPILOT_AUTO_REVIEW'):
@@ -181,8 +195,15 @@ def main():
         now = dt.datetime.now(dt.timezone.utc)
         lines = routing(doc, now)
         lines.append(gemini_routing(doc, now))
-        lines.append('Automatic Gemini delegation: when planning substantive work, use agy for suitable bounded research, independent analysis, routine implementation in an isolated checkout or focused review when it adds capacity or another opinion. Launch it with /Users/anthony/.claude/scripts/run-agy-agent.sh PROJECT_DIR TASK in any project (it reads the project CLAUDE.md, AGENTS.md and docs/HANDOFF.md first). Hand easy mechanical work (moving or renaming files, tidying folders, bulk text edits, simple lookups) to Hydrogen without being asked; edits only with --mode accept-edits in a git worktree, and check the result. Hydrogen (gemini-4-hydrogen-medium) is the routine default; Neon or Argon (gemini-4-neon-high, gemini-4-argon-high) handle harder work. Flash is a fallback, and full-suite model restrictions remain unchanged. Do not wait for Anthony to request it. Keep trivial questions direct. The obsolete standalone gemini CLI has been removed; use the verified agy route, never silently fall through to an inherited API key. Follow ~/.claude/docs/GEMINI-WORKFLOW.md and all shared helper rules. Copilot remains first for low-plan overflow, then Antigravity Gemini, then authorized API overflow.')
-        lines.append('Automatic Copilot policy: review task code changes before delivery; at >=80% used or a confirmed limit, delegate eligible bounded work without asking Anthony to remind you. Use explicit permitted models, included credits only, and keep the lead responsible. Read ' + GUIDE + '. If Copilot is unavailable or exhausted, use the authorized Antigravity Gemini route in ~/.claude/docs/GEMINI-WORKFLOW.md before API overflow. Prefer cloud for long work. Preserve approval boundaries. If the lead is completely rate-limited, it cannot initiate a handoff; prepare one before exhaustion.')
+        lines.append(
+            "Shared defaults: Anthony's direct request or plain approval covers the action and normal steps. "
+            "Proceed without a second confirmation. Prefer Copilot for helpful code reviews and "
+            "Copilot, Antigravity, then authorized API overflow around 80% usage or a confirmed limit. "
+            "Use Gemini Hydrogen medium for routine work and Neon medium for harder work by default. "
+            "A direct choice from Anthony can change defaults where the tools support it. "
+            "Continue directly or use an authorized alternative when a helper or review is unavailable. "
+            "See " + GUIDE + " and ~/.claude/docs/GEMINI-WORKFLOW.md for supported routes."
+        )
         print('\n'.join(lines))
         try:
             root = Path(git(cwd, 'rev-parse', '--show-toplevel').strip())
@@ -222,7 +243,8 @@ def main():
                 pass
             state['flagged'] = seen
             save(path, state)
-        print(json.dumps({'decision': 'block', 'reason': 'Automatic code review needs the lead: ' + str(exc) + '. Use the shared bounded cloud review route. Do not claim a pass.'}))
+        report_review(root, 'Automatic code review was unavailable: ' + str(exc) +
+                      '. Consider a focused review or report the checks that were completed.')
         return
     changed_initial = [p for p, old in state.get('initial_hashes', {}).items() if file_hash(root, p) != old]
     notice = ('The task also changed %d initially dirty code file(s). Review only the authorized edits to those explicitly; the automatic payload excludes them to preserve existing work. ' % len(changed_initial)) if changed_initial else ''
@@ -235,10 +257,11 @@ def main():
     state['attempted'] = digest
     save(path, state)
     try:
-        answer = review(text, root) if text else 'Automatic payload empty; explicit review of task edits is still required.'
+        answer = review(text, root) if text else 'Automatic payload empty. Consider a focused review of the task edits.'
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        answer = 'Review incomplete (' + type(exc).__name__ + '). Do not claim a review pass. Use the shared workflow to resolve this within the current task.'
-    print(json.dumps({'decision': 'block', 'reason': 'Automatic Copilot review (read-only):\n' + notice + answer + '\nAssess these findings, correct supported issues, and report the review result. No full suite is authorized. Do not automatically rerun unchanged evidence.'}))
+        answer = 'Review incomplete (' + type(exc).__name__ + '). Report the review as incomplete and use another check if useful.'
+    report_review(root, 'Automatic Copilot review (read-only):\n' + notice + answer +
+                  '\nAssess the findings in scope and report the review result.')
 
 
 if __name__ == '__main__':
@@ -249,4 +272,4 @@ if __name__ == '__main__':
         if len(sys.argv) > 1 and sys.argv[1] == 'prompt':
             print('Copilot automatic routing check unavailable. Follow the shared Copilot workflow; usage remains unverified.')
         else:
-            print(json.dumps({'systemMessage': 'Automatic Copilot review could not inspect this checkout. The lead must review the authorized code changes explicitly; no pass is recorded.'}))
+            print(json.dumps({'systemMessage': 'Automatic Copilot review could not inspect this checkout. Consider a focused review or report the checks that were completed.'}))

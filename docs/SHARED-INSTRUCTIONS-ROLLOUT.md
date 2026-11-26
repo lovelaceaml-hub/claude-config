@@ -11,7 +11,7 @@ When Anthony gives a standing correction, record his wording and date in the own
 3. Test a fresh session with a harmless scenario. Ask it to name where a project-only correction belongs and where it will verify the correction. Record the result and revision. Check resumed sessions separately. Chat-only surfaces need a supported, private source or a current brief.
 4. Use the existing Mac audit for local links and the local pilot copy. The GitHub check verifies the central published copy weekly, on manual dispatch, and on scoped pull requests. Its private pilot check requires a repository-scoped read-only `POLICY_PILOT_READ_TOKEN`. Until that access exists, verify the published pilot with the existing GitHub connector. Never replace a credential with a token in a file or prompt.
 
-To roll back, revert the source change, regenerate both blocks, and verify the previous revision. Keep unrelated edits in place. Full project test suites require Anthony's explicit approval for the exact run.
+To roll back, revert the source change, regenerate both blocks, and verify the previous revision. Keep unrelated edits in place. Prefer focused checks. Anthony’s direct request or simple approval covers a full suite.
 
 ## When Actions cannot run
 

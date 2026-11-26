@@ -2,15 +2,11 @@
 
 ## Automatic behavior
 
-The shared rule now requires Copilot reviews for task code changes and overflow at 80% used or a confirmed usage limit. The lead checks supported live usage before substantial work and during long work. Stale readings never count as spare capacity. A fully exhausted lead cannot initiate a new handoff, so route before exhaustion.
+Prefer a bounded Copilot review for meaningful code changes and consider overflow around 80% usage or a confirmed limit. Anthony can directly approve a different route or skip an optional review. If a review cannot run, the lead can use another focused check and report what was verified.
 
-Foreground hooks in Claude Code and Codex add routing context on each user prompt. A Stop hook runs one bounded, tool-free Luna code review for new task changes in the active Git checkout, then returns findings to the lead. It cannot edit, test, publish, merge, or launch subagents. The lead handles supported corrections.
+Foreground hooks in Claude Code and Codex show routing context and attempt one bounded, tool-free Luna review for new task edits. For personal projects, the Stop hook reports feedback without blocking completion. The company project's review behavior follows its own procedures. The automatic review uses the active Git checkout, keeps unrelated edits out of its payload where possible, and records each attempt to avoid spending credits on repeated reviews of the same change. Larger reviews are a good fit for the cloud.
 
-This needs the Mac's active coding checkout and local CLI subscription login. No scheduled or background job was created. Cloud-first remains the route for long tasks or oversized reviews.
-
-The review skips files already dirty or untracked when the session first saw that checkout, symlinks, non-code files, secret-like filenames, subagents, unchanged evidence and repeated Stop continuations. If an initially dirty code file changes again, the Stop hook explicitly sends the lead back to review the authorized edits, without submitting the earlier unrelated changes. Non-Git workspaces and cloud sessions rely on the shared rule. A review over 60 KB or one that cannot finish within 120 seconds needs a bounded cloud review. Luna is the explicit automatic-review model; the lead can request a stronger permitted reviewer for complex changes. Each local attempt has a 100-credit soft cap and runs once per diff, including failures, so it cannot loop and spend repeatedly.
-
-Hook definitions are backed up in `config/copilot/hooks.json`; the runtime is `scripts/copilot-auto.py`. Merge those definitions into `~/.claude/settings.json` and `~/.codex/hooks.json` on a replacement Mac. Preserve other hooks and settings. Codex requires its normal hook trust review before new hooks execute. Existing running sessions may need to reopen to load hook configuration.
+Hook definitions are backed up in `config/copilot/hooks.json`. The runtime is `scripts/copilot-auto.py`. Codex may need to trust newly installed hooks, and an open session may need to reopen to pick up configuration changes.
 
 For Gemini helpers and the Antigravity overflow route, see `GEMINI-WORKFLOW.md`. Both Codex and Claude can call that installed CLI directly.
 
@@ -18,18 +14,18 @@ For Gemini helpers and the Antigravity overflow route, see `GEMINI-WORKFLOW.md`.
 
 - Lead assistant: keep the current Claude or Codex session responsible for scope, verification and delivery.
 - Cloud tasks: use the repository's GitHub Agents page, choose Copilot and an explicit permitted model, and submit one bounded task. Copilot cloud access is already enabled for all repositories on the account. This uses GitHub compute, not the Mac.
-- Review: use a bounded CLI review with only read tools, or request Copilot as a pull request reviewer after checking repository instructions and automatic checks. The lead verifies every actionable finding. Do not fix code or submit a review unless that assignment authorizes it.
+- Review: use a bounded CLI review with only read tools, or request Copilot as a pull request reviewer after checking repository instructions and automatic checks. The lead assesses actionable findings and handles any follow-up within the authorized scope.
 - Overflow: use the CLI with an explicit permitted model for light local work, or use the cloud route for long work. Work in an isolated branch or checkout when editing, preserve existing edits and pass exact paths and acceptance checks.
 
 ## Model selection and cost
 
-- Default CLI model: `gpt-6-luna`. Harder work: the newest Sol, `gpt-6.2-sol` since 2026-11-23. Independent review from an OpenAI lead: Gemini 4 Neon medium through agy (never Flash, Anthony 2026-11-23), or Grok or Kimi through Copilot on code only. Follow the shared model rules for all other choices.
-- Never use Auto for delegated tasks: it can select prohibited models. Never silently substitute a model when the requested one is unavailable.
-- GitHub's current `gh agent-task create` command has no model selector. Official cloud docs say entrypoints without a picker use Auto. Do not use that creation command or `/delegate` until permitted model selection is supported and verified. Listing and viewing tasks with `gh agent-task` works.
-- Partner Claude/Codex agents are separate from the local Claude and Codex apps. Their account toggles are off as of setup. They are not needed for either lead to delegate to Copilot. Do not enable them silently or use ambiguous @Claude/@Codex mentions.
-- Included allowance only. Account additional usage was disabled with a $0 budget at setup. Do not enable overages. Check the current balance with `/usage` or https://github.com/settings/copilot/features before substantial delegation.
+- Default CLI model: `gpt-6-luna`. Harder work: the newest Sol, `gpt-6.2-sol` since 2026-11-23. Independent review from an OpenAI lead: Gemini 4 Neon medium through agy (the preferred Gemini route), or Grok or Kimi through Copilot on code only. Follow the shared model rules for all other choices.
+- Prefer an explicit model. Auto can select a different model, so use it when that outcome is acceptable to Anthony. If a selected model is unavailable, use an approved alternative or tell Anthony what the provider supports.
+- GitHub's current `gh agent-task create` command has no model selector. Official cloud docs say entrypoints without a picker use Auto. Prefer the model picker when a specific model matters. Anthony can approve an Auto route. Listing and viewing tasks with `gh agent-task` works.
+- Partner Claude/Codex agents are separate from the local Claude and Codex apps. Their account toggles are off as of setup. They are not needed for either lead to delegate to Copilot. Keep those toggles off by default and prefer explicit agent names.
+- Prefer the included allowance. Account additional usage was disabled with a $0 budget at setup. Keep overages off by default. A change to billing needs a direct request or approval. Check the current balance with `/usage` or https://github.com/settings/copilot/features before substantial delegation.
 - Use `--max-ai-credits 30` for a small check, or choose a deliberate higher cap for the task. This is a soft cap: a model call can overshoot it. The account's disabled overages are the spending backstop.
-- Do not set provider API keys or BYOK settings for this workflow. Use the existing Copilot subscription login.
+- Prefer the existing Copilot subscription login for this workflow.
 
 ## CLI examples for the lead
 
@@ -45,7 +41,7 @@ nice -n 19 copilot -C /absolute/project/path \
   -p 'Review the specified change only. Read AGENTS.md first. Do not edit, run commands, delegate, or publish. Report actionable findings with file and line evidence.'
 ```
 
-For overflow edits, the lead chooses only the tool permissions necessary for the authorized task. Do not set global allow-all permissions. Inspect scripts before running checks. Never run a full suite without the specific current approval required by the shared rules.
+For overflow edits, the lead chooses only the tool permissions necessary for the authorized task. Do not set global allow-all permissions. Inspect scripts before running checks. Prefer focused checks. Carry forward Anthony’s direct request or simple approval for a full run.
 
 ## Handoff contents
 
@@ -76,4 +72,4 @@ Automatic overflow is lead-directed delegation, not replacement of the model pow
 
 Anthony authorized the existing GitHub CLI login's required `user` permission. AI Usage now polls GitHub's documented personal AI-credit report every ten minutes, using the keyring login. November's 7,000-credit allowance was verified on the account page. The collector marks missing access as Connect billing and leaves unverified future allowances unknown. Use the fresh `providers.copilot.creditUsage` reading in AI Usage, or the supported live account page, before substantial delegation. Billing has reporting lag. Paid additional usage remains disabled with a $0 budget.
 
-Routine Gemini delegation now uses Hydrogen through Antigravity, with Neon medium for harder work; never Argon, high effort or Flash (Anthony, 2026-11-23). Standalone Gemini CLI was removed. The shared routing hook filters suspect, expired and malformed windows, and recognizes explicit source-reported usage limits.
+Routine Gemini delegation now uses Hydrogen through Antigravity, with Neon medium for harder work; the preferred defaults. Standalone Gemini CLI was removed. The shared routing hook filters suspect, expired and malformed windows, and recognizes explicit source-reported usage limits.

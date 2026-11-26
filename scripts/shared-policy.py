@@ -17,17 +17,16 @@ WORK_ONLY = re.compile(
     re.IGNORECASE,
 )
 SECTIONS = (
-    ("How to reply", ("Anthony, 2026-11-25: \"Make sure your responses",)),
+    ("How much to do on your own", (
+        "- Anthony's direct request or plain approval",
+        "- Treat the guidance here as defaults",
+        "- Handle routine choices and multi-step work",
+    )),
+    ("Keeping instructions current", ("When Anthony gives a standing correction",)),
+    ("How to reply", ('Anthony, 2026-11-25: "Make sure your responses',)),
     ("Data and secrets", ("- Secrets (keys, tokens, passwords)",)),
-    (
-        "Full-suite testing requires Anthony's explicit approval",
-        (
-            "- Run a full repository or project test suite",
-            "- Full suites must not start automatically",
-        ),
-    ),
+    ("Testing", ("- Prefer focused checks", "- Prefer manual full-suite runs")),
 )
-
 
 def pick(text: str, prefix: str) -> str:
     matches = [
@@ -44,7 +43,7 @@ def render(source: str) -> str:
     if WORK_ONLY.search(source):
         raise ValueError("Project-specific work guidance found in the shared source")
     sections = re.split(r"^## ", source, flags=re.MULTILINE)
-    excerpts = [pick(sections[0], "When Anthony gives a standing correction")]
+    excerpts = []
     for heading, prefixes in SECTIONS:
         matches = [section for section in sections[1:] if section.startswith(heading)]
         if len(matches) != 1:
