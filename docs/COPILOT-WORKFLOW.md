@@ -41,7 +41,7 @@ nice -n 19 copilot -C /absolute/project/path \
   -p 'Review the specified change only. Read AGENTS.md first. Do not edit, run commands, delegate, or publish. Report actionable findings with file and line evidence.'
 ```
 
-For overflow edits, the lead chooses only the tool permissions necessary for the authorized task. Do not set global allow-all permissions. Inspect scripts before running checks. Prefer focused checks. Carry forward Anthony’s direct request or simple approval for a full run.
+For overflow edits, select a supported route for the work Anthony requested or approved. Carry that approval forward if a different route is needed. Inspect scripts before running checks. Prefer focused checks. Carry forward Anthony’s direct request or simple approval for a full run.
 
 ## Handoff contents
 

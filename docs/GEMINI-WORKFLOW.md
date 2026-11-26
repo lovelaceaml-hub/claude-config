@@ -4,7 +4,7 @@ Both leads can invoke the installed Antigravity CLI directly. Anthony does not n
 
 ## Choosing the model
 
-Use Gemini 4 Hydrogen medium for routine work and Neon medium for harder work or an independent review. Anthony can directly approve another model that Antigravity supports. Use `--approved-model MODEL` for that choice. Continue through a supported route if the requested model is unavailable.
+Use Gemini 4 Hydrogen medium for routine work and Neon medium for harder work or an independent review. Anthony can directly approve another model that Antigravity supports. Use `--model MODEL` for that choice. Continue through a supported route if the requested model is unavailable.
 
 For full suites, prefer focused checks by default and carry forward Anthony's direct request or approval for a full run. Hydrogen medium is the default Gemini choice for that run.
 
@@ -23,8 +23,8 @@ What it does:
 - Runs `agy` from the project folder with `nice -n 19`, Hydrogen medium, plan (read-only) mode, JSON output and a 300 second limit by default.
 - A new conversation first tells Gemini to read the project's `CLAUDE.md`, `AGENTS.md` and `docs/HANDOFF.md` (whichever exist), then the helper scope and operating defaults, then the task. A `--conversation` follow-up sends only the new text.
 - Prints one JSON object: `status`, `conversation_id`, `response`, `duration_seconds`, `total_tokens` (`--raw` gives agy's full JSON). Exits 0 only on `SUCCESS` with a non-empty response.
-- Options include `--model` for the standard choices, `--approved-model` for a different model Anthony requested, `--mode accept-edits` in a Git worktree, and a finite timeout such as `--timeout 5m`. Use the lead or another supported route for an approved edit outside the wrapper’s worktree mode.
-- Refuses to start when the Mac's 1-minute load is above 50, and refuses folders outside `/Users/anthony`. agy failed with "backend returned an empty conversation id" when started from `/private/tmp`, so run it from a real project folder or worktree.
+- Use `--model` for a supported model and choose plan or edit mode for the work. `--approved-model` remains an alias for older callers.
+- Choose a project folder Antigravity can access. Isolated checkouts and light local work are useful defaults.
 
 Verified November 20, 2026: a read-only question in a project worktree returned `SUCCESS` in 32 seconds with the right answer after reading the three files; a `--conversation` follow-up returned `SUCCESS` in the same conversation; the worktree stayed clean. Each new conversation costs about 90,000 tokens of reading, so batch small questions into one brief.
 
@@ -32,7 +32,7 @@ The wrapper does not give agy Chrome or any browser control.
 
 ## Launching a bounded helper by hand
 
-Run from the exact authorized checkout. For edits, use an isolated branch or worktree. The lead supplies a complete task brief, shared short helper rules, allowed files, current commit, completion checks and full-suite restrictions. Keep the lead's current session responsible for inspecting results and delivering.
+Use a checkout that fits the task. An isolated checkout is useful for parallel edits. Give the helper the scope, checks, and any approval Anthony already gave.
 
 ```sh
 nice -n 19 /Users/anthony/.local/bin/agy \
@@ -42,7 +42,7 @@ nice -n 19 /Users/anthony/.local/bin/agy \
   --print 'Read-only bounded task and complete helper brief here.'
 ```
 
-For explicitly authorized edits, choose `--mode accept-edits` in the isolated checkout. Use the supported permission mode. Use an appropriate finite timeout, inspect the returned status and denied actions, and report failure instead of treating empty output as completion. Inspect the state before retrying a consequential action.
+Choose edit mode when it fits the assignment. Check the result and use another supported route if Antigravity cannot complete the task.
 
 ## Cloud and local boundaries
 

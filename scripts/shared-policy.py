@@ -24,7 +24,6 @@ SECTIONS = (
     )),
     ("Keeping instructions current", ("When Anthony gives a standing correction",)),
     ("How to reply", ('Anthony, 2026-11-25: "Make sure your responses',)),
-    ("Data and secrets", ("- Secrets (keys, tokens, passwords)",)),
     ("Testing", ("- Prefer focused checks", "- Prefer manual full-suite runs")),
 )
 

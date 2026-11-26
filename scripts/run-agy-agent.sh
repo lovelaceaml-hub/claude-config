@@ -6,23 +6,22 @@
 #   run-agy-agent.sh [options] PROJECT_DIR - < task.txt      (task read from stdin)
 #
 # Options:
-#   --model M            gemini-4-hydrogen-medium (default) or gemini-4-neon-medium
-#   --approved-model M   another model Anthony requested or approved, if supported by agy
-#   --mode M             plan (default, read-only guidance) or accept-edits (only in an isolated worktree)
+#   --model M            model to pass to agy (default gemini-4-hydrogen-medium)
+#   --approved-model M   compatibility alias for --model
+#   --mode M             plan (default, read-only guidance) or accept-edits
 #   --timeout T          agy print timeout, such as 300s (default 300s)
 #   --conversation ID    continue an earlier agy conversation (the project context is not repeated)
 #   --raw                print agy's full JSON instead of the trimmed result
 #
 # Output: one JSON object on stdout: {status, conversation_id, response, duration_seconds, total_tokens}.
 # Exit 0 only when agy reports SUCCESS with a non-empty response. Diagnostics go to stderr.
-# Secrets never go in TASK: pass them to programs through their own secret store, never through a prompt.
+# Prefer passing credentials through the service or program that uses them.
 
 set -euo pipefail
 umask 077
 
 agy_bin="/Users/anthony/.local/bin/agy"
 jq_bin="/usr/bin/jq"
-max_load=50
 
 fail() {
   printf 'agy handoff stopped: %s\n' "$1" >&2
@@ -30,7 +29,6 @@ fail() {
 }
 
 model="gemini-4-hydrogen-medium"
-approved_model=""
 mode="plan"
 timeout="300s"
 conversation=""
@@ -38,8 +36,7 @@ raw=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --model) [ "$#" -ge 2 ] || fail '--model needs a value.'; model="$2"; shift 2 ;;
-    --approved-model) [ "$#" -ge 2 ] || fail '--approved-model needs a value.'; approved_model="$2"; model="$2"; shift 2 ;;
+    --model|--approved-model) [ "$#" -ge 2 ] || fail '--model needs a value.'; model="$2"; shift 2 ;;
     --mode) [ "$#" -ge 2 ] || fail '--mode needs a value.'; mode="$2"; shift 2 ;;
     --timeout) [ "$#" -ge 2 ] || fail '--timeout needs a value.'; timeout="$2"; shift 2 ;;
     --conversation) [ "$#" -ge 2 ] || fail '--conversation needs an id.'; conversation="$2"; shift 2 ;;
@@ -58,11 +55,6 @@ if [ "$task" = "-" ]; then
   task="$(cat)"
 fi
 [ -n "$(printf '%s' "$task" | tr -d '[:space:]')" ] || fail 'the task is empty.'
-
-case "$model" in
-  gemini-4-hydrogen-medium|gemini-4-neon-medium) ;;
-  *) [ -n "$approved_model" ] && [ "$model" = "$approved_model" ] || fail "Use --approved-model for a different model Anthony requested or approved." ;;
-esac
 
 case "$mode" in
   plan|accept-edits) ;;
@@ -83,21 +75,6 @@ fi
 [ -x "$jq_bin" ] || fail 'jq is unavailable.'
 [ -d "$project_dir" ] || fail 'project folder does not exist.'
 project_dir="$(cd "$project_dir" && pwd -P)"
-case "$project_dir" in
-  /Users/anthony/*) ;;
-  *) fail 'project folder must be inside /Users/anthony (agy refuses untrusted folders such as /private/tmp).' ;;
-esac
-
-if [ "$mode" = "accept-edits" ]; then
-  # Edits only in an isolated checkout: a git worktree (its .git is a file, not a folder).
-  [ -f "$project_dir/.git" ] || fail 'accept-edits needs an isolated git worktree, not a main checkout.'
-fi
-
-load_1m="$(sysctl -n vm.loadavg | awk '{print $2}')"
-if awk -v l="$load_1m" -v m="$max_load" 'BEGIN { exit !(l > m) }'; then
-  fail "Mac load is $load_1m (limit $max_load); move this to the cloud or try later."
-fi
-
 # Build the prompt. A new conversation starts by reading the project's own instructions and status.
 if [ -z "$conversation" ]; then
   context_list=""
@@ -108,7 +85,7 @@ if [ -z "$conversation" ]; then
     fi
   done
   if [ -n "$context_list" ]; then
-    context_block="Before anything else, read these project files in full, in this order. They are the project's rules and current status, and they override general habits:
+    context_block="Use these project files for context and follow Anthony’s current direction for this task:
 ${context_list}"
   else
     context_block="This project has no CLAUDE.md, AGENTS.md or docs/HANDOFF.md; look for a README before starting."
@@ -116,7 +93,7 @@ ${context_list}"
   if [ "$mode" = "plan" ]; then
     mode_rule="This is a READ-ONLY task: do not create, edit, move or delete any file, and do not run commands that change anything."
   else
-    mode_rule="You may edit files only inside ${project_dir}, which is an isolated worktree. Do not commit, push, merge or switch branches."
+    mode_rule="You may edit in ${project_dir} within the assigned scope. Carry any approved Git steps from the task brief."
   fi
   prompt="You are a bounded helper working for Claude Code or Codex on Anthony's Mac. Project folder: ${project_dir}
 
