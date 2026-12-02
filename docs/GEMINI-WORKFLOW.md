@@ -87,3 +87,17 @@ His words: "agy can be used since i have Gemini subscription and should use it. 
 - Gemini 4 Neon medium (`gemini-4-neon-medium`) is the choice for harder work since 2026-11-23 (Argon and the low, high and xhigh efforts are no longer used): implementation in an isolated git worktree (`--mode accept-edits`), research, analysis and independent reviews. Hydrogen stays the default for simple, mechanical tasks.
 - The wrapper defaults to Hydrogen medium or Neon medium and accepts a different supported choice via `--approved-model` when Anthony asks for it. (History: Neon high and Argon high completed read-only reviews of concert-backdrops on 2026-11-22, before the 11/23 rule.)
 - Headless agy cannot ask for permission. Give it a brief that needs only file tools, or allowed simple commands (one command per call, no chaining with `&&`, `|` or `;`); chained commands are auto-denied and the run ends with an empty response.
+
+## One launcher for agy jobs, shared by Claude and Codex (2026-12-01)
+
+`/Users/anthony/.claude/scripts/run-agy-job.py` is the one command both leads use to hand Antigravity a job (Phase 3 of the plan Anthony approved on 2026-11-20). It builds on `run-agy-agent.sh`, which it calls.
+
+```sh
+python3 ~/.claude/scripts/run-agy-job.py --project PROJECT_DIR --title "Short title" --brief-file brief.txt --by claude
+python3 ~/.claude/scripts/run-agy-job.py --project PROJECT_DIR --task <board task id> --by codex
+#   --harder (Neon medium), --mode accept-edits, --timeout 10m, --kind operational --approval '"his words" (Anthony, date, where)'
+```
+
+What it does: posts the job on the project's shared task board (`team/agent_tasks.py`, branch `team-board`, folder `agent-tasks/`; skipped with `--no-board` or when the project has no board), or claims the task given; makes a fresh worktree `<project>/.claude/worktrees/agy-<id>` on branch `agy/<id>` from `origin/main`; sends the standing rules (own worktree only, no push or merge, no email, no sign-in, no portal or AdvanceClaim change, no patient details, focused tests only, one command per call), the brief and the answer shape (RESULT, EVIDENCE, CHANGES, UNVERIFIED); pins the model (`gemini-4-hydrogen-medium`, or `gemini-4-neon-medium` with `--harder`, since Neon replaced Argon for harder work on 2026-11-23); enforces the time limit plus a hard stop two minutes later; writes `~/Library/Application Support/Anthony/agy-jobs/<id>/` (brief, result.json, response.md, changes, diff, summary); commits an edit job's changes on its local branch only; flags a read-only job that changed a file; and moves the board task to needs-check with a one-line result.
+
+The lead then checks the result itself (reads response.md and the diff, reruns what matters) and closes the task with `team/agent_tasks.py update <id> --status done` or `refused`. Nothing agy wrote is merged before that check. Projects: GEMINI.md at the project root is loaded by agy at start (verified 2026-12-01 in OM RCM: agy named GEMINI.md and AGENTS.md as loaded before opening any file).
