@@ -126,6 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     if use_board:
         if a.task:
             task_id = a.task
+            if brief.strip():  # a corrected brief for a rerun replaces the one on the board
+                board_cmd(root, "update", task_id, "--by", a.by, "--brief", brief)
             brief = brief or board_brief(root, task_id)
             board_cmd(root, "claim", task_id, "--by", "agy")
         else:
