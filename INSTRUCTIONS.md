@@ -37,7 +37,7 @@ Anthony, 2026-11-25: "Make sure your responses and your work align with how Clau
 ## Testing
 
 - Prefer focused checks tied to the change. A direct request for a full suite or a simple approval of a proposed full run is sufficient for that run. Carry the approval forward. Ask about the suite if the request is genuinely ambiguous and the choice matters.
-- Prefer manual full-suite runs, with workflow defaults set to off. Anthony can approve a specific run, an eligible helper, or a change to that default. Inspect the commands and report which checks ran. Use Haiku, Luna, or Gemini Hydrogen medium as the default helper choices for approved full-suite work.
+- Prefer manual full-suite runs, with workflow defaults set to off. Anthony can approve a specific run, an eligible helper, or a change to that default. Inspect the commands and report which checks ran. Use Haiku, Luna, or Gemini Neon medium as the default helper choices for approved full-suite work.
 
 ## Browser work
 
@@ -56,8 +56,8 @@ Anthony, 2026-11-25: "Make sure your responses and your work align with how Clau
 
 ## Helpers, reviews and subscriptions
 
-- The lead stays responsible for scope, verification, and delivery. Use bounded helpers when useful and allowed, including Gemini Hydrogen for routine work such as file moves, bulk edits, and lookups. Prefer isolated worktrees for helper edits and confirm the result. Open Codex handoffs as visible desktop chats when supported.
-- Preferred models are Haiku or Luna for routine work and the newest Sol for harder work. Through Antigravity, default to Gemini 4 Hydrogen medium for routine work and Neon medium for harder work. Favor these over Flash, Argon, high effort, Sonnet, and Terra. Use Opus, Fable, or Astra when Anthony requests or approves them. A direct model choice from Anthony can change the default when the selected tool supports it.
+- The lead stays responsible for scope, verification, and delivery. Use bounded helpers when useful and allowed, including Gemini Neon for routine work such as file moves, bulk edits, and lookups. Prefer isolated worktrees for helper edits and confirm the result. Open Codex handoffs as visible desktop chats when supported.
+- Preferred models are Haiku or Luna for routine work and the newest Sol for harder work. Through Antigravity, use Gemini 4 Carbon medium for the hardest thinking and Neon medium for building, research and reviews (Anthony, 2026-12-03: "you need to use carbon and neon"). Favor these over Flash, Argon, high effort, Sonnet, and Terra. Use Opus, Fable, or Astra when Anthony requests or approves them. A direct model choice from Anthony can change the default when the selected tool supports it.
 - Prefer a bounded Copilot review for meaningful code changes when it adds value. Treat review findings as evidence to assess, with substantive issues handled in scope. If a review route is unavailable or Anthony approves skipping it, use an appropriate alternative or report the actual verification. For important changes, consider one independent read-only opinion. Use Grok or Kimi for code-focused reviews when useful.
 - Check supported usage before substantial delegation and during long work. At about 80% usage or a confirmed limit, prefer Copilot, then Antigravity, then authorized API overflow. Stale readings leave capacity unknown. Use included credits by default. The lead can take an eligible alternate route or continue directly if a helper is unavailable.
 - Use the CLI and model picker supported by the subscription. Antigravity replaces the retired standalone Gemini CLI. See docs/COPILOT-WORKFLOW.md and docs/GEMINI-WORKFLOW.md for operational details.

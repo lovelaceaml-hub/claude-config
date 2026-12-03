@@ -4,9 +4,9 @@ Both leads can invoke the installed Antigravity CLI directly. Anthony does not n
 
 ## Choosing the model
 
-Use Gemini 4 Hydrogen medium for routine work and Neon medium for harder work or an independent review. Anthony can directly approve another model that Antigravity supports. Use `--model MODEL` for that choice. Continue through a supported route if the requested model is unavailable.
+Anthony, 2026-12-03: "you need to use carbon and neon". Use Gemini 4 Carbon (`gemini-4-carbon-medium`) and Neon (`gemini-4-neon-medium`) for Antigravity work, not Hydrogen: Carbon for the hardest thinking (analysis, planning, render and pipeline problems), Neon for building, research and reviews. The older Hydrogen routine default below is superseded. Anthony can directly approve another model that Antigravity supports. Use `--model MODEL` for that choice. Continue through a supported route if the requested model is unavailable.
 
-For full suites, prefer focused checks by default and carry forward Anthony's direct request or approval for a full run. Hydrogen medium is the default Gemini choice for that run.
+For full suites, prefer focused checks by default and carry forward Anthony's direct request or approval for a full run. Neon medium is the default Gemini choice for that run.
 
 ## The wrapper (use this first)
 
@@ -20,7 +20,7 @@ For full suites, prefer focused checks by default and carry forward Anthony's di
 
 What it does:
 
-- Runs `agy` from the project folder with `nice -n 19`, Hydrogen medium, plan (read-only) mode, JSON output and a 300 second limit by default.
+- Runs `agy` from the project folder with `nice -n 19`, Neon medium, plan (read-only) mode, JSON output and a 300 second limit by default.
 - A new conversation first tells Gemini to read the project's `CLAUDE.md`, `AGENTS.md` and `docs/HANDOFF.md` (whichever exist), then the helper scope and operating defaults, then the task. A `--conversation` follow-up sends only the new text.
 - Prints one JSON object: `status`, `conversation_id`, `response`, `duration_seconds`, `total_tokens` (`--raw` gives agy's full JSON). Exits 0 only on `SUCCESS` with a non-empty response.
 - Use `--model` for a supported model and choose plan or edit mode for the work. `--approved-model` remains an alias for older callers.
@@ -36,7 +36,7 @@ Use a checkout that fits the task. An isolated checkout is useful for parallel e
 
 ```sh
 nice -n 19 /Users/anthony/.local/bin/agy \
-  --model gemini-4-hydrogen-medium --mode plan \
+  --model gemini-4-neon-medium --mode plan \
   --print-timeout 60s \
   --output-format json \
   --print 'Read-only bounded task and complete helper brief here.'
@@ -46,7 +46,7 @@ Choose edit mode when it fits the assignment. Check the result and use another s
 
 ## Cloud and local boundaries
 
-The installed CLI advertises `--remote-agent`, but the verified runtime rejects its combination with `--print`: `--remote-agent does not support --print yet`. Do not claim unattended remote Antigravity delegation works through that combination. Prefer a supported provider cloud task for heavy or long work. Use `agy --print` for small foreground tasks that need the Mac checkout; keep it throttled and within the current local concurrency guidance. Model inference goes to the provider, while the helper and file tools run on the Mac.
+The installed CLI advertises `--remote-agent`, but the verified runtime rejects its combination with `--print`: `--remote-agent does not support --print yet`. (Re-checked 2026-12-03 on 1.5.23.) Interactive cloud agents DO work (verified 2026-12-03): `agy --remote-agent --model MODEL -i 'prompt'` in a Terminal-panel tab, after a one-time "trust this folder" click by Anthony. Hydrogen, Carbon and Neon all got the same Linux devbox: 2 processors, 7 GB memory, 85 GB free disk, Python 3 and git, no Blender, no ffmpeg. GitHub works there already: Antigravity's built-in GitHub plugin signs `git` and `gh` in as lovelaceaml-hub with the noreply commit email, so a remote agent can clone, branch, push and open PRs with no setup. Too small to help render; good for code work and checks off the Mac. Prefer a supported provider cloud task for heavy or long work. Use `agy --print` for small foreground tasks that need the Mac checkout; keep it throttled and within the current local concurrency guidance. Model inference goes to the provider, while the helper and file tools run on the Mac.
 
 ## Automatic routing
 

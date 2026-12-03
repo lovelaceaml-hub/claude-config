@@ -189,7 +189,7 @@ def main():
             "Shared defaults: Anthony's direct request or plain approval covers the action and normal steps. "
             "Proceed without a second confirmation. Prefer Copilot for helpful code reviews and "
             "Copilot, Antigravity, then authorized API overflow around 80% usage or a confirmed limit. "
-            "Use Gemini Hydrogen medium for routine work and Neon medium for harder work by default. "
+            "Use Gemini Carbon medium for the hardest thinking and Neon medium for building, research and reviews (Anthony, 2026-12-03). "
             "A direct choice from Anthony can change defaults where the tools support it. "
             "Continue directly or use an authorized alternative when a helper or review is unavailable. "
             "See " + GUIDE + " and ~/.claude/docs/GEMINI-WORKFLOW.md for supported routes."

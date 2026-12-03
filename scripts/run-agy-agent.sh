@@ -6,7 +6,7 @@
 #   run-agy-agent.sh [options] PROJECT_DIR - < task.txt      (task read from stdin)
 #
 # Options:
-#   --model M            model to pass to agy (default gemini-4-hydrogen-medium)
+#   --model M            model to pass to agy (default gemini-4-neon-medium)
 #   --approved-model M   compatibility alias for --model
 #   --mode M             plan (default, read-only guidance) or accept-edits
 #   --timeout T          agy print timeout, such as 300s (default 300s)
@@ -28,7 +28,7 @@ fail() {
   exit 1
 }
 
-model="gemini-4-hydrogen-medium"
+model="gemini-4-neon-medium"
 mode="plan"
 timeout="300s"
 conversation=""
