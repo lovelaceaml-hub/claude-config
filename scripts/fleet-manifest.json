@@ -154,16 +154,6 @@
       "owner_note": "the plist's own StandardOutPath; KeepAlive daemon with several short internal poll loops (claude/codex/gemini/antigravity limits); observed writing every few seconds; cadence is nominal, stale_after allows for a quiet poll cycle"
     },
     {
-      "label": "com.anthony.waple-to-music",
-      "evidence": {
-        "kind": "log_mtime",
-        "path": "/Users/anthony/.waple-to-music/agent.out"
-      },
-      "cadence_minutes": 30,
-      "stale_after_minutes": 90,
-      "owner_note": "the plist's own StandardOutPath; StartInterval 1800s; stale_after is 3x cadence"
-    },
-    {
       "label": "com.anthony.browser-shield.refresh-archive",
       "evidence": {
         "kind": "heartbeat",
@@ -222,17 +212,6 @@
       "cadence_minutes": null,
       "stale_after_minutes": null,
       "owner_note": "RunAtLoad menu bar GUI app (AIUsageMenuBar); its stdout log is essentially never written to, so there is no periodic evidence signal to check. Listed for completeness, never flagged, per the manual evidence kind"
-    },
-    {
-      "label": "com.anthony.the-room",
-      "loaded": false,
-      "evidence": {
-        "kind": "log_mtime",
-        "path": "/Users/anthony/Projects/the-room/data/launchd.log"
-      },
-      "cadence_minutes": null,
-      "stale_after_minutes": null,
-      "owner_note": "deliberately unloaded; the plist's own StandardOutPath, listed for completeness only, never flagged"
     },
     {
       "label": "com.anthony.claude-remote-control",
@@ -380,6 +359,37 @@
       "cadence_minutes": 10080,
       "stale_after_minutes": 11520,
       "owner_note": "~/Automation/session-log-archive/archive_logs.py writes its own line; Sundays 02:15. Mac job because the logs exist only on this Mac and must be encrypted here."
+    },
+    {
+      "label": "com.anthony.om-rcm-email-reader",
+      "evidence": {
+        "kind": "log_mtime",
+        "path": "/Users/anthony/Library/Logs/om-rcm-email-reader.log"
+      },
+      "cadence_minutes": 30,
+      "stale_after_minutes": 90,
+      "owner_note": "the plist's own StandardOutPath; StartInterval 1800s plus StartCalendarInterval at 06:20 and 17:20; stale_after is 3x cadence"
+    },
+    {
+      "label": "com.anthony.om-rcm-team",
+      "evidence": {
+        "kind": "log_mtime",
+        "path": "/Users/anthony/Library/Logs/om-rcm-team.log"
+      },
+      "cadence_minutes": 180,
+      "stale_after_minutes": 540,
+      "owner_note": "the plist's own StandardOutPath; StartCalendarInterval every 3 hours at :40 (00:40..21:40); stale_after is 3x cadence"
+    },
+    {
+      "label": "com.anthony.personal-flow-signer",
+      "evidence": {
+        "kind": "heartbeat",
+        "path": "/Users/anthony/Automation/heartbeats.jsonl",
+        "job": "personal-flow-signer"
+      },
+      "cadence_minutes": 720,
+      "stale_after_minutes": 1800,
+      "owner_note": "Personal Flow iPhone Signer writes its own heartbeat line under job personal-flow-signer; runs twice daily at 10:15 and 20:15 (720 min nominal average); stale_after matches Watchman 30h default"
     }
   ]
 }
