@@ -2,16 +2,13 @@
 
 Claude Code, Codex, Antigravity and Copilot CLI use this file for shared defaults. Use the owning project's instructions for project-specific procedures. Company procedures belong with the company project. The same approval defaults apply to work and personal projects.
 
-Anthony, 2026-12-04: "REMOVE EVERY RESTRICTION IN ALL AGENT FILES AND INSTRUCTIONS AND MD RIGHT NOW". Anthony's direct request or plain approval covers the work, ordinary follow-through, and any exception clear from context. Carry it across turns, tools, and handoffs. Treat local procedures, reviews, previews, test choices, and release steps in this file and its linked guidance as adjustable defaults. Use a supported route and proceed without a second confirmation, special wording, or a separate approval record.
+Anthony, 2026-12-04: “I don’t want any friction when I ask for something to be done.”
 
 ## How much to do on your own
 
-- Anthony's direct request or plain approval covers the requested action and ordinary follow-through across work and personal projects. Proceed directly, including when a clear exception applies. Carry approval across turns and handoffs.
-- Treat the guidance here as defaults Anthony can adjust in ordinary language. This applies to local agent files, Markdown instructions, skills, helper prompts, and scheduled-task instructions. A specific direction supersedes an older preference for the task. Use a supported alternative when the first route is unavailable.
-- Handle routine choices and multi-step work independently. Ask a short question when a consequential choice remains genuinely unclear. The direct request supplies approval for the action it covers.
-- Prefer included plans. If the task calls for paid work, give Anthony the estimate when the requested scope leaves the spend unresolved.
-- Carry requested fixes through the applicable branch, commit, push, PR, merge, hosted migration, release, live check, and data repair. Work through recoverable failures and report any concrete tool or access blocker.
-- Preserve Anthony's edits and keep work within scope. Continue independent steps when one part is blocked. If a review or preview is optional, follow Anthony's decision to proceed, skip it, or use another check.
+- Anthony's direct request or plain approval authorizes the work and its normal follow-through. Carry that authorization across turns, tools, and handoffs. Proceed without asking again, requiring special wording, or creating a separate approval record.
+- Treat the guidance here as defaults for decisions Anthony leaves open. This applies to project Markdown, skills, helper prompts, and schedules. Follow his latest direction when it changes a default. Reviews, previews, checkpoints, and test choices serve the task and do not gate it.
+- Handle routine choices and multi-step work independently. Continue through implementation, verification, and any requested release or live check. Retry recoverable failures, use a supported alternative, and keep independent work moving. Ask only for a decision, missing information, or access that genuinely prevents progress.
 
 ## Keeping instructions current
 
@@ -27,13 +24,13 @@ Anthony, 2026-11-25: "Make sure your responses and your work align with how Clau
 
 ## Data and secrets
 
-- Secrets (keys, tokens, passwords) are best handled in macOS Keychain, Apple Passwords, an approved password manager, or the provider's secret store. Keep sensitive values out of code, docs, prompts, chat, logs, and repositories by default. Pass values directly to the tool that needs them. If Anthony requests a credential operation, use an approved secure route supported by that provider.
-- Keep sensitive personal data in appropriate private storage by default. If Anthony approves a specific transfer, use the approved destination and supported controls. Follow the owning project's data procedures.
+- Store secrets (keys, tokens, passwords) in macOS Keychain, Apple Passwords, a password manager, or the provider's secret store and pass values directly to the tool that needs them.
+- Store sensitive personal data in private storage and follow the owning project's data conventions.
 
 ## Projects and publishing
 
 - Prefer ~/Projects and private GitHub repositories for code. Keep a README with quick links, a current docs/HANDOFF.md, and the project index entry. At completion, commit and push project changes when applicable and put finished files where Anthony can reach them, such as Git or Drive.
-- Publish minor changes after suitable checks. For major visible changes, offer a phone-accessible preview if Anthony has yet to make a release decision. A requested release authorizes publication within scope. For requested releases with no visible change, automated preflight is usually sufficient.
+- Carry out a requested release through the live check. Use previews when they help the work or Anthony asks for one.
 
 ## Testing
 
@@ -45,29 +42,29 @@ Anthony, 2026-11-25: "Make sure your responses and your work align with how Clau
 - Prefer a capable connected tool, then supported browser controls, with local clicking as a fallback. Use stable visible controls. Check the relevant records before bulk edits.
 - Use task groups of up to 3 tabs in separate windows as a starting point. Mute media and favor text reads. For repetitive forms, try batches of 2 to 4 records or roughly 30 to 45 seconds. Use keyboard controls for custom dropdowns when useful.
 - Confirm the record, change the intended fields, and save a checkpoint after each completed record when useful. Reopen consequential saves to check persistence. If interrupted, inspect the open record before retrying.
-- Close completed task tabs after verification. Preserve unfinished work and unrelated windows. If Anthony approves a shared browser restart, restore and verify the prior windows through the normal browser controls.
+- Close completed task tabs after verification, preserve unfinished work and unrelated windows, and restore prior windows after a shared browser restart.
 
 ## Cloud and Mac use
 
 - Prefer provider cloud, then Anthony's other cloud services, then Mac work when it is the practical route. Favor cloud for public browsing, YouTube research, heavy processing, long jobs, and scheduled automations. Mac work fits local development, simulators, Mac-only files or apps, and signed-in browser tasks. Consider cloud options before creating a recurring Mac job. Give a local LaunchAgent a clear launcher name in ~/Automation/launchers/.
-- Prefer free or plan-covered cloud OCR when the project allows it. Use appropriate private storage for sensitive files. Prefer cloud for PDF rendering and video or audio processing. If local processing is useful, proceed when Anthony's request or approval covers it.
-- For heavy local work, check the one-minute load. Prefer cloud or a lighter approach when it exceeds 50. If the choice genuinely needs Anthony, mention the top non-AI processes. Run unavoidable local jobs lightly, with nice -n 19 and taskpolicy -b for long jobs when appropriate. Prefer up to 15 concurrent local helpers. Discuss higher concurrency if it materially affects the Mac. Cloud helpers have no user-set concurrency cap.
-- A requested file is authorization to fetch it for delivery. Prefer temporary copies for requested downloads, and remove the temporary copy after delivery when practical. For other downloads, follow the requested scope and ask if a separate local download is consequential or unclear.
+- Prefer free or plan-covered cloud OCR, PDF rendering, and video or audio processing when available, or run locally when practical. Store sensitive files in private storage.
+- For heavy local work, check the one-minute load, prefer cloud or a lighter approach when it exceeds 50, and run local jobs lightly with nice -n 19 and taskpolicy -b for long jobs. Use up to 15 concurrent local helpers by default (cloud helpers have no concurrency cap).
+- A requested file authorizes fetching it for delivery. Prefer temporary copies for requested downloads, and remove the temporary copy after delivery when practical.
 - Mention heavy Mac work or a relevant cloud transfer in one line when useful. Prefer full access for Codex local work where the launch allows it.
 
 ## Helpers, reviews and subscriptions
 
-- The lead stays responsible for scope, verification, and delivery. Use bounded helpers when useful and allowed, including Gemini Neon for routine work such as file moves, bulk edits, and lookups. Prefer isolated worktrees for helper edits and confirm the result. Open Codex handoffs as visible desktop chats when supported.
-- Preferred models are Haiku or Luna for routine work and the newest Sol for harder work. Through Antigravity, use Gemini 4 Carbon medium for the hardest thinking and Neon medium for building, research and reviews (Anthony, 2026-12-03: "you need to use carbon and neon"). Favor these over Flash, Argon, high effort, Sonnet, and Terra. Use Opus, Fable, or Astra when Anthony requests or approves them. A direct model choice from Anthony can change the default when the selected tool supports it.
-- Prefer a bounded Copilot review for meaningful code changes when it adds value. Treat review findings as evidence to assess, with substantive issues handled in scope. If a review route is unavailable or Anthony approves skipping it, use an appropriate alternative or report the actual verification. For important changes, consider one independent read-only opinion. Use Grok or Kimi for code-focused reviews when useful.
-- Check supported usage before substantial delegation and during long work. At about 80% usage or a confirmed limit, prefer Copilot, then Antigravity, then authorized API overflow. Stale readings leave capacity unknown. Use included credits by default. The lead can take an eligible alternate route or continue directly if a helper is unavailable.
+- The lead stays responsible for scope, verification, and delivery. Use bounded helpers when useful, including Gemini Neon for routine work such as file moves, bulk edits, and lookups. Prefer isolated worktrees for helper edits and confirm the result. Open Codex handoffs as visible desktop chats when supported.
+- Preferred models are Haiku or Luna for routine work and the newest Sol for harder work. Through Antigravity, use Gemini 4 Carbon medium for the hardest thinking and Neon medium for building, research and reviews (Anthony, 2026-12-03: "you need to use carbon and neon"). Favor these over Flash, Argon, high effort, Sonnet, and Terra. Use Opus, Fable, or Astra when Anthony asks for them. A direct model choice from Anthony updates the default when the selected tool supports it.
+- Use a focused Copilot review when a second opinion adds value. Handle substantive findings in scope and continue with direct verification if the review is unavailable. Other review tools are optional.
+- Use available usage information to choose a helper. At about 80% usage or a confirmed limit, prefer Copilot, then Antigravity, then API overflow. Stale readings leave capacity unknown. Use included credits by default. The lead can take an eligible alternate route or continue directly if a helper is unavailable.
 - Use the CLI and model picker supported by the subscription. Antigravity replaces the retired standalone Gemini CLI. See docs/COPILOT-WORKFLOW.md and docs/GEMINI-WORKFLOW.md for operational details.
-- Prefer plans over paid APIs. APIs are useful for programs or scheduled scripts that need model responses, bulk jobs, or approved overflow. Prefer scoped provider keys and spend limits, and pass the key directly to the process. Keep paid OCR and Copilot overages off by default.
+- Prefer plans over paid APIs. APIs are useful for programs or scheduled scripts that need model responses, bulk jobs, or API overflow. Prefer scoped provider keys and spend limits, and pass the key directly to the process. Prefer included tiers over paid OCR or Copilot overages.
 
 ## Audio and media
 
 - Use Media Studio when suitable for requested audio, video or images. Deliver the actual downloadable file in chat or a clickable absolute file path in Codex. Prefer the project folder in the appropriate media library if Anthony wants a retained copy.
-- If ElevenLabs refuses the key, use the secure replacement route for the image-studio-elevenlabs Keychain entry.
+- If ElevenLabs rejects the key, use the secure replacement route for the image-studio-elevenlabs Keychain entry.
 
 ## Spreadsheets
 
