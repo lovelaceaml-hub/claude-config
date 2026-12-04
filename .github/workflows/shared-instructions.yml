@@ -1,11 +1,18 @@
 name: Shared instructions check
+
 on:
   pull_request:
     paths:
       - INSTRUCTIONS.md
       - AGENTS.md
-      - scripts/shared-policy.py
-      - scripts/test-shared-policy.py
+      - CLAUDE.md
+      - .github/workflows/shared-instructions.yml
+  push:
+    branches: [main]
+    paths:
+      - INSTRUCTIONS.md
+      - AGENTS.md
+      - CLAUDE.md
       - .github/workflows/shared-instructions.yml
   schedule:
     - cron: '17 16 * * 1'
@@ -15,27 +22,21 @@ permissions:
   contents: read
 
 jobs:
-  shared-policy:
+  pointers:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify the published shared instructions
+      - name: Verify the canonical source and client pointers
         run: |
-          python3 scripts/test-shared-policy.py
-          python3 scripts/shared-policy.py AGENTS.md
-      - name: Verify the private pilot on scheduled or manual runs
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ secrets.POLICY_PILOT_READ_TOKEN }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::Private pilot freshness was not checked. No read-only pilot token is configured."
-            exit 0
+          test -s INSTRUCTIONS.md
+          for pointer in AGENTS.md CLAUDE.md; do
+            test "$(readlink "$pointer")" = INSTRUCTIONS.md
+            cmp "$pointer" INSTRUCTIONS.md
+          done
+          if grep -Fq '<!-- BEGIN GENERATED SHARED INSTRUCTIONS -->' INSTRUCTIONS.md; then
+            echo "The canonical source contains a retired generated block." >&2
+            exit 1
           fi
-          mkdir "$RUNNER_TEMP/shared-policy-pilot"
-          gh api repos/lovelaceaml-hub/ai-usage-dashboard/contents/AGENTS.md \
-            -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/shared-policy-pilot/AGENTS.md"
-          python3 scripts/shared-policy.py "$RUNNER_TEMP/shared-policy-pilot/AGENTS.md"

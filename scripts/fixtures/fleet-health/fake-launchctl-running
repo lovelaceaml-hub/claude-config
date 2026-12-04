@@ -1,0 +1,16 @@
+#!/bin/bash
+# fake-launchctl-running -- stands in for the real /bin/launchctl in tests
+# (ruling 2, decisions/2026-09-10T15-45Z-L0-rulings.md), via
+# FLEET_HEALTH_LAUNCHCTL. Any "list <label>" call reports a live PID, the
+# same shape the real `launchctl list <label>` prints for a running job.
+set -u
+if [ "${1:-}" = "list" ]; then
+	cat <<'EOF'
+{
+	"PID" = 4242;
+	"Label" = "fixture-running";
+};
+EOF
+	exit 0
+fi
+exit 1

@@ -1,0 +1,11 @@
+{"job":"fixture-healthy-heartbeat","ts":"2026-01-01 12:00:00","ok":true,"detail":"exit 0"}
+{"job":"fixture-stale-heartbeat","ts":"2026-01-01 00:00:00","ok":true,"detail":"exit 0"}
+{"job":"fixture-failed-heartbeat","ts":"2026-01-01 12:00:00","ok":false,"detail":"exit 1"}
+{"timestamp":"2026-01-01T12:00:00Z","job":"fixture-format-b","status":"ok"}
+{"job":"fixture-healthy-heartbeat","ts":"2026-01-01 06:00:00","ok":false,"detail":"an older, superseded line; the newest line for this job is the one above and must win"}
+{"timestamp":"2026-01-01T12:00:00Z","job":"fixture-format-b-failed","status":"failed"}
+{"job":"fixture-zoneless-heartbeat","ts":"2026-01-01 12:00:00","ok":true,"detail":"no zone given, Plan 2026-09-10-stale-fleet-jobs Q1=A says this is this Mac's local zone, not UTC"}
+{"job":"family-budget-backup","ts":"2026-01-01T12:00:00Z","ok":true,"detail":"cloud backup ok"}
+{"timestamp":"2026-01-01T12:00:00Z","job":"fixture-attention-heartbeat","status":"attention","ok":true}
+{"timestamp":"2026-01-01 12:00:00","job":"fixture-zoneless-attention-heartbeat","status":"attention"}
+{"job":"fixture-old-failed-heartbeat","ts":"2025-01-01T12:00:00Z","ok":false,"detail":"exit 1, and far outside its staleness window"}
