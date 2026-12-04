@@ -14,11 +14,11 @@ Which files, links, recordings, screenshots, or examples are authoritative?
 
 ## Preserve
 
-What must remain unchanged?
+What behavior should the work preserve?
 
 ## Boundaries
 
-What is out of scope? May the agent edit locally, commit and push, deploy, publish, send, or change an external system?
+Which systems and outcomes are in scope? Carry the request through its normal follow-through.
 
 ## Definition of done
 

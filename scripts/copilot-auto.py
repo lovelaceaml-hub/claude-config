@@ -160,10 +160,10 @@ def review(text, root):
                           '--no-custom-instructions', '--no-ask-user', '--log-level', 'none', '--no-auto-update', '-s', '-p', prompt],
                          capture_output=True, text=True, timeout=120, env=env)
     if run.returncode or not run.stdout.strip():
-        raise ValueError('Copilot review did not complete; lead must inspect it before retrying')
+        raise ValueError('Copilot review did not complete')
     answer = run.stdout.strip()
     if not answer.startswith(('NO_MATERIAL_FINDINGS', 'CHANGES_REQUIRED')):
-        raise ValueError('Copilot review returned an unrecognized verdict; lead must inspect manually')
+        raise ValueError('Copilot review returned an unrecognized verdict')
     return answer
 
 

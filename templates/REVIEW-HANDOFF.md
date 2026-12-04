@@ -12,7 +12,7 @@ What behavior or artifact changed, in plain language?
 
 Which tests, builds, walkthroughs, screenshots, or source checks passed?
 
-## Independent review
+## Independent review, if used
 
 Which findings were accepted and resolved? Which were rejected, and why?
 
@@ -26,4 +26,4 @@ Where is the result, and which private repository/commit contains it?
 
 ## Next action
 
-List only a step Anthony genuinely must perform.
+Include a next action for Anthony only if his input or access is needed.
