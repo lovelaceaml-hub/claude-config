@@ -36,7 +36,7 @@ Use a checkout that fits the task. An isolated checkout is useful for parallel e
 
 ```sh
 nice -n 19 /Users/anthony/.local/bin/agy \
-  --model gemini-4-hydrogen-medium --mode plan \
+  --model gemini-4-neon-medium --mode plan \
   --print-timeout 60s \
   --output-format json \
   --print 'Read-only bounded task and complete helper brief here.'
