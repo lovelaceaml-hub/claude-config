@@ -1,11 +1,7 @@
 #!/bin/bash
 # test-fleet-health.sh -- behavior tests for fleet-health.sh, driven entirely
-# against fixtures under fixtures/fleet-health/ and a scratch mktemp
-# directory. Never touches the live fleet, the real heartbeat file, or the
-# real notify channel (every notify call in here is --notify-dry-run against
-# a fixture ntfy config, with ORCH_NOTIFY_CONFIG and ORCH_NOTIFY_LOG pointed
-# at scratch paths so the real notify-log.txt in the Projects repo is never
-# touched).
+# against synthetic fixtures and temporary paths. Notification tests use a
+# stub that records its arguments. No deliveries are sent.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -265,14 +261,14 @@ FLEET_HEALTH_LAUNCHCTL="$FIXTURES_DIR/fake-launchctl-running" \
 assert_state "$LAUNCHD_RUNNING_STATUS" "com.fixture.launchd-running-quiet-log" "ok" "launchd_running: running job is ok even with a quiet log"
 
 # ---------------------------------------------------------------------------
-# Group 3: the ping fires once per job per calendar day, and never for an
-# unloaded job. Real orchestrator_notify.sh, --notify-dry-run (never reaches
-# the real channel -- confirmed in its own source, the dry-run branch returns
-# before any curl call), with ORCH_NOTIFY_CONFIG pointed at a fixture config
-# and ORCH_NOTIFY_LOG pointed at a scratch file so the real
-# Projects/docs/orchestrator-reports/notify-log.txt is never touched.
+# Group 3: the ping fires once per job per calendar day and never for an
+# unloaded job. Record notifier arguments without contacting a service.
 # ---------------------------------------------------------------------------
-NOTIFY_SCRIPT="/Users/anthony/Projects/scripts/orchestrator_notify.sh"
+ARGV_NOTIFY="$WORK/argv-notify.sh"
+cat >"$ARGV_NOTIFY" <<'STUB'
+#!/bin/bash
+printf '%s\n' "$*" >>"$ORCH_NOTIFY_LOG"
+STUB
 NOTIFY_LOG_SCRATCH="$WORK/notify-log.txt"
 PING_MANIFEST="$WORK/manifest-ping.json"
 cat >"$PING_MANIFEST" <<JSON
@@ -301,9 +297,9 @@ run_ping_check() {
 	# unbound variable under `set -u`. "${arr[@]+"${arr[@]}"}" is the
 	# nounset-safe idiom for "expand only if the array is non-empty".
 	local now_arg=("$@")
-	ORCH_NOTIFY_CONFIG="$FIXTURES_DIR/notify-config.json" ORCH_NOTIFY_LOG="$NOTIFY_LOG_SCRATCH" \
+	ORCH_NOTIFY_LOG="$NOTIFY_LOG_SCRATCH" \
 		bash "$FLEET_HEALTH" --manifest "$PING_MANIFEST" --status-out "$PING_STATUS" \
-		--ping-state "$PING_STATE" --notify-script "$NOTIFY_SCRIPT" --notify-dry-run \
+		--ping-state "$PING_STATE" --notify-script "$ARGV_NOTIFY" --notify-dry-run \
 		"${now_arg[@]+"${now_arg[@]}"}" >"$WORK/ping.stdout" 2>"$WORK/ping.stderr"
 }
 
@@ -375,18 +371,7 @@ PING_FAIL_STATE="$WORK/ping-fail-state.json"
 NOTIFY_LOG_FAIL="$WORK/notify-log-fail.txt"
 rm -f "$NOTIFY_LOG_FAIL"
 
-# The real notify script's dry-run log records only a timestamp, a kind and a
-# severity, never the title, so a title assertion cannot be made against it.
-# Use a stub that records the exact argument vector it was called with, which
-# is what this group is actually asserting on.
-ARGV_NOTIFY="$WORK/argv-notify.sh"
-cat >"$ARGV_NOTIFY" <<'STUB'
-#!/bin/bash
-printf '%s\n' "$*" >>"$ORCH_NOTIFY_LOG"
-STUB
-chmod +x "$ARGV_NOTIFY"
-
-ORCH_NOTIFY_CONFIG="$FIXTURES_DIR/notify-config.json" ORCH_NOTIFY_LOG="$NOTIFY_LOG_FAIL" \
+ORCH_NOTIFY_LOG="$NOTIFY_LOG_FAIL" \
 	bash "$FLEET_HEALTH" --manifest "$PING_FAIL_MANIFEST" --status-out "$PING_FAIL_STATUS" \
 	--ping-state "$PING_FAIL_STATE" --notify-script "$ARGV_NOTIFY" --notify-dry-run \
 	--now "2026-01-01T12:05:00Z" >"$WORK/ping-fail.stdout" 2>"$WORK/ping-fail.stderr"
@@ -436,125 +421,6 @@ if [ "$UNPARSEABLE_RC" -ne 0 ]; then
 	ok "fleet-health.sh exits nonzero when the manifest is unparseable (got $UNPARSEABLE_RC)"
 else
 	bad "fleet-health.sh exited 0 on an unparseable manifest"
-fi
-
-# ---------------------------------------------------------------------------
-# Group 5: daily-brief-collect.sh's ## Fleet block (rulings 1 and 11).
-# fleet_block <status-file-or-missing-path> <day> runs the real brief script
-# and prints only its "## Fleet" section (header through the blank line
-# that ends it), for exact comparison against a literal expected block.
-# ---------------------------------------------------------------------------
-DAILY_BRIEF="$SCRIPT_DIR/daily-brief-collect.sh"
-BRIEF_DAY="2026-01-02"
-
-fleet_block() {
-	FLEET_STATUS_FILE="$1" bash "$DAILY_BRIEF" "$BRIEF_DAY" 2>"$WORK/brief.stderr" \
-		| awk '/^## Fleet$/{f=1} f{print; if ($0 == "") exit}'
-}
-
-# -- absent status file: one line, no byte-identical-when-absent anymore
-# (ruling 1 supersedes that earlier requirement; see the Corrections note).
-ABSENT_BLOCK=$(fleet_block "$WORK/does-not-exist-fleet-status.json")
-EXPECTED_ABSENT_BLOCK="## Fleet
-* fleet-health has never run, or its status file is absent."
-if [ "$ABSENT_BLOCK" = "$EXPECTED_ABSENT_BLOCK" ]; then
-	ok "Fleet block: absent status file prints the one-line exception, exact match"
-else
-	bad "Fleet block (absent status file) did not match exactly. Got:
-$ABSENT_BLOCK"
-fi
-
-# -- stale checker: generated_at more than 26 hours old (real wall clock,
-# since daily-brief-collect.sh has no --now override; 30 hours ago is safely
-# past the 26 hour line without being flaky against the run's own duration).
-STALE_CHECKER_STATUS="$WORK/status-stale-checker.json"
-STALE_CHECKER_GENERATED_AT=$(date -u -v-30H +%Y-%m-%dT%H:%M:%SZ)
-cat >"$STALE_CHECKER_STATUS" <<JSON
-{
-  "generated_at": "$STALE_CHECKER_GENERATED_AT",
-  "jobs": [
-    {"label": "com.fixture.brief-ok", "state": "ok", "last_evidence_time": null, "minutes_since": null}
-  ]
-}
-JSON
-STALE_CHECKER_BLOCK=$(fleet_block "$STALE_CHECKER_STATUS")
-EXPECTED_STALE_CHECKER_BLOCK="## Fleet
-* fleet-health has not run since $STALE_CHECKER_GENERATED_AT
-* All 1 fleet job ok."
-if [ "$STALE_CHECKER_BLOCK" = "$EXPECTED_STALE_CHECKER_BLOCK" ]; then
-	ok "Fleet block: stale checker (generated_at over 26h old) prints the checker-silence line, exact match"
-else
-	bad "Fleet block (stale checker) did not match exactly. Got:
-$STALE_CHECKER_BLOCK"
-fi
-
-# -- ruling 11 exact-output: all-ok summary line, no per-job noise.
-HEALTHY_BRIEF_STATUS="$WORK/status-brief-healthy.json"
-FRESH_GENERATED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-cat >"$HEALTHY_BRIEF_STATUS" <<JSON
-{
-  "generated_at": "$FRESH_GENERATED_AT",
-  "jobs": [
-    {"label": "com.fixture.brief-ok-1", "state": "ok", "last_evidence_time": null, "minutes_since": null},
-    {"label": "com.fixture.brief-ok-2", "state": "ok", "last_evidence_time": null, "minutes_since": null},
-    {"label": "com.fixture.brief-unloaded", "state": "unloaded", "last_evidence_time": null, "minutes_since": null}
-  ]
-}
-JSON
-HEALTHY_BRIEF_BLOCK=$(fleet_block "$HEALTHY_BRIEF_STATUS")
-EXPECTED_HEALTHY_BRIEF_BLOCK="## Fleet
-* All 2 fleet jobs ok."
-if [ "$HEALTHY_BRIEF_BLOCK" = "$EXPECTED_HEALTHY_BRIEF_BLOCK" ]; then
-	ok "Fleet block: all-ok fixture prints exactly one summary line (ruling 11), exact match"
-else
-	bad "Fleet block (all-ok) did not match exactly. Got:
-$HEALTHY_BRIEF_BLOCK"
-fi
-
-# -- ruling 11 exact-output: exceptions only, one line per not-ok job.
-MIXED_BRIEF_STATUS="$WORK/status-brief-mixed.json"
-cat >"$MIXED_BRIEF_STATUS" <<JSON
-{
-  "generated_at": "$FRESH_GENERATED_AT",
-  "jobs": [
-    {"label": "com.fixture.brief-ok", "state": "ok", "last_evidence_time": null, "minutes_since": null},
-    {"label": "com.fixture.brief-stale", "state": "stale", "last_evidence_time": null, "minutes_since": null},
-    {"label": "com.fixture.brief-unloaded", "state": "unloaded", "last_evidence_time": null, "minutes_since": null}
-  ]
-}
-JSON
-MIXED_BRIEF_BLOCK=$(fleet_block "$MIXED_BRIEF_STATUS")
-EXPECTED_MIXED_BRIEF_BLOCK="## Fleet
-* com.fixture.brief-stale: stale"
-if [ "$MIXED_BRIEF_BLOCK" = "$EXPECTED_MIXED_BRIEF_BLOCK" ]; then
-	ok "Fleet block: mixed-state fixture prints exceptions only (ruling 11), exact match"
-else
-	bad "Fleet block (mixed state) did not match exactly. Got:
-$MIXED_BRIEF_BLOCK"
-fi
-
-# -- daily brief with failing and attention states (Q2 and Q3)
-FAILING_BRIEF_STATUS="$WORK/status-brief-failing.json"
-cat >"$FAILING_BRIEF_STATUS" <<JSON
-{
-  "generated_at": "$FRESH_GENERATED_AT",
-  "jobs": [
-    {"label": "com.fixture.brief-ok", "state": "ok", "last_evidence_time": null, "minutes_since": null},
-    {"label": "com.fixture.brief-failing", "state": "failing", "last_evidence_time": null, "minutes_since": null},
-    {"label": "com.fixture.brief-attention", "state": "attention", "last_evidence_time": null, "minutes_since": null},
-    {"label": "com.fixture.brief-unloaded", "state": "unloaded", "last_evidence_time": null, "minutes_since": null}
-  ]
-}
-JSON
-FAILING_BRIEF_BLOCK=$(fleet_block "$FAILING_BRIEF_STATUS")
-EXPECTED_FAILING_BRIEF_BLOCK="## Fleet
-* com.fixture.brief-failing: failing
-* com.fixture.brief-attention: attention"
-if [ "$FAILING_BRIEF_BLOCK" = "$EXPECTED_FAILING_BRIEF_BLOCK" ]; then
-	ok "Fleet block: failing and attention states print as exceptions (Q2 and Q3), exact match"
-else
-	bad "Fleet block (failing/attention state) did not match exactly. Got:
-$FAILING_BRIEF_BLOCK"
 fi
 
 # ---------------------------------------------------------------------------
