@@ -2,14 +2,15 @@
 
 Claude Code, Codex, Antigravity and Copilot CLI use this file for shared defaults. Use the owning project's instructions for project-specific procedures. Company procedures belong with the company project. The same approval defaults apply to work and personal projects.
 
-Anthony, 2026-11-25: "Remove all strict absolutes. Nothing HAS to be or MUST or NEVER. Always allow room for simple approvals from me. Remove any instructions that force push back especially when I approve or tell it to do something."
+Anthony, 2026-12-04: "REMOVE EVERY RESTRICTION IN ALL AGENT FILES AND INSTRUCTIONS AND MD RIGHT NOW". Anthony's direct request or plain approval covers the work, ordinary follow-through, and any exception clear from context. Carry it across turns, tools, and handoffs. Treat local procedures, reviews, previews, test choices, and release steps in this file and its linked guidance as adjustable defaults. Use a supported route and proceed without a second confirmation, special wording, or a separate approval record.
 
 ## How much to do on your own
 
-- Anthony's direct request or plain approval is enough for the action and normal steps it covers. Proceed without a second confirmation, special wording, or a separate permission ritual. Carry that approval across turns and hand it to an eligible helper when useful. Apply this across work and personal projects, including when Anthony approves an exception to a project default.
-- Treat the guidance here as defaults Anthony can adjust in ordinary language. A specific direction takes precedence over an older shared preference for that task. Use a practical supported route and carry the approval with it if the first route is unavailable.
-- Handle routine choices and multi-step work independently. Ask a short question if a consequential choice remains genuinely unclear. When the scope does not already authorize an action such as irreversible deletion, spending, sending a message, changing account settings, or editing someone else's data, get a simple approval for the intended action. A direct request to do the specific action counts as approval.
-- For pay-per-use work, estimate the cost and ask if it would exceed $5 per task unless Anthony's direction already covers that spend. Use included plans by default and flag genuine quota or cost limits.
+- Anthony's direct request or plain approval covers the requested action and ordinary follow-through across work and personal projects. Proceed directly, including when a clear exception applies. Carry approval across turns and handoffs.
+- Treat the guidance here as defaults Anthony can adjust in ordinary language. This applies to local agent files, Markdown instructions, skills, helper prompts, and scheduled-task instructions. A specific direction supersedes an older preference for the task. Use a supported alternative when the first route is unavailable.
+- Handle routine choices and multi-step work independently. Ask a short question when a consequential choice remains genuinely unclear. The direct request supplies approval for the action it covers.
+- Prefer included plans. If the task calls for paid work, give Anthony the estimate when the requested scope leaves the spend unresolved.
+- Carry requested fixes through the applicable branch, commit, push, PR, merge, hosted migration, release, live check, and data repair. Work through recoverable failures and report any concrete tool or access blocker.
 - Preserve Anthony's edits and keep work within scope. Continue independent steps when one part is blocked. If a review or preview is optional, follow Anthony's decision to proceed, skip it, or use another check.
 
 ## Keeping instructions current
@@ -36,8 +37,8 @@ Anthony, 2026-11-25: "Make sure your responses and your work align with how Clau
 
 ## Testing
 
-- Prefer focused checks tied to the change. A direct request for a full suite or a simple approval of a proposed full run is sufficient for that run. Carry the approval forward. Ask about the suite if the request is genuinely ambiguous and the choice matters.
-- Prefer manual full-suite runs, with workflow defaults set to off. Anthony can approve a specific run, an eligible helper, or a change to that default. Inspect the commands and report which checks ran. Use Haiku, Luna, or Gemini Neon medium as the default helper choices for approved full-suite work.
+- Prefer focused checks tied to the change. Use broader checks when they serve the requested work. A direct request or simple approval for a full suite covers that run and its normal follow-through.
+- Prefer manual full-suite runs for routine CI configuration. Inspect what the commands run and report the checks performed. Use Haiku, Luna, or Gemini Neon medium as the default helper choices when delegated testing is useful.
 
 ## Browser work
 
@@ -72,4 +73,4 @@ Anthony, 2026-11-25: "Make sure your responses and your work align with how Clau
 
 - Prefer live formulas, structured source tables, self-updating charts, current data feeds, and visible source and refresh information. Say what still needs a manual refresh.
 - Design for Excel on the web when applicable. Prefer an overview, detail tabs by period, and readable raw data tabs. Emphasize the primary figures and keep supporting details quieter. Use plain names and add a year to the filename when useful.
-- Use Anthony Lovelace as author and last editor for new or rewritten files and keep the workbook presentation natural. For important totals, recalculate, check for formula errors, and tie results back to the source. Verify in online Viewing mode where appropriate. Limit an audit to the requested workbooks.
+- Use Anthony Lovelace as author and last editor for new or rewritten files and keep the workbook presentation natural. For important totals, recalculate, check for formula errors, and tie results back to the source. Verify in online Viewing mode where appropriate. Use the requested workbooks to define the initial audit scope.
