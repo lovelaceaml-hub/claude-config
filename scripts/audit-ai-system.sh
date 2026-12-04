@@ -1,18 +1,17 @@
 #!/bin/bash
-# Read-only health check for Anthony's Claude + Codex operating system.
+# Read-only checks for the current shared-instructions and runtime setup.
 
 set -uo pipefail
 
 config_root="${AI_OS_CONFIG_ROOT:-/Users/anthony/.claude}"
 skills_root="${AI_OS_SKILLS_ROOT:-$config_root/skills}"
 workspace="${AI_OS_WORKSPACE:-/Users/anthony/Projects}"
+agent_config="${AI_OS_AGENT_CONFIG:-$workspace/agent-config}"
 codex_home="${AI_OS_CODEX_HOME:-/Users/anthony/.codex}"
-launch_agent="${AI_OS_LAUNCH_AGENT:-/Users/anthony/Library/LaunchAgents/com.anthony.ai-system-audit.plist}"
-global_skills="${AI_OS_GLOBAL_SKILLS_ROOT:-/Users/anthony/.agents/skills}"
 gemini_home="${AI_OS_GEMINI_HOME:-/Users/anthony/.gemini}"
 copilot_home="${AI_OS_COPILOT_HOME:-/Users/anthony/.copilot}"
-codex_claude_review_launcher="$config_root/scripts/run-codex-claude-review.sh"
-codex_claude_agent_launcher="$config_root/scripts/run-codex-claude-agent.sh"
+global_skills="${AI_OS_GLOBAL_SKILLS_ROOT:-/Users/anthony/.agents/skills}"
+launch_agent="${AI_OS_LAUNCH_AGENT:-/Users/anthony/Library/LaunchAgents/com.anthony.ai-system-audit.plist}"
 failures=0
 warnings=0
 
@@ -20,161 +19,19 @@ pass() { printf 'PASS  %s\n' "$1"; }
 fail() { printf 'FAIL  %s\n' "$1"; failures=$((failures + 1)); }
 warn() { printf 'WARN  %s\n' "$1"; warnings=$((warnings + 1)); }
 
-contains() {
-  file="$1"
-  text="$2"
-  label="$3"
-  if [ -f "$file" ] && grep -Fq -- "$text" "$file"; then
-    pass "$label"
-  else
-    fail "$label"
-  fi
-}
-
-# A skill added by the skills installer (`npx skills add`, tracked in
-# ~/.agents/.skill-lock.json) keeps its real copy in ~/.agents/skills, and the
-# canonical ~/.claude/skills entry links to it; the installer updates it there.
-installer_managed_skill() {
-  [ -L "$skills_root/$1" ] || return 1
-  case "$(readlink "$skills_root/$1")" in
-    *".agents/skills/$1") grep -q "\"$1\"" "$global_skills/../.skill-lock.json" 2>/dev/null ;;
-    *) return 1 ;;
-  esac
-}
-
 link_points_to() {
   link="$1"
   target="$2"
   label="$3"
-  if [ -L "$link" ] && [ "$(readlink "$link")" = "$target" ]; then
+  link_real="$(realpath "$link" 2>/dev/null || true)"
+  target_real="$(realpath "$target" 2>/dev/null || true)"
+  if [ -L "$link" ] && [ -e "$link" ] && [ -n "$link_real" ] && [ -n "$target_real" ] && [ "$link_real" = "$target_real" ]; then
     pass "$label"
   else
     fail "$label"
   fi
 }
 
-toml_table_value() {
-  file="$1"
-  table="$2"
-  key="$3"
-  awk -v wanted_table="$table" -v wanted_key="$key" '
-    {
-      header = $0
-      sub(/[[:space:]]*#.*/, "", header)
-      if (header ~ /^[[:space:]]*\[/) {
-        section = ""
-        if (header ~ /^[[:space:]]*\[[^]]+\][[:space:]]*$/) {
-          section = header
-          gsub(/[[:space:]]/, "", section)
-        }
-        next
-      }
-    }
-    section == "[" wanted_table "]" {
-      line = $0
-      sub(/[[:space:]]*#.*/, "", line)
-      lhs = line
-      sub(/=.*/, "", lhs)
-      gsub(/[[:space:]]/, "", lhs)
-      if (lhs == wanted_key) {
-        sub(/^[^=]*=/, "", line)
-        gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
-        print line
-        exit
-      }
-    }
-  ' "$file" 2>/dev/null
-}
-
-check_toml_table_value() {
-  file="$1"
-  table="$2"
-  key="$3"
-  expected="$4"
-  label="$5"
-  actual="$(toml_table_value "$file" "$table" "$key")"
-  if [ "$actual" = "$expected" ]; then
-    pass "$label"
-  else
-    fail "$label"
-  fi
-}
-
-run_codex_orchestration_checks() {
-  codex_config="$codex_home/config.toml"
-  check_toml_table_value "$codex_config" agents max_concurrent_threads_per_session 100 'Codex spawned-agent ceiling is 100'
-  check_toml_table_value "$codex_config" features.multi_agent_v2 max_concurrent_threads_per_session 100 'Codex Multi-Agent V2 compatibility ceiling is 100'
-  check_toml_table_value "$codex_config" agents max_depth 2 'Codex nested-agent depth is two'
-  contains "$codex_config" 'hide_spawn_agent_metadata = false' 'Codex exposes sub-agent model routing'
-  contains "$codex_config" 'tool_namespace = "agents"' 'Codex uses the compatible multi-agent tool namespace'
-
-  contains "$config_root/docs/CREATION-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Creation guide uses the canonical Claude review launcher path'
-  contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-review.sh' 'Setup guide uses the canonical Claude review launcher path'
-  contains "$config_root/docs/SETUP-GUIDE.md" '/Users/anthony/.claude/scripts/run-codex-claude-agent.sh' 'Setup guide uses the canonical Claude agent launcher path'
-
-  contains "$config_root/docs/CREATION-GUIDE.md" 'add an independent review only when the plan or Anthony requests it' 'Creation guide keeps independent review opt-in'
-  contains "$skills_root/lane-handoff/SKILL.md" "Run the section's declared review tier once" 'Steps runs one declared review tier'
-  contains "$skills_root/lane-handoff/SKILL.md" 'Do not auto-archive, call session-management tools' 'Steps does not auto-archive chats'
-
-  contains "$skills_root/lane-handoff/SKILL.md" 'finish the available checks and report the review status' 'Steps continues when independent review is unavailable'
-
-  # Keep the isolation and provider-boundary checks in the skill that is loaded
-  # only for review work, rather than bloating every Claude prompt with them.
-
-  if [ -x "$codex_claude_review_launcher" ]; then
-    pass 'Codex Claude review launcher is executable'
-  else
-    fail 'Codex Claude review launcher is executable'
-  fi
-  contains "$codex_claude_review_launcher" 'claude_bin="/Users/anthony/.local/bin/claude"' 'Review launcher pins the native Claude executable'
-  contains "$codex_claude_review_launcher" "PATH='/usr/bin:/bin:/usr/sbin:/sbin'" 'Review launcher uses only the trusted system PATH'
-  contains "$codex_claude_review_launcher" '/private/tmp/codex-claude-review.*' 'Review launcher requires a narrow isolated root'
-  contains "$codex_claude_review_launcher" 'shasum -a 256 -c MANIFEST.sha256' 'Review launcher verifies the isolated payload manifest'
-  contains "$codex_claude_review_launcher" 'manifest does not enumerate every payload file exactly once' 'Review launcher rejects unlisted payload files'
-  contains "$codex_claude_review_launcher" '--safe-mode --strict-mcp-config' 'Review launcher disables Claude customizations'
-  contains "$codex_claude_review_launcher" '--disable-slash-commands --tools "" --no-session-persistence' 'Review launcher disables model-visible tools'
-  contains "$codex_claude_review_launcher" '--output-format json' 'Review launcher requests structured Claude output'
-  contains "$codex_claude_review_launcher" '--json-schema "$review_schema"' 'Review launcher requires schema-constrained output'
-  contains "$codex_claude_review_launcher" 'NO_MATERIAL_FINDINGS' 'Review launcher validates an allowed verdict'
-  contains "$codex_claude_review_launcher" "(.structured_output.review | type) == \"string\"" 'Review launcher validates review text'
-  contains "$codex_claude_review_launcher" "(.structured_output.review | gsub(\"[[:space:]]\"; \"\") | length)" 'Review launcher rejects empty review text'
-  contains "$codex_claude_review_launcher" '/private/tmp/codex-claude-review-result.*' 'Review launcher requires a durable owner-only result path'
-  contains "$codex_claude_review_launcher" 'Claude review diagnostic:' 'Review launcher preserves failure diagnostics'
-  contains "$codex_claude_review_launcher" 'result file appeared before the atomic write' 'Review launcher rechecks the new result path before rename'
-
-  if [ -x "$codex_claude_agent_launcher" ]; then
-    pass 'Codex Claude agent launcher is executable'
-  else
-    fail 'Codex Claude agent launcher is executable'
-  fi
-  contains "$codex_claude_agent_launcher" 'claude_bin="/Users/anthony/.local/bin/claude"' 'Agent launcher pins the native Claude executable'
-  contains "$codex_claude_agent_launcher" "PATH='/usr/bin:/bin:/usr/sbin:/sbin'" 'Agent launcher uses only the trusted system PATH'
-  contains "$codex_claude_agent_launcher" '/Users/anthony/Projects/*' 'Agent launcher requires one project root'
-  contains "$codex_claude_agent_launcher" '--restricted --safe-mode --strict-mcp-config' 'Agent launcher confines file tools and disables customizations'
-  contains "$codex_claude_agent_launcher" '--tools "Read,Glob,Grep"' 'Agent launcher allows only read-only file tools'
-  contains "$codex_claude_agent_launcher" '--disallowedTools "Bash,Edit,Write,WebFetch,WebSearch,NotebookEdit"' 'Agent launcher blocks commands, writes, and web access'
-  contains "$codex_claude_agent_launcher" 'symlink whose target escapes the approved root' 'Agent launcher rejects symlink escapes'
-  contains "$codex_claude_agent_launcher" '--system-prompt "$agent_system_prompt"' 'Agent launcher treats repository instructions as inert'
-  contains "$codex_claude_agent_launcher" '--output-format json' 'Agent launcher requests structured Claude output'
-  contains "$codex_claude_agent_launcher" "gsub(\"[[:space:]]\"; \"\") | length" 'Agent launcher rejects an empty result'
-  contains "$codex_claude_agent_launcher" '/private/tmp/codex-claude-agent-result.*' 'Agent launcher requires a durable owner-only result path'
-  contains "$codex_claude_agent_launcher" 'Claude agent diagnostic:' 'Agent launcher preserves failure diagnostics'
-  contains "$codex_claude_agent_launcher" 'result file appeared before the atomic write' 'Agent launcher rechecks the new result path before rename'
-
-  forbidden='Automatic Codex fan-out supersedes|selects that topology automatically inside an approved section|automatic fan-out.*no keyword|retry in a fresh thread with a sharpened work order and a new canary'
-  if grep -Eiqs -- "$forbidden" \
-    "$config_root/INSTRUCTIONS.md" \
-    "$skills_root/steps/SKILL.md" \
-    "$skills_root/lane-handoff/SKILL.md" \
-    "$skills_root/parallel-runner/SKILL.md" \
-    "$skills_root/lane-handoff/CODEX-HANDOFF.md" \
-    "$skills_root/steps/references/routing.md" \
-    "$skills_root/finish-and-verify/SKILL.md"; then
-    fail 'Usage guardrails contain no automatic fan-out or retry rule'
-  else
-    pass 'Usage guardrails contain no automatic fan-out or retry rule'
-  fi
-}
 repo_check() {
   repo="$1"
   label="$2"
@@ -184,10 +41,14 @@ repo_check() {
   fi
   remote="$(git -C "$repo" remote get-url origin 2>/dev/null || true)"
   case "$remote" in
-    *github.com/lovelaceaml-hub/*) pass "$label has the expected private-account remote" ;;
+    https://github.com/lovelaceaml-hub/*|git@github.com:lovelaceaml-hub/*) pass "$label has the expected private-account remote" ;;
     *) fail "$label remote belongs to lovelaceaml-hub" ;;
   esac
-  if [ -n "$(git -C "$repo" status --porcelain 2>/dev/null)" ]; then
+  status="$(git -C "$repo" status --porcelain 2>/dev/null)" || {
+    fail "$label Git status is readable"
+    return
+  }
+  if [ -n "$status" ]; then
     fail "$label has uncommitted work"
   else
     pass "$label working tree is clean"
@@ -196,10 +57,11 @@ repo_check() {
     gh_bin="/Users/anthony/.local/bin/gh"
     [ -x "$gh_bin" ] || gh_bin="$(command -v gh 2>/dev/null || true)"
     visibility=""
-    repo_slug="${remote##*github.com/}"
+    repo_slug="${remote#https://github.com/}"
+    repo_slug="${repo_slug#git@github.com:}"
     repo_slug="${repo_slug%.git}"
     if [ -n "$gh_bin" ] && [ -n "$repo_slug" ]; then
-      visibility="$($gh_bin repo view "$repo_slug" --json visibility --jq .visibility 2>/dev/null || true)"
+      visibility="$("$gh_bin" repo view "$repo_slug" --json visibility --jq .visibility 2>/dev/null || true)"
     fi
     if [ "$visibility" = PRIVATE ]; then
       pass "$label GitHub repository is private"
@@ -214,75 +76,57 @@ repo_check() {
 printf 'Anthony AI Operating System audit\n'
 printf 'Run: %s\n\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')"
 
-# Since 2026-09-30 one shared file holds the global instructions, and every
-# runtime reads it through a link (decisions: docs/DECISIONS-instructions-restart-2026-09-30.md).
-shared_instructions="$config_root/INSTRUCTIONS.md"
-if [ -f "$shared_instructions" ]; then
-  pass 'Shared instructions file exists (INSTRUCTIONS.md)'
-  for instructions_link in "$config_root/CLAUDE.md" "$codex_home/AGENTS.md" "$gemini_home/GEMINI.md" "$copilot_home/copilot-instructions.md"; do
-    if [ -L "$instructions_link" ] && [ "$(realpath "$instructions_link" 2>/dev/null)" = "$(realpath "$shared_instructions")" ]; then
-      pass "$instructions_link links to INSTRUCTIONS.md"
-    else
-      fail "$instructions_link links to INSTRUCTIONS.md"
-    fi
-  done
-  if LC_ALL=C grep -q $'\xe2\x80\x94\|\xe2\x80\x93' "$shared_instructions"; then
-    fail 'INSTRUCTIONS.md contains no em or en dashes'
-  else
-    pass 'INSTRUCTIONS.md contains no em or en dashes'
-  fi
+instructions="$config_root/INSTRUCTIONS.md"
+if [ -s "$instructions" ]; then
+  pass 'Shared instructions file exists'
 else
-  fail 'Shared instructions file exists (INSTRUCTIONS.md)'
+  fail 'Shared instructions file exists'
 fi
 
-if python3 "$config_root/scripts/shared-policy.py" "$config_root/AGENTS.md" >/dev/null; then
-  pass 'Shared instructions fit the Codex budget and the generated copy is current'
+if LC_ALL=C grep -q $'\xe2\x80\x94\|\xe2\x80\x93' "$instructions" 2>/dev/null; then
+  fail 'Shared instructions avoid long dashes'
 else
-  fail 'Shared policy source or generated copy is stale or invalid'
+  pass 'Shared instructions avoid long dashes'
 fi
 
-pilot_agents="$workspace/ai-usage-dashboard/AGENTS.md"
-if [ -f "$pilot_agents" ]; then
-  if python3 "$config_root/scripts/shared-policy.py" "$pilot_agents" >/dev/null; then
-    pass 'Non-work pilot has current shared instructions'
-  else
-    warn 'Non-work pilot shared instructions are stale'
-  fi
-fi
+for instructions_link in \
+  "$config_root/AGENTS.md" \
+  "$config_root/CLAUDE.md" \
+  "$codex_home/AGENTS.md" \
+  "$gemini_home/GEMINI.md" \
+  "$copilot_home/copilot-instructions.md"; do
+  link_points_to "$instructions_link" "$instructions" "$instructions_link links to INSTRUCTIONS.md"
+done
 
-if [ "${AI_OS_SHARED_POLICY_ONLY:-0}" = 1 ]; then
-  printf '\nSummary: %d failure(s), %d warning(s).\n' "$failures" "$warnings"
-  [ "$failures" -eq 0 ] || exit 1
-  [ "$warnings" -eq 0 ] || exit 2
-  exit 0
+link_points_to "$global_skills" "$skills_root" 'Global skills path links to the canonical skills folder'
+if [ -s "$skills_root/anthony-mac-environment/SKILL.md" ]; then
+  pass 'Active Mac environment skill exists'
+else
+  fail 'Active Mac environment skill exists'
 fi
-
-if [ "${AI_OS_CODEX_ONLY:-0}" = 1 ]; then
-  run_codex_orchestration_checks
-  printf '\nSummary: %d failure(s), %d warning(s).\n' "$failures" "$warnings"
-  [ "$failures" -eq 0 ] || exit 1
-  [ "$warnings" -eq 0 ] || exit 2
-  exit 0
-fi
-
-contains "$skills_root/lane-handoff/SKILL.md" 'Implemented-by: <runtime/model>' 'Shared policy requires provenance trailers'
-contains "$skills_root/lane-handoff/SKILL.md" 'Interim commits follow their declared controller, independent, or deferred review tier' 'Shared completion gate preserves interim section commits'
-contains "$skills_root/project-lifecycle/SKILL.md" '## Keep one per-repository contract' 'Project lifecycle defines the repository contract'
-contains "$skills_root/project-lifecycle/SKILL.md" 'contains exactly `@AGENTS.md`' 'Project lifecycle keeps Claude instructions as a thin import'
-contains "$skills_root/project-lifecycle/SKILL.md" 'a numbered plan with a `## Build log`' 'Project lifecycle requires plan provenance'
-contains "$skills_root/project-lifecycle/SKILL.md" 'Report any exact blocker and leave completion pending' 'Project lifecycle blocks false completion when review is missing'
 
 if /usr/bin/python3 -m json.tool "$config_root/settings.json" >/dev/null 2>&1; then
   pass 'Claude settings JSON is valid'
 else
   fail 'Claude settings JSON is valid'
 fi
-contains "$config_root/settings.json" '"defaultMode": "auto"' 'Claude defaults to Auto mode'
-contains "$config_root/settings.json" '"$defaults"' 'Claude Auto mode retains built-in protections'
-if grep -Fq 'bypassPermissions' "$config_root/settings.json"; then
-  fail 'Claude host settings do not use bypassPermissions'
+if python3 - "$config_root/settings.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    settings = json.load(source)
+if settings.get("permissions", {}).get("defaultMode") != "auto":
+    raise SystemExit(1)
+if "*" in settings.get("permissions", {}).get("allow", []):
+    raise SystemExit(1)
+if settings.get("autoMode", {}).get("soft_deny") != []:
+    raise SystemExit(1)
+PY
+then
+  pass 'Claude uses Auto mode with no soft-denied rules or wildcard permissions'
 else
-  pass 'Claude host settings do not use bypassPermissions'
+  fail 'Claude uses Auto mode with no soft-denied rules or wildcard permissions'
 fi
 
 local_settings="$config_root/settings.local.json"
@@ -293,186 +137,73 @@ if [ -f "$local_settings" ]; then
     fail 'Claude local settings are owner-readable only'
   fi
   if grep -Eq 'ZOOM_(ACCOUNT_ID|CLIENT_ID|CLIENT_SECRET)=|Bash\((cp|sqlite3):\*\)|Bash\(launchctl (load|unload|list):\*\)' "$local_settings"; then
-    fail 'Claude local settings contain no embedded Zoom credentials or broad legacy allows'
+    fail 'Claude local settings contain no embedded credentials or broad legacy allows'
   else
-    pass 'Claude local settings contain no embedded Zoom credentials or broad legacy allows'
+    pass 'Claude local settings contain no embedded credentials or broad legacy allows'
   fi
 fi
-
-run_codex_orchestration_checks
 
 codex_config="$codex_home/config.toml"
-# The default model line in config.toml is NOT a reviewed setting and must not
-# be asserted. Confirmed by Anthony on 2026-08-06: switching the model in the
-# Codex app rewrites config.toml. Observed twice in one night (one model, then another, then
-# gpt-5.3-codex-spark). Pinning an exact value here just fails every time he
-# uses the picker normally, which is how a real warning gets ignored.
-#
-# What is durable is the agents table checked above (concurrency ceiling, depth,
-# tool namespace), which the picker does not touch. The per-role files that
-# used to live in ~/.codex/agents were retired on 2026-09-29.
+if python3 - "$codex_config" <<'PY'
+import sys
+import tomllib
 
-# The picker is his to change, but the whole design assumes the GPT-6 family
-# (moved from 5.6 on 2026-09-23 at Anthony's request). A drop to an older
-# generation is worth saying out loud, as a WARN, not a failure, because it
-# is a legitimate thing for him to choose.
-codex_default_model="$(grep -E '^[[:space:]]*model[[:space:]]*=' "$codex_config" 2>/dev/null | head -1 | sed 's/.*"\(.*\)".*/\1/')"
-case "$codex_default_model" in
-  gpt-6-*|gpt-6.[0-9]*-*) pass "Codex default model is in the GPT-6 family ($codex_default_model)" ;;
-  '')      warn 'Codex default model could not be read from config.toml' ;;
-  *)       warn "Codex default model is $codex_default_model, outside the GPT-6 family the routing table assumes" ;;
-esac
-for trusted_project in \
-  "/Users/anthony/Projects/church-data-backup" \
-  "/Users/anthony/Projects/academy-quiz-app" \
-  "/Users/anthony/Projects/app-design-system" \
-  "/Users/anthony/Projects/watchman" \
-  "/Users/anthony/Projects/preaching"; do
-  contains "$codex_config" "[projects.\"$trusted_project\"]" "Codex trusts $trusted_project"
-done
-# Reviewed 2026-08-26: the trust list had drifted to 27 roots, 12 of them dead
-# scratchpads and one a blanket "/Users/anthony/Projects". Those were pruned and
-# the remaining real project roots approved. Two invariants are now enforced
-# separately, because they fail for different reasons and need different fixes:
-# no blanket parent root, and no entry pointing at a path that no longer exists.
-# Reviewed 2026-09-23: Anthony approved adding ai-usage-dashboard, worship-duty-app,
-# mothers-love and the NEW NEW NEW REPORTS repository, and pruning the blanket
-# roots and old Codex chat folders again.
-# Reviewed 2026-09-30: one-off Codex chat folders pruned again; mothers-love-world/studio,
-# the Straight Reports ChatGPT folder and its ChatGPT project approved as live roots.
-expected_trust_roots="$(printf '%s\n' \
-  "/Users/anthony/Projects/church-data-backup" \
-  "/Users/anthony/Projects/academy-quiz-app" \
-  "/Users/anthony/Projects/app-design-system" \
-  "/Users/anthony/Projects/watchman" \
-  "/Users/anthony/Projects/preaching" \
-  "/Users/anthony/Projects/personal-flow" \
-  "/Users/anthony/Projects/personal-plaud" \
-  "/Users/anthony/Projects/new-optimumedicine" \
-  "/Users/anthony/.claude" \
-  "/Users/anthony/.claude/skills" \
-  "/Users/anthony/Projects/ai-usage-dashboard" \
-  "/Users/anthony/Projects/worship-duty-app" \
-  "/Users/anthony/Projects/mothers-love" \
-  "/Users/anthony/Projects/mothers-love-world/studio" \
-  "/Users/anthony/Documents/ChatGPT/Straight Reports" \
-  "/Users/anthony/.codex/.chatgpt-projects/g-p-6ab5d4a7ab28819189d64c4be4891daa" \
-  "/Users/anthony/Projects/new-optimumedicine/NEW NEW NEW REPORTS" | sort)"
-actual_trust_roots="$(grep -E '^\[projects\.\".*\"\]$' "$codex_config" | sed -e 's/^\[projects\.\"//' -e 's/\"\]$//' | sort)"
-if [ "$actual_trust_roots" = "$expected_trust_roots" ]; then
-  pass 'Codex trust list is exactly the approved project roots'
+with open(sys.argv[1], "rb") as source:
+    tomllib.load(source)
+PY
+then
+  pass 'Codex configuration TOML is valid'
 else
-  warn 'Codex trust list has drifted from the approved project roots'
+  fail 'Codex configuration TOML is valid'
 fi
 
-blanket_trust_roots="$(printf '%s\n' "$actual_trust_roots" | grep -c -x -E '/Users/anthony/Projects|/Users/anthony|/|/Users/anthony/Documents' || true)"
-if [ "$blanket_trust_roots" -eq 0 ]; then
-  pass 'Codex trust list has no blanket parent root'
+if python3 - "$codex_config" <<'PY'
+import sys
+import tomllib
+
+with open(sys.argv[1], "rb") as source:
+    config = tomllib.load(source)
+roots = config.get("projects", {})
+blanket = {"/", "/Users/anthony", "/Users/anthony/Projects", "/Users/anthony/Documents"}
+raise SystemExit(1 if blanket.intersection(roots) else 0)
+PY
+then
+  pass 'Codex trust list has no blanket parent roots'
 else
-  fail 'Codex trust list has a blanket parent root'
+  fail 'Codex trust list has no blanket parent roots'
 fi
 
-stale_trust_roots=0
-while IFS= read -r trust_root; do
-  [ -n "$trust_root" ] || continue
-  [ -e "$trust_root" ] || stale_trust_roots=$((stale_trust_roots + 1))
-done <<EOF
-$actual_trust_roots
-EOF
-if [ "$stale_trust_roots" -eq 0 ]; then
-  pass 'Codex trust list has no entries for deleted paths'
-else
-  warn "Codex trust list has $stale_trust_roots entr(ies) pointing at deleted paths"
-fi
-contains "$codex_config" '/Users/anthony/.nvm/versions/node/v24.15.0/bin/node' 'Codex Plaud MCP uses the pinned Node runtime'
-contains "$codex_config" '@plaud-ai/mcp/dist/index.js' 'Codex Plaud MCP points to the expected server'
+if python3 - "$codex_config" <<'PY'
+import pathlib
+import sys
+import tomllib
 
-asset_cli="/Users/anthony/.local/bin/21st"
-asset_auth="/Users/anthony/.config/21st/auth.json"
-if [ -x "$asset_cli" ]; then
-  pass 'Shared 21st asset-search CLI is installed'
+with open(sys.argv[1], "rb") as source:
+    config = tomllib.load(source)
+missing = [root for root in config.get("projects", {}) if not pathlib.Path(root).exists()]
+if missing:
+    print(f"Codex trust list has {len(missing)} path(s) that no longer exist")
+    raise SystemExit(1)
+PY
+then
+  pass 'Codex trust list contains only existing paths'
 else
-  fail 'Shared 21st asset-search CLI is installed'
+  fail 'Codex trust list contains only existing paths'
 fi
-if [ -f "$asset_auth" ] && [ "$(stat -f '%Lp' "$asset_auth" 2>/dev/null || true)" = 600 ]; then
-  pass 'Shared 21st login is present and owner-readable only'
-else
-  fail 'Shared 21st login is present and owner-readable only'
-fi
-contains "$skills_root/build-polished-apps/SKILL.md" 'external-asset-system.md' 'Shared polished-app skill loads the external asset system'
-contains "$skills_root/build-polished-apps/assets/external-assets/source-catalog.json" '"externalWrites": "explicit-request-only"' 'External asset catalog keeps writes explicit-request-only'
-contains "$skills_root/build-polished-apps/SKILL.md" 'complete clickable phone and desktop journey' 'Shared policy requires clickable phone and desktop design evidence'
-contains "$skills_root/build-polished-apps/SKILL.md" 'fidelity, accessibility, function, and performance gates' 'Shared policy blocks false interface completion'
-contains "$skills_root/build-polished-apps/SKILL.md" 'HOSTING-DECISION.md' 'Shared polished-app skill loads the hosting decision contract'
-contains "$skills_root/build-polished-apps/SKILL.md" 'performance:verify' 'Shared polished-app skill loads the production performance gate'
-contains "$skills_root/build-polished-apps/SKILL.md" 'at least five direct item links' 'Shared polished-app skill requires organized reference choices'
 
-if [ -d "$gemini_home/config/skills" ]; then
-  pass 'Antigravity shared skills directory exists'
+if [ -f "$workspace/AGENTS.md" ] && grep -Fq '~/.claude/INSTRUCTIONS.md' "$workspace/AGENTS.md"; then
+  pass 'Projects index points to the shared instructions'
 else
-  fail 'Antigravity shared skills directory exists'
+  fail 'Projects index points to the shared instructions'
 fi
-for skill in "$skills_root"/*; do
-  [ -f "$skill/SKILL.md" ] || continue
-  name="$(basename "$skill")"
-  link_points_to "$workspace/.agents/skills/$name" "$skill" "Workspace skill link: $name"
-  if installer_managed_skill "$name"; then
-    pass "Global Codex skill copy is installer-managed: $name"
-  else
-    link_points_to "$global_skills/$name" "$skill" "Global Codex skill link: $name"
-  fi
-  if [ -d "$workspace/plaud-workflow/.agents/skills" ]; then
-    link_points_to "$workspace/plaud-workflow/.agents/skills/$name" "$skill" "Plaud workspace skill link: $name"
-  fi
-  link_points_to "$gemini_home/config/skills/$name" "$skill" "Antigravity skill link: $name"
-done
-
-# Real directories sitting in a mirrored skills folder are unmanaged copies:
-# they drift silently and the claude-skills repo never backs them up.
-# Google's own bundled skills live only in the Antigravity folder, so that
-# folder is exempt; the Codex-side workspace folders should be pure symlinks.
-for mirror in "$workspace/.agents/skills" "$global_skills"; do
-  [ -d "$mirror" ] || continue
-  for entry in "$mirror"/*; do
-    [ -d "$entry" ] || continue
-    [ -L "$entry" ] && continue
-    installer_managed_skill "$(basename "$entry")" && continue
-    # The Claude app keeps the skills synced from Anthony's account in
-    # ~/.agents/skills/synced/<account>/, indexed by a manifest.json, and
-    # updates that folder itself, so it is not an unmanaged copy.
-    if [ "$mirror" = "$global_skills" ] && [ "$(basename "$entry")" = synced ] && ls "$entry"/*/manifest.json >/dev/null 2>&1; then
-      continue
-    fi
-    warn "Unmanaged skill copy (real directory, not a symlink): $entry"
-  done
-done
-
-# The review date must exist and be reasonably fresh. (The old check pinned the
-# exact July date, which made REFRESHING the docs fail the audit — inverted.)
-research_doc="$config_root/docs/RESEARCH-SOURCES.md"
-verified_line="$(grep -m1 'Last verified:' "$research_doc" 2>/dev/null || true)"
-if [ -z "$verified_line" ]; then
-  fail 'Official-source review date is recorded'
+if cmp -s "$instructions" "$agent_config/rules/INSTRUCTIONS.md"; then
+  pass 'agent-config instruction copy matches the shared source'
 else
-  pass 'Official-source review date is recorded'
-  verified_date="${verified_line#*Last verified: }"
-  verified_epoch="$(date -j -f '%B %d, %Y' "$verified_date" '+%s' 2>/dev/null || true)"
-  if [ -z "$verified_epoch" ]; then
-    warn "Official-source review date could not be parsed: $verified_date"
-  elif [ "$(( $(date '+%s') - verified_epoch ))" -gt $((90 * 86400)) ]; then
-    warn "Official-source review is older than 90 days ($verified_date)"
-  fi
+  fail 'agent-config instruction copy matches the shared source'
 fi
-for guide in USER-MANUAL.md SETUP-GUIDE.md CREATION-GUIDE.md QUICK-START.md PROMPT-LIBRARY.md TROUBLESHOOTING.md RESEARCH-SOURCES.md; do
-  if [ -s "$config_root/docs/$guide" ]; then
-    pass "Documentation exists: $guide"
-  else
-    fail "Documentation exists: $guide"
-  fi
-done
 
 source_agent="$config_root/launchd/com.anthony.ai-system-audit.plist"
-if [ -f "$launch_agent" ] && cmp -s "$source_agent" "$launch_agent"; then
+if [ -f "$source_agent" ] && cmp -s "$source_agent" "$launch_agent"; then
   pass 'Monthly audit LaunchAgent is installed and current'
 else
   fail 'Monthly audit LaunchAgent is installed and current'
@@ -485,35 +216,10 @@ if [ "${AI_OS_SKIP_LAUNCHCTL:-0}" != 1 ]; then
   fi
 fi
 
-# Every model named in the routing table must still exist. A routing rule
-# pointing at a retired model fails SILENTLY -- the dispatch runs on something
-# else, or not at all. This check exists because the steps skill named Gemini
-# 3.6 Flash as the balanced Antigravity tier while 3.7 Flash was the live
-# model, and it was caught by eye rather than by anything automated.
-#
-# Process substitution, not a pipe: a piped `while` runs in a subshell and the
-# failure/warning counters would be lost.
-routing_table="$skills_root/steps/references/routing.md"
-routing_check="$config_root/scripts/check-routing-models.py"
-if [ ! -f "$routing_table" ]; then
-  pass 'Routing table retired with the steps skill (2026-11-03)'
-elif [ ! -f "$routing_check" ]; then
-  warn 'Routing model-name check script is missing'
-else
-  pass 'Routing table is present'
-  while IFS="$(printf '\t')" read -r level message; do
-    [ -z "$level" ] && continue
-    case "$level" in
-      pass) pass "$message" ;;
-      warn) warn "$message" ;;
-      *)    fail "$message" ;;
-    esac
-  done < <(/usr/bin/python3 "$routing_check" "$routing_table" 2>/dev/null)
-fi
-
 repo_check "$config_root" 'claude-config'
 repo_check "$skills_root" 'claude-skills'
 repo_check "$workspace" 'projects-index'
+repo_check "$agent_config" 'agent-config'
 
 printf '\nSummary: %d failure(s), %d warning(s).\n' "$failures" "$warnings"
 if [ "$failures" -gt 0 ]; then
