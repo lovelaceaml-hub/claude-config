@@ -1,1 +1,0 @@
-{"conversation_id":"conv-fixture-status-error","status":"ERROR","response":"Partial work done before the run stopped.","duration_seconds":45,"num_turns":3,"usage":{"input_tokens":400,"output_tokens":40,"thinking_tokens":10,"cache_read_tokens":0,"total_tokens":440}}

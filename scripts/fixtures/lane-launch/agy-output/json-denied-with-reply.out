@@ -1,1 +1,0 @@
-{"conversation_id":"conv-fixture-denied2","status":"success","response":"I could not run the tests.","duration_seconds":30,"num_turns":3,"usage":{"input_tokens":100,"output_tokens":10,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":110},"denied_actions":[{"action":"run_command","display_name":"RunCommand"}]}

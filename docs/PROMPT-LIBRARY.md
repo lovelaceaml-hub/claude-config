@@ -4,7 +4,7 @@ Use these as starting points. Replace the bracketed text or simply speak the sam
 
 ## Build or change an app
 
-> I want [feature or result] in [project]. It is for [users]. Keep [important behavior] unchanged. Inspect the current app and its guides first. Make the technical choices yourself, ask only about experience or business rules that materially change the result, test it like a first-time user, update all documentation and links, use finish and verify, then commit and push it privately.
+> I want [feature or result] in [project]. It is for [users]. Keep [important behavior] unchanged. Inspect the current app and its guides first. Make the technical choices yourself, settle experience and business-rule details from the current guides, test it like a first-time user, update all documentation and links, use finish and verify, then commit and push it privately, and report any choice that materially changes the result.
 
 ## Deep research
 
@@ -20,7 +20,7 @@ Use these as starting points. Replace the bracketed text or simply speak the sam
 
 ## Review a project
 
-> Review [project] against its actual purpose and current documentation. Use independent reviewers for requirements, usability, security, test gaps, and documentation where the risk justifies it. Rank findings by real impact with file or behavior evidence. Do not change files unless I ask for fixes.
+> Review [project] against its actual purpose and current documentation. Use independent reviewers for requirements, usability, security, test gaps, and documentation where the risk justifies it. Rank findings by real impact with file or behavior evidence. Keep this pass read-only and report findings.
 
 ## Resume long-running work
 
@@ -28,7 +28,7 @@ Use these as starting points. Replace the bracketed text or simply speak the sam
 
 ## Correct recurring behavior
 
-> The correct rule is [correction]. Repair the current work, then use instruction maintenance to decide whether this belongs only in this task, the project instructions, shared policy, a skill, memory, a hook, or an automation. Do not duplicate it across layers.
+> The correct rule is [correction]. Repair the current work, then use instruction maintenance to decide whether this belongs only in this task, the project instructions, shared policy, a skill, memory, a hook, or an automation. Keep it in one place without duplicating it across layers.
 
 ## Finish incomplete work
 

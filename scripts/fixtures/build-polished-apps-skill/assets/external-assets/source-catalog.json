@@ -1,4 +1,0 @@
-{
-  "note": "Fixture copy used only by the read-only audit test.",
-  "externalWrites": "explicit-request-only"
-}

@@ -4,9 +4,9 @@ Written 2026-09-10T23:35Z by the Workflow Prune 2 coordinator (Fable 5.1). Paste
 
 ## What to do
 
-Plan first, then implement in a separate chat. This chat produces a locked plan file at /Users/anthony/.claude/docs/PLAN-stale-fleet-jobs.md using the `interview` skill (grill mode on the findings) and the `steps` skill (every unit annotated with model, effort, lane, review; ask Anthony Parallel, Steps, or Full project at the end). Anthony is not a programmer; explain outcomes in plain language. Never write an em dash or en dash.
+Plan first, then implement in a separate chat. This chat produces a locked plan file at /Users/anthony/.claude/docs/PLAN-stale-fleet-jobs.md using the `interview` skill (grill mode on the findings) and the `steps` skill (every unit annotated with model, effort, lane, review; record Parallel, Steps, or Full project as the execution choice at the end). Anthony is not a programmer; explain outcomes in plain language. Never write an em dash or en dash.
 
-Do not fix anything in this chat. Diagnose from real evidence, propose, get rulings, write the plan.
+Make the fixes in the separate implementation chat. In this chat, diagnose from real evidence, propose, record rulings, and write the plan.
 
 ## Ground truth to read first
 

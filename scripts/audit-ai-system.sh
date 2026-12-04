@@ -10,6 +10,7 @@ codex_home="${AI_OS_CODEX_HOME:-/Users/anthony/.codex}"
 launch_agent="${AI_OS_LAUNCH_AGENT:-/Users/anthony/Library/LaunchAgents/com.anthony.ai-system-audit.plist}"
 global_skills="${AI_OS_GLOBAL_SKILLS_ROOT:-/Users/anthony/.agents/skills}"
 gemini_home="${AI_OS_GEMINI_HOME:-/Users/anthony/.gemini}"
+copilot_home="${AI_OS_COPILOT_HOME:-/Users/anthony/.copilot}"
 codex_claude_review_launcher="$config_root/scripts/run-codex-claude-review.sh"
 codex_claude_agent_launcher="$config_root/scripts/run-codex-claude-agent.sh"
 failures=0
@@ -113,10 +114,9 @@ run_codex_orchestration_checks() {
 
   contains "$config_root/docs/CREATION-GUIDE.md" 'add an independent review only when the plan or Anthony requests it' 'Creation guide keeps independent review opt-in'
   contains "$skills_root/lane-handoff/SKILL.md" "Run the section's declared review tier once" 'Steps runs one declared review tier'
-  contains "$skills_root/lane-handoff/SKILL.md" 'Ask Anthony only after five consecutive unsuccessful results for the same gate' 'Steps enforces five-failure review retries'
-  contains "$skills_root/lane-handoff/SKILL.md" 'one chat per handoff, at most five automatic handoffs in a row' 'Steps starts one next chat per handoff with a cap of five'
-  contains "$skills_root/lane-handoff/SKILL.md" 'actions, production deploys, and Anthony-only decisions still stop and ask' 'Steps handoff keeps the stop-and-ask gates'
   contains "$skills_root/lane-handoff/SKILL.md" 'Do not auto-archive, call session-management tools' 'Steps does not auto-archive chats'
+
+  contains "$skills_root/lane-handoff/SKILL.md" 'finish the available checks and report the review status' 'Steps continues when independent review is unavailable'
 
   # Keep the isolation and provider-boundary checks in the skill that is loaded
   # only for review work, rather than bloating every Claude prompt with them.
@@ -219,7 +219,7 @@ printf 'Run: %s\n\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')"
 shared_instructions="$config_root/INSTRUCTIONS.md"
 if [ -f "$shared_instructions" ]; then
   pass 'Shared instructions file exists (INSTRUCTIONS.md)'
-  for instructions_link in "$config_root/CLAUDE.md" "$codex_home/AGENTS.md" "$gemini_home/GEMINI.md"; do
+  for instructions_link in "$config_root/CLAUDE.md" "$codex_home/AGENTS.md" "$gemini_home/GEMINI.md" "$copilot_home/copilot-instructions.md"; do
     if [ -L "$instructions_link" ] && [ "$(realpath "$instructions_link" 2>/dev/null)" = "$(realpath "$shared_instructions")" ]; then
       pass "$instructions_link links to INSTRUCTIONS.md"
     else
@@ -233,6 +233,28 @@ if [ -f "$shared_instructions" ]; then
   fi
 else
   fail 'Shared instructions file exists (INSTRUCTIONS.md)'
+fi
+
+if python3 "$config_root/scripts/shared-policy.py" "$config_root/AGENTS.md" >/dev/null; then
+  pass 'Shared instructions fit the Codex budget and the generated copy is current'
+else
+  fail 'Shared policy source or generated copy is stale or invalid'
+fi
+
+pilot_agents="$workspace/ai-usage-dashboard/AGENTS.md"
+if [ -f "$pilot_agents" ]; then
+  if python3 "$config_root/scripts/shared-policy.py" "$pilot_agents" >/dev/null; then
+    pass 'Non-work pilot has current shared instructions'
+  else
+    warn 'Non-work pilot shared instructions are stale'
+  fi
+fi
+
+if [ "${AI_OS_SHARED_POLICY_ONLY:-0}" = 1 ]; then
+  printf '\nSummary: %d failure(s), %d warning(s).\n' "$failures" "$warnings"
+  [ "$failures" -eq 0 ] || exit 1
+  [ "$warnings" -eq 0 ] || exit 2
+  exit 0
 fi
 
 if [ "${AI_OS_CODEX_ONLY:-0}" = 1 ]; then

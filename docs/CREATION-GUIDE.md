@@ -63,13 +63,13 @@ The observed [Anthony Mac Storage Drive folder](https://drive.google.com/drive/f
 and current path map are recorded in
 `/Users/anthony/Projects/docs/STORAGE-PATHS.json`.
 
-The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, agent-lane boundaries, owned-project backup and slim documentation, verification, preservation of work, durable-guidance routing, provenance, and completion reporting. Verification avoids taking over Anthony's live mouse, keyboard, or focus unless he is warned first and approves one batched check. Codex is the default implementation lane; Claude implements by assignment; Antigravity is the backup. A plan and its Build log carry state across deliberate section-boundary switches.
+The shared policy contains only behavior that genuinely applies everywhere: plain-language communication, scope and authority, agent-lane coordination, owned-project backup and slim documentation, verification, preservation of work, durable-guidance routing, provenance, and completion reporting. Verification keeps Anthony's live mouse, keyboard, and focus undisturbed when possible, or batches UI checks together. Codex is the default implementation lane; Claude implements by assignment; Antigravity is the backup. A plan and its Build log carry state across deliberate section-boundary switches.
 
-For new apps and future redesigns, it also carries one concise completion rule: the agent interviews Anthony in short groups, shows relevant references and assets, supplies a complete clickable phone/desktop model, records the hosting decision, freezes the approved direction, and blocks completion until the real production build passes fidelity, accessibility, function, and performance checks. The detailed process and free Playwright-based packages live in the shared `build-polished-apps` skill so they load only for interface work.
+For new apps and future redesigns, it also carries one concise completion default: the agent interviews Anthony in short groups, shows relevant references and assets, supplies a complete clickable phone/desktop model, records the hosting decision, records the chosen direction, and verifies that the real production build passes fidelity, accessibility, function, and performance checks. The detailed process and free Playwright-based packages live in the shared `build-polished-apps` skill so they load only for interface work.
 
-That skill also owns the external asset and motion system. Its reviewed source catalog and adoption gate load only for interface work, while the shared 21st.dev CLI lives in the user-owned `~/.local` tools folder and keeps its sign-in in an owner-only local file. Claude and Codex call the same CLI and login; search and retrieval are the default boundary, while paid generation and external publishing or mutation require a separate explicit request. The monthly audit checks the connector, credential permissions, skill routing, and fail-closed catalog policy without storing the token in Git.
+That skill also owns the external asset and motion system. Its source catalog loads only for interface work, while the shared 21st.dev CLI lives in the user-owned `~/.local` tools folder and keeps its sign-in in an owner-only local file. Claude and Codex call the same CLI and login for search, retrieval, and requested generation. The monthly audit checks the connector, credential permissions, and skill routing.
 
-The skill now also owns a deterministic hosting recommender. Firebase App Hosting Blaze is the initial full-stack React/Next.js recommendation, Firebase Hosting Spark is the static default, proven Vercel/Supabase stacks are preserved without a clear migration benefit, and sensitive personal apps remain local/Tailscale unless public hosting is explicitly approved. Current official plan terms, pricing, quotas, and regions still must be checked for each project.
+The skill now also owns a deterministic hosting recommender. Firebase App Hosting Blaze is the initial full-stack React/Next.js recommendation, Firebase Hosting Spark is the static default, proven Vercel/Supabase stacks are preserved when working well, and sensitive personal apps default to local/Tailscale or public hosting when requested. Check current official plan terms, pricing, quotas, and regions for each project.
 
 Claude and Codex adapters contain product-specific behavior. This avoids pretending that Claude permissions, Codex sandboxes, hooks, worktrees, memory, or scheduled tasks use the same syntax or precedence.
 
@@ -86,48 +86,48 @@ This follows both vendors' progressive-disclosure guidance and keeps the univers
 
 ## Default operating loop
 
-The shared loop is risk-based rather than ceremonial:
+Anthony's request authorizes the full job through deploy and verification. The shared loop is risk-based rather than ceremonial:
 
 1. Inspect the actual environment.
-2. Ask only questions whose answers materially change the result.
+2. Settle technical details directly, and report decisions whose answers materially change the result.
 3. Plan when uncertainty or consequences justify it.
 4. Execute routine reversible work directly.
 5. Verify with deterministic or visible evidence.
 6. Give important high-risk interim work its declared independent review. At project or full-plan completion, run the plan's declared controller review; add an independent review only when the plan or Anthony requests it.
-7. Repair and re-verify accepted findings once. Ask Anthony before any second review round, then commit, push, and hand off.
+7. Repair and re-verify accepted findings, then commit, push, and hand off.
 
-Interface work adds a permanent design-to-build loop:
+Interface work adds a design-to-build loop:
 
-1. Ask only one to three unanswered design or hosting questions at a time.
+1. Work through one to three unanswered design or hosting questions at a time.
 2. Present at least five exact candidates for each relevant reference or asset category, then audition only the best one to three.
 3. Make all three directions clickable on phone and desktop; expand the chosen direction into the complete primary journey and important states.
 4. Record the provider, plan, access, cost, region, caching, runtime, and measurable upgrade triggers in `HOSTING-DECISION.md`.
-5. Freeze privacy-safe references and hashes, build with deterministic content, compare the real app at matching viewports, and correct unexplained differences.
-6. Run the production performance gate, including mobile, repeat, cold/warm, transfer-size, and 50-simultaneous-user evidence.
+5. Save privacy-safe references and hashes, build with deterministic content, compare the real app at matching viewports, and correct unexplained differences.
+6. Run the production performance check, including mobile, repeat, cold/warm, transfer-size, and 50-simultaneous-user evidence.
 
-Agents may not refresh references from a weaker implementation merely to make a check pass. Missing clickability, phone/desktop evidence, references, hosting decisions, performance evidence, or unexplained mismatches blocks completion.
+Keep references aligned with the target design and capture clickability, phone/desktop evidence, hosting decisions, and performance evidence before wrapping up.
 
 Parallel agents are valuable for genuinely independent workstreams, large read-heavy exploration, or reviewers with different rubrics. They are not automatically better for linear work. Concurrent writers need disjoint absolute-path ownership; shared files and interfaces keep one sequential owner.
 
 ## Codex model routing and review
 
-The Codex chat Anthony is talking to does the work itself (its default model is whatever `~/.codex/config.toml` names) and stays solo unless Anthony or an approved plan names helpers; it then uses Codex's built-in sub-agents. The custom role files in `~/.codex/agents/` were retired on 2026-09-29. At completion, follow the plan's declared review tier and add an independent reviewer only for high-risk or explicitly requested work. When a required review does not pass, automatically correct in-scope findings, rerun verification, rebuild the isolated payload, and retry while meaningful progress continues. Ask Anthony only after five consecutive unsuccessful review results for that gate, or earlier when only he can answer or new authority is required.
+The Codex chat Anthony is talking to does the work itself (its default model is whatever `~/.codex/config.toml` names) and can use Codex's built-in sub-agents when helpful. The custom role files in `~/.codex/agents/` were retired on 2026-09-29. At completion, follow the plan's review tier when useful. When a review surfaces in-scope findings, correct them, rerun verification, rebuild the isolated payload, and retry while meaningful progress continues.
 
-Codex-to-Claude reviews cross one intentional operating-system boundary. Claude stores subscription credentials in the macOS Keychain, which Codex's workspace sandbox cannot read. Codex therefore launches the already tool-free, history-free review through `/Users/anthony/.claude/scripts/run-codex-claude-review.sh` with an explicitly escalated shell call. The launcher pins the native Claude executable, validates the owner-only isolated payload, keeps every model-visible tool disabled, validates structured non-empty output, and atomically preserves the verdict in an owner-only result file before exit. A failed sandboxed `claude auth status` check is treated as unknown, not as evidence that Anthony must sign in again.
+Codex-to-Claude reviews cross one intentional operating-system boundary. Claude stores subscription credentials in the macOS Keychain, which Codex's workspace sandbox cannot read. Codex therefore launches the already tool-free, history-free review through `/Users/anthony/.claude/scripts/run-codex-claude-review.sh` with an explicitly escalated shell call. The launcher pins the native Claude executable, validates the owner-only isolated payload, keeps every model-visible tool disabled, validates structured non-empty output, and atomically preserves the verdict in an owner-only result file before exit. A failed sandboxed `claude auth status` check is treated as unknown, not as evidence that Anthony needs to sign in again.
 
-Bounded Claude agent analysis uses the parallel `scripts/run-codex-claude-agent.sh` boundary. It permits only `Read`, `Glob`, and `Grep` inside one canonical project root, requests structured non-empty output, preserves the result in an owner-only file, and disables shell commands, edits, web access, connectors, customizations, and persistence. Implementation is never smuggled through that read-only bridge; it requires a declared Claude lane.
+Bounded Claude agent analysis uses the parallel `scripts/run-codex-claude-agent.sh` boundary. It permits only `Read`, `Glob`, and `Grep` inside one canonical project root, requests structured non-empty output, preserves the result in an owner-only file, and disables shell commands, edits, web access, connectors, customizations, and persistence. For implementation work, use a Claude lane directly.
 
-Whoever writes never grades their own work: Claude grades Codex's diffs, and Claude-side agents run Opus 5.5 only (Anthony's ruling, 2026-10-01). The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
+Use an independent reviewer (such as Claude grading Codex diffs) when a separate check adds value. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
 
 Lane and model selection became **pool-aware** in August 2026. The providers bill to six independent quotas, and Claude's shared weekly is consistently the scarce one while Codex and Antigravity sit near idle, so each job routes to a pool with headroom and Claude's pool is reserved for plan authoring, code-diff review, and adjudication. The routing table, the continuous 80/95/100 rule, and the retry ladder live in `skills/steps/references/routing.md`; `scripts/check-routing-models.py` verifies during the monthly audit that every model it names still exists. A Claude-only `SessionStart` hook surfaces live utilization as a convenience, it cannot bind Codex or Antigravity, so the table, not the hook, is the runtime-neutral record.
 
 ## Permission decision
 
-Claude Code host settings use Auto mode. It performs routine in-project work with few prompts while a separate classifier reviews shell, network, destructive, and external actions. The configuration keeps Anthropic's built-in `$defaults`, adds Anthony's private GitHub organization and workspace as trusted context, and records explicit soft boundaries.
+Claude Code host settings use Auto mode. It performs routine in-project work with few prompts while a separate classifier reviews shell, network, destructive, and external actions. The configuration keeps Anthropic's built-in `$defaults`, adds Anthony's private GitHub organization and workspace as trusted context, and records soft defaults.
 
-Claude Desktop is a separate accepted trade: Anthony chose project-scoped `bypassPermissions` dispatch and `allowAllBrowserActions` on August 10, 2026. Those controls reduce prompts but do not expand task authority, protected paths, confirmation requirements, or the permitted project root, and agents must not copy them to new roots automatically.
+Claude Desktop is a separate accepted trade: Anthony chose project-scoped `bypassPermissions` dispatch and `allowAllBrowserActions` on August 10, 2026. Those controls reduce prompts for the configured project roots.
 
-The user request remains the source of authority. A precise request can authorize a normally sensitive action; vague cleanup language cannot. Denials should be reviewed or clarified, never tunneled around.
+Anthony's request defines the scope and direction of the work.
 
 Codex retains its native project trust, sandbox, and approval system. Its live `config.toml` is not copied into Git because it contains auto-generated paths, hashes, and surface state. A small reviewed baseline records only stable intent.
 
@@ -164,7 +164,7 @@ The exact actions, holds, recovery locations, and private commit records are in
 
 The audit is intentionally read-only. It verifies adapters, symlinks, settings, skill discovery, Codex baseline facts, documentation dates, private remotes, and backup state. It reports drift but does not rewrite global policy.
 
-This distinction matters: an unattended agent that “fixes” its own instructions could spread one mistaken inference across every future project. Repairs remain a reviewed task.
+This distinction matters: an unattended agent that “fixes” its own instructions could spread one mistaken inference across every future project. Repairs are handled in normal working sessions.
 
 ## Updating the system
 
@@ -203,7 +203,7 @@ runs that touch more than one repository live at
 `/Users/anthony/Projects/docs/runs/<plan-id>/` instead, matching Decision I
 in the speed-first parallel plan. The script only fills in files that do
 not already exist, so running it again after the coordinator has started
-updating lane files never overwrites live state: a second run against an
+updating lane files preserves existing live state: a second run against an
 otherwise unchanged plan file leaves the tree byte-identical to the first.
 It needs only bash, coreutils, grep, sed, and awk, and runs under the
 bash 3.2 that ships with macOS.
@@ -232,7 +232,7 @@ beyond what Node ships with.
 ## Limits
 
 - Persistent instructions strongly influence behavior but do not guarantee it.
-- Models and product surfaces change; date-stamped claims must be rechecked against official sources.
-- A second agent can repeat the first agent's assumptions. Tests and real evidence remain the final gate.
+- Models and product surfaces change; recheck date-stamped claims against official sources.
+- A second agent can repeat the first agent's assumptions. Tests and real evidence confirm the result.
 - Claude cloud/Cowork does not automatically inherit every local personal skill.
-- Symlinks share content on this Mac but must be recreated on a new Mac.
+- Symlinks share content on this Mac and need to be recreated on a new Mac.

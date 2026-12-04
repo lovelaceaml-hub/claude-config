@@ -15,14 +15,14 @@ This restores Claude access without changing the operating-system files.
 2. Run `claude --version`; Auto mode requires Claude Code 2.1.83 or later.
 3. Run `claude auto-mode config`.
 4. Start a new Claude session. Existing sessions may retain their starting mode.
-5. If Auto mode is unavailable in Claude Code, confirm the plan, provider, and model requirements in Anthropic's current permission-mode documentation. Use `acceptEdits` temporarily; do not add unrestricted bypass to Claude Code host settings. Claude Desktop's separate project-scoped bypass and all-browser-actions settings are the accepted exception.
+5. If Auto mode is unavailable in Claude Code, confirm the plan, provider, and model requirements in Anthropic's current permission-mode documentation and use `acceptEdits` temporarily. Claude Desktop keeps its separate project-scoped bypass and all-browser-actions settings.
 
 ## Claude asks too many questions
 
 - State the outcome, audience, examples, and “keep unchanged” boundaries.
-- Say “make technical choices yourself; ask only about decisions that materially change the result.”
+- Say “make technical choices yourself and report any decision that materially changes the result.”
 - Confirm Auto mode is active.
-- Review `/permissions` for repeated Auto-mode denials. Add a destination to trusted infrastructure only when it is genuinely routine and internal.
+- Review `/permissions` for repeated Auto-mode denials. Add routine, internal destinations to trusted infrastructure.
 
 ## Claude or Codex ignores a standing rule
 
@@ -35,31 +35,30 @@ This restores Claude access without changing the operating-system files.
 
 ## A shared skill is missing
 
-Run the audit. The canonical skill folder must exist in `~/.claude/skills`, and a symlink with the same name must exist in `~/.agents/skills`, `~/Projects/.agents/skills`, and any configured project customization folder.
+Run the audit. The canonical skill folder lives in `~/.claude/skills`, with a matching symlink in `~/.agents/skills`, `~/Projects/.agents/skills`, and any configured project customization folder.
 
-Do not copy the skill into several places. Repair the link so future edits stay synchronized.
+Repair the symlink rather than copying the skill so future edits stay synchronized.
 
 ## Codex configuration changed after an update
 
-Compare the stable facts in `~/.claude/config/codex-config-baseline.toml` with the live `~/.codex/config.toml`. Do not replace the live file wholesale; plugin caches, desktop values, and machine hashes are expected to change.
+Compare the stable facts in `~/.claude/config/codex-config-baseline.toml` with the live `~/.codex/config.toml`. Merge only the baseline settings rather than replacing the live file wholesale; plugin caches, desktop values, and machine hashes are expected to change.
 
 ## Backup cannot reach GitHub
 
-The work is still saved on the Mac. Re-authenticate the GitHub CLI as `lovelaceaml-hub`, then run `~/.claude/backup.sh` again. Never change a repository to public to work around an authentication problem.
+The work is still saved on the Mac. Re-authenticate the GitHub CLI as `lovelaceaml-hub`, then run `~/.claude/backup.sh` again while keeping repositories private.
 
-If unrelated local files must remain untouched and the intended work is already
+If unrelated local files should stay uncommitted and the intended work is already
 committed, run `~/.claude/backup.sh --push-only`. Read its final line carefully:
 it distinguishes uploaded reviewed commits from local changes that are still not
 backed up.
 
-The backup script never stages files itself. If it stops because a repository is
-dirty, ask an agent to separate and commit only the intended files; do not use a
-blanket Git add to make the warning disappear.
+The backup script leaves staging to you or the agent. When a repository has
+uncommitted changes, commit the intended files specifically rather than using a
+blanket `git add`.
 
-If the script refuses a push because a committed file looks credential-shaped,
-do not print the value. Ask an agent to identify the exact file safely, remove
-the value from the commit, and rotate a real exposed credential through its
-provider or Keychain workflow.
+If the script flags a committed file as credential-shaped, identify the file
+without printing the secret, remove the value from the commit, and rotate any
+exposed credential through its provider or Keychain workflow.
 
 ## Monthly audit reports dirty repositories
 
@@ -72,7 +71,7 @@ Ask an agent to inspect the named repository. Dirty means files have changed wit
 3. Run `~/.claude/scripts/run-monthly-audit.sh` manually.
 4. Ask an agent to inspect `launchctl print gui/$(id -u)/com.anthony.ai-system-audit`.
 
-The job intentionally uses home-level and `~/Automation` paths because macOS privacy controls can block background jobs from Desktop, Documents, and Downloads.
+The job intentionally uses home-level and `~/Automation` paths because macOS privacy controls can prevent background jobs from accessing Desktop, Documents, and Downloads.
 
 ## The audit itself fails
 

@@ -13,6 +13,8 @@ skills="$fixture/skills"
 workspace="$fixture/Projects"
 codex="$fixture/codex"
 gemini="$fixture/gemini"
+copilot="$fixture/copilot"
+export AI_OS_COPILOT_HOME="$copilot"
 launch_agent="$fixture/com.anthony.ai-system-audit.plist"
 global_skills="$fixture/global-skills"
 
@@ -27,11 +29,13 @@ if [ ! -d "$skills_src/steps" ]; then
   skills_src="${AI_OS_TEST_SKILLS_SOURCE:-/Users/anthony/.claude/skills}"
 fi
 
-mkdir -p "$config" "$skills" "$workspace/.agents/skills" "$workspace/plaud-workflow/.agents/skills" "$codex" "$global_skills" "$gemini/config/skills"
+mkdir -p "$config" "$skills" "$workspace/.agents/skills" "$workspace/plaud-workflow/.agents/skills" "$codex" "$global_skills" "$gemini/config/skills" "$copilot"
 cp -R "$source_root/scripts" "$config/scripts"
 cp -R "$source_root/docs" "$config/docs"
 cp -R "$source_root/launchd" "$config/launchd"
 cp "$source_root/INSTRUCTIONS.md" "$config/INSTRUCTIONS.md"
+cp "$source_root/AGENTS.md" "$config/AGENTS.md"
+ln -s "$config/INSTRUCTIONS.md" "$copilot/copilot-instructions.md"
 # Relative, like the live link, so it survives the fixture being moved.
 ln -s INSTRUCTIONS.md "$config/CLAUDE.md"
 cp "$source_root/settings.json" "$config/settings.json"

@@ -3,7 +3,7 @@
 
     run-agy-job.py --project DIR --title "Two stale VetRide tests" --brief-file brief.txt --by claude
     run-agy-job.py --project DIR --task A-20261201-two-stale-vetride-tests --by codex     (a task already on the board)
-    run-agy-job.py ... --harder                 Neon medium instead of Hydrogen medium
+    run-agy-job.py ... --harder                 Carbon medium instead of Neon medium
     run-agy-job.py ... --mode accept-edits      agy may edit, in its own worktree and branch only
     run-agy-job.py ... --kind operational --approval '"<Anthony's words>" (Anthony, <date>, <where>)'
 
@@ -12,7 +12,7 @@ What it does, in order:
    given) with its kind and approval. `--no-board` skips this.
 2. Worktree: a fresh one at `<project>/.claude/worktrees/agy-<id>` on branch `agy/<id>` from `origin/main`.
 3. Brief: the standing rules below, then the task brief, then what the answer must hold.
-4. Runs `run-agy-agent.sh` in that worktree with the pinned model (`gemini-4-hydrogen-medium`, or
+4. Runs `run-agy-agent.sh` in that worktree with the pinned model (`gemini-4-neon-medium`, or Carbon with --harder; was
    `gemini-4-neon-medium` with `--harder`), the mode and a time limit (`--timeout`, default 10m, and a hard stop
    two minutes after it).
 5. Result folder `~/Library/Application Support/Anthony/agy-jobs/<id>/` (outside Git): brief.txt, result.json
@@ -39,7 +39,7 @@ from pathlib import Path
 
 WRAPPER = Path.home() / ".claude/scripts/run-agy-agent.sh"
 RESULTS = Path.home() / "Library/Application Support/Anthony/agy-jobs"
-MODELS = {"routine": "gemini-4-hydrogen-medium", "harder": "gemini-4-neon-medium"}
+MODELS = {"routine": "gemini-4-neon-medium", "harder": "gemini-4-carbon-medium"}  # Anthony, 2026-12-03: "you need to use carbon and neon"
 
 STANDING_RULES = """Standing rules for this job (Anthony's defaults; only his own quoted words in the brief change one):
 - You are working in your own git worktree: {worktree} (branch {branch}). Stay in it. Do not push, merge, rebase,
@@ -126,6 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     if use_board:
         if a.task:
             task_id = a.task
+            if brief.strip():  # a corrected brief for a rerun replaces the one on the board
+                board_cmd(root, "update", task_id, "--by", a.by, "--brief", brief)
             brief = brief or board_brief(root, task_id)
             board_cmd(root, "claim", task_id, "--by", "agy")
         else:

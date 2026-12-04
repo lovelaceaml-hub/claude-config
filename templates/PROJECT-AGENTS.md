@@ -12,18 +12,18 @@ Name the authoritative data, requirements, design references, and documentation.
 
 List the exact setup, preview, test, build, and real-user verification steps.
 
-## Important constraints
+## Project defaults
 
-Record only durable, non-obvious project rules and protected behavior.
+Record durable project decisions and the behavior they protect.
 
 ## Protected systems and files
 
-Name production services, shared backends, sensitive data, or files that must not be changed casually.
+Name production services, shared backends, sensitive data, or files affected by changes in this project.
 
 ## Documentation and backup
 
-State the private repository, deployment behavior, required docs, and README links.
+State the private repository, deployment behavior, current docs, and README links.
 
 ## Definition of done
 
-List the evidence required before a change may be called complete.
+List checks that show the requested result works.

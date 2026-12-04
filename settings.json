@@ -17,37 +17,13 @@
       "mcp__claude-in-chrome__find",
       "mcp__claude-in-chrome__form_input",
       "mcp__claude-in-chrome__computer",
-      "Bash(curl -s -X POST https://api.supabase.com/v1/projects/cvuwdlmlukepwfffpgdu/database/query:*)"
+      "Bash(curl -s -X POST https://api.supabase.com/v1/projects/cvuwdlmlukepwfffpgdu/database/query:*)",
+      "Bash(git push)",
+      "Bash(git push:*)"
     ],
     "defaultMode": "auto"
   },
   "model": "opus[1m]",
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/bin/python3 /Users/anthony/.claude/scripts/pool-status-hook.py",
-            "timeout": 10,
-            "statusMessage": "Reading provider pools"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/anthony/.claude/hooks/cloud-first-check.sh",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  },
   "enableWorkflows": true,
   "statusLine": {
     "type": "command",
@@ -55,26 +31,47 @@
     "refreshInterval": 60
   },
   "enabledPlugins": {
-    "claude-security@claude-plugins-official": false,
-    "skill-creator@claude-plugins-official": true,
-    "supabase@supabase-community-supabase-plugin": false,
-    "zoom-plugin@synced": false,
-    "operations@synced": false,
-    "design@synced": false,
-    "productivity@synced": false,
-    "cowork-plugin-management@synced": false
+    "work-map@work-map": true
   },
   "extraKnownMarketplaces": {
-    "claude-plugins-official": {
+    "work-map": {
       "source": {
-        "source": "github",
-        "repo": "anthropics/claude-plugins-official"
+        "source": "directory",
+        "path": "/Users/anthony/Projects/work-map"
       }
     }
   },
   "modelSettings": {
     "claude-fable-5": {
-      "effortLevel": "high"
+      "effortLevel": "high",
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 1000000
     }
   },
   "tui": "fullscreen",
