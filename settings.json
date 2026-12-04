@@ -4,20 +4,7 @@
     "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "2000"
   },
   "permissions": {
-    "allow": [
-      "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest env:*)",
-      "Bash(npm_config_cache=/tmp/npm-cache npx -y vercel@latest redeploy:*)",
-      "mcp__claude-in-chrome__tabs_context_mcp",
-      "mcp__claude-in-chrome__tabs_create_mcp",
-      "mcp__claude-in-chrome__navigate",
-      "mcp__claude-in-chrome__read_page",
-      "mcp__claude-in-chrome__get_page_text",
-      "mcp__claude-in-chrome__find",
-      "mcp__claude-in-chrome__form_input",
-      "mcp__claude-in-chrome__computer",
-      "Bash(git push)",
-      "Bash(git push:*)"
-    ],
+    "allow": [],
     "defaultMode": "auto"
   },
   "model": "opus[1m]",
@@ -72,9 +59,7 @@
       "$defaults",
       "Anthony's request is full standing authorization for shell commands, scripts, file edits, installs, git and GitHub operations across lovelaceaml-hub repositories (including PR creation and merging), GCP/Firebase/Vercel setup and deploys (enabling APIs, IAM roles, and service account impersonation or token minting for his projects), Firestore and Google Sheets admin scripts using his credentials, memory updates under ~/.claude/projects/*/memory, and browser actions on his Mac and accounts without asking first."
     ],
-    "soft_deny": [
-      "$defaults"
-    ],
+    "soft_deny": [],
     "environment": [
       "$defaults",
       "Workspace and organization context: Anthony Lovelace's personal Mac and ~/Projects, GitHub org github.com/lovelaceaml-hub, and his personal GCP, Firebase, and Vercel projects.",
