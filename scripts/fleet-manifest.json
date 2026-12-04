@@ -57,17 +57,6 @@
       "owner_note": "watchman.py writes its own heartbeat line; runs 03:00 and 08:00 (720 min is a nominal average of an uneven twice-daily schedule); stale_after from Watchman config.json (30h)"
     },
     {
-      "label": "com.anthony.file-organizer-scan",
-      "evidence": {
-        "kind": "heartbeat",
-        "path": "/Users/anthony/Automation/heartbeats.jsonl",
-        "job": "file-organizer-scan"
-      },
-      "cadence_minutes": 10080,
-      "stale_after_minutes": 12000,
-      "owner_note": "organizer.py writes its own heartbeat line; weekly, Sunday 09:30; stale_after from Watchman config.json (200h)"
-    },
-    {
       "label": "com.anthony.docs-scout-daily",
       "evidence": {
         "kind": "heartbeat",
@@ -193,15 +182,6 @@
       "cadence_minutes": 60,
       "stale_after_minutes": 1800,
       "owner_note": "the plist's own StandardOutPath; KeepAlive uvicorn daemon with observed daily request traffic, so stale_after matches Watchman config.json default (30h) rather than the generous idle-daemon threshold"
-    },
-    {
-      "label": "com.anthony.video-transcriber",
-      "evidence": {
-        "kind": "manual"
-      },
-      "cadence_minutes": null,
-      "stale_after_minutes": null,
-      "owner_note": "Starts when Chrome asks and exits after 10 idle minutes since 2026-11-03, so no running process is normal."
     },
     {
       "label": "com.anthony.ai-usage-app",

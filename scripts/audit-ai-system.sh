@@ -348,7 +348,7 @@ expected_trust_roots="$(printf '%s\n' \
   "/Users/anthony/Projects/preaching" \
   "/Users/anthony/Projects/personal-flow" \
   "/Users/anthony/Projects/personal-plaud" \
-  "/Users/anthony/Projects/NEW OPTIMUMEDICINE" \
+  "/Users/anthony/Projects/new-optimumedicine" \
   "/Users/anthony/.claude" \
   "/Users/anthony/.claude/skills" \
   "/Users/anthony/Projects/ai-usage-dashboard" \
@@ -357,7 +357,7 @@ expected_trust_roots="$(printf '%s\n' \
   "/Users/anthony/Projects/mothers-love-world/studio" \
   "/Users/anthony/Documents/ChatGPT/Straight Reports" \
   "/Users/anthony/.codex/.chatgpt-projects/g-p-6ab5d4a7ab28819189d64c4be4891daa" \
-  "/Users/anthony/Projects/NEW OPTIMUMEDICINE/NEW NEW NEW REPORTS" | sort)"
+  "/Users/anthony/Projects/new-optimumedicine/NEW NEW NEW REPORTS" | sort)"
 actual_trust_roots="$(grep -E '^\[projects\.\".*\"\]$' "$codex_config" | sed -e 's/^\[projects\.\"//' -e 's/\"\]$//' | sort)"
 if [ "$actual_trust_roots" = "$expected_trust_roots" ]; then
   pass 'Codex trust list is exactly the approved project roots'
