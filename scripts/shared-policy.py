@@ -18,13 +18,14 @@ WORK_ONLY = re.compile(
 )
 SECTIONS = (
     ("How much to do on your own", (
-        "- Anthony's direct request or plain approval",
+        "- Anthony's request is full authorization",
+        "- Anthony's request needs no special wording",
         "- Treat the guidance here as defaults",
-        "- Handle routine choices and multi-step work",
+        "- Make routine choices and keep multi-step work",
     )),
     ("Keeping instructions current", ("When Anthony gives a standing correction",)),
     ("How to reply", ('Anthony, 2026-11-25: "Make sure your responses',)),
-    ("Testing", ("- Prefer focused checks", "- Prefer manual full-suite runs")),
+    ("Testing", ("- Run focused checks", "- For routine CI configuration", "- Default helpers for delegated testing")),
 )
 
 def pick(text: str, prefix: str) -> str:
