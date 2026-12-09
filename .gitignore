@@ -47,6 +47,12 @@
 !/scripts/
 !/launchd/
 
+# The rendered cloud copy of the policy and the repos it is synced to.
+!/cloud/
+
+# CI for the policy renderer.
+!/.github/
+
 # The one-command backup script.
 !/backup.sh
 
