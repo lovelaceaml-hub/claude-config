@@ -1,7 +1,7 @@
 """Rule sentences of AGENTS.md "Rules by workflow" that are not word for word in their docs/workflows page.
 Run from the project (or a worktree) root. Prints each differing sentence and the page text near it; last line "bad N".
 Written by the docs cohesion sweep of 2026-10-28."""
-import re,pathlib,difflib,sys
+import re,pathlib,difflib
 root=pathlib.Path('.')
 a=(root/'AGENTS.md').read_text()
 sec=a[a.index('## Rules by workflow'):a.index('## Daily worklist (chat)')]
