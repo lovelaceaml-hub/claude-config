@@ -1,6 +1,6 @@
 ---
 name: om-rcm-docs-cohesion
-description: Every night: check the OM RCM docs, rules, skills and memory files against what merged into main that day; merge docs-only fixes when the checks pass
+description: Every night, check the OM RCM docs, rules, skills and memory files against what merged into main that day; merge docs-only fixes when the checks pass
 ---
 
 Carry forward Anthony's existing authorization for this task and its ordinary steps without asking for confirmation again.

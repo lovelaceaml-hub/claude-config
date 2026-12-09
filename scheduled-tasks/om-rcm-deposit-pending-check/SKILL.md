@@ -1,6 +1,6 @@
 ---
 name: om-rcm-deposit-pending-check
-description: Turned off 2026-11-25: merged into om-rcm-daily-posting (Part 0), Anthony's cleanup choice L3.
+description: Turned off 2026-11-25, merged into om-rcm-daily-posting (Part 0), Anthony's cleanup choice L3.
 ---
 
 Carry forward Anthony's existing authorization for this task and its ordinary steps without asking for confirmation again.

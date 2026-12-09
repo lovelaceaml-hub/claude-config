@@ -1,6 +1,6 @@
 ---
 name: om-rcm-claims-review-decisions
-description: Weekdays hourly 9 AM to 5 PM: carry out Anthony's new decisions on the Claims Review page, his new answers on the Daily Posting page, the notes he sent back on Claim Notes to Approve, and the Claim Actions cards he assigned to a person (one session, 2026-11-25).
+description: Weekdays hourly 9 AM to 5 PM, carry out Anthony's new decisions on the Claims Review page, his new answers on the Daily Posting page, the notes he sent back on Claim Notes to Approve, and the Claim Actions cards he assigned to a person (one session, 2026-11-25).
 ---
 
 Carry forward Anthony's existing authorization for this task and its ordinary steps without asking for confirmation again.
