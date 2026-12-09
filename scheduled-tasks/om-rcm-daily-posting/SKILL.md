@@ -1,6 +1,6 @@
 ---
 name: om-rcm-daily-posting
-description: Weekday mornings: first the Deposit_Pending check, then post the day's AdvanceClaim work, read every claim back and report in chat.
+description: Weekday mornings, first the Deposit_Pending check, then post the day's AdvanceClaim work, read every claim back and report in chat.
 ---
 
 Carry forward Anthony's existing authorization for this task and its ordinary steps without asking for confirmation again.

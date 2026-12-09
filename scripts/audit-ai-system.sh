@@ -131,7 +131,8 @@ fi
 
 local_settings="$config_root/settings.local.json"
 if [ -f "$local_settings" ]; then
-  if [ "$(stat -f '%Lp' "$local_settings" 2>/dev/null || true)" = 600 ]; then
+  # GNU stat first: BSD stat rejects -c with no output; GNU stat -f would print file-system details instead.
+  if [ "$(stat -c '%a' "$local_settings" 2>/dev/null || stat -f '%Lp' "$local_settings" 2>/dev/null || true)" = 600 ]; then
     pass 'Claude local settings are owner-readable only'
   else
     fail 'Claude local settings are owner-readable only'

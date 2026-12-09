@@ -1,6 +1,6 @@
 ---
 name: om-rcm-posting-answers
-description: Turned off 2026-11-25: merged into om-rcm-claims-review-decisions (Part B), Anthony's cleanup choice L2.
+description: Turned off 2026-11-25, merged into om-rcm-claims-review-decisions (Part B), Anthony's cleanup choice L2.
 ---
 
 Carry forward Anthony's existing authorization for this task and its ordinary steps without asking for confirmation again.

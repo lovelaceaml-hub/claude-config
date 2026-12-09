@@ -146,8 +146,9 @@ assert_state "$HB_STATUS" "com.fixture.manual" "ok" "manual evidence kind is alw
 # Group 2: log_mtime evidence -- real wall clock, mtimes set with touch -t
 # relative to right now, so this is independent of the machine's timezone.
 # ---------------------------------------------------------------------------
-FIVE_MIN_AGO=$(date -v-5M +%Y%m%d%H%M.%S)
-THREE_DAYS_AGO=$(date -v-3d +%Y%m%d%H%M.%S)
+# BSD date (macOS) first, GNU date (Linux cloud sessions) as the fallback.
+FIVE_MIN_AGO=$(date -v-5M +%Y%m%d%H%M.%S 2>/dev/null || date -d '5 minutes ago' +%Y%m%d%H%M.%S)
+THREE_DAYS_AGO=$(date -v-3d +%Y%m%d%H%M.%S 2>/dev/null || date -d '3 days ago' +%Y%m%d%H%M.%S)
 touch -t "$FIVE_MIN_AGO" "$FIXTURES_DIR/logs/healthy.log"
 touch -t "$THREE_DAYS_AGO" "$FIXTURES_DIR/logs/stale.log"
 
@@ -324,7 +325,7 @@ else
 	bad "expected still 1 notify line after a same-day repeat run, got $N2"
 fi
 
-TOMORROW=$(date -u -v+1d +%Y-%m-%dT12:00:00Z)
+TOMORROW=$(date -u -v+1d +%Y-%m-%dT12:00:00Z 2>/dev/null || date -u -d tomorrow +%Y-%m-%dT12:00:00Z)
 run_ping_check --now "$TOMORROW"
 N3=$(line_count "$NOTIFY_LOG_SCRATCH")
 if [ "$N3" -eq 2 ]; then

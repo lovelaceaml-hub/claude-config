@@ -1,6 +1,6 @@
 ---
 name: om-rcm-claim-correspondence
-description: Weekdays: attach every newly received payer letter, fax and UHC portal letter, and every remittance from June 2026 on that leaves work ($0, take-back, patient share or balance), to its claim's Claim Attachments in AdvanceClaim
+description: Weekdays, attach every newly received payer letter, fax and UHC portal letter, and every remittance from June 2026 on that leaves work ($0, take-back, patient share or balance), to its claim's Claim Attachments in AdvanceClaim
 ---
 
 Carry forward Anthony's existing authorization for this task and its ordinary steps without asking for confirmation again.
