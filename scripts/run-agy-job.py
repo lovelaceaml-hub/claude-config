@@ -12,8 +12,8 @@ What it does, in order:
    given) with its kind and approval. `--no-board` skips this.
 2. Worktree: a fresh one at `<project>/.claude/worktrees/agy-<id>` on branch `agy/<id>` from `origin/main`.
 3. Brief: the standing rules below, then the task brief, then what the answer must hold.
-4. Runs `run-agy-agent.sh` in that worktree with the pinned model (`gemini-4-neon-medium`, or Carbon with --harder; was
-   `gemini-4-neon-medium` with `--harder`), the mode and a time limit (`--timeout`, default 10m, and a hard stop
+4. Runs `run-agy-agent.sh` in that worktree with the pinned model (`gemini-4-neon-medium`, or
+   `gemini-4-carbon-medium` with `--harder`), the mode and a time limit (`--timeout`, default 10m, and a hard stop
    two minutes after it).
 5. Result folder `~/Library/Application Support/Anthony/agy-jobs/<id>/` (outside Git): brief.txt, result.json
    (agy's full JSON), response.md, denied.json, changes.txt, diff.patch, summary.json. agy runs with the project's
