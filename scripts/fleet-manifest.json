@@ -277,9 +277,9 @@
         "kind": "log_mtime",
         "path": "/Users/anthony/Library/Logs/om-rcm-deposits.log"
       },
-      "cadence_minutes": 30,
-      "stale_after_minutes": 90,
-      "owner_note": "the plist's own StandardOutPath; run-deposit-import.sh echoes a '=== <timestamp>' line at the start of every run (the log carries counts and statuses only); StartInterval 1800s plus WatchPaths on ~/Downloads, so it also fires early when a report lands; stale_after is 3x cadence, the same as com.anthony.waple-to-music"
+      "cadence_minutes": 1440,
+      "stale_after_minutes": 1800,
+      "owner_note": "the plist's own StandardOutPath; run-deposit-import.sh echoes a '=== <timestamp>' line at the start of every run (counts and statuses only). Once a day at 7:00 AM since 2026-12-16 (Anthony: just once a day each), no WatchPaths; stale_after is 30 hours."
     },
     {
       "label": "com.anthony.om-rcm-insights",
@@ -289,7 +289,8 @@
       },
       "cadence_minutes": 1440,
       "stale_after_minutes": 1800,
-      "owner_note": "the plist's own StandardOutPath; run-insights-scheduled.sh appends a '=== scheduled run' line daily at 07:00 (StartCalendarInterval); stale_after matches Watchman config.json default (30h). Caveat: run-deposit-import.sh (com.anthony.om-rcm-deposits) also appends its per-recipe Insights lines to this same log after each import, so a fresh mtime cannot by itself prove the 07:00 scheduled run fired"
+      "owner_note": "the plist's own StandardOutPath; run-insights-scheduled.sh appends a '=== scheduled run' line daily at 07:00 (StartCalendarInterval); stale_after matches Watchman config.json default (30h). Caveat: run-deposit-import.sh (com.anthony.om-rcm-deposits) also appends its per-recipe Insights lines to this same log after each import, so a fresh mtime cannot by itself prove the 07:00 scheduled run fired",
+      "loaded": false
     },
     {
       "label": "com.anthony.household-budget-dashboard",
@@ -348,7 +349,8 @@
       },
       "cadence_minutes": 30,
       "stale_after_minutes": 90,
-      "owner_note": "the plist's own StandardOutPath; StartInterval 1800s plus StartCalendarInterval at 06:20 and 17:20; stale_after is 3x cadence"
+      "owner_note": "the plist's own StandardOutPath; StartInterval 1800s plus StartCalendarInterval at 06:20 and 17:20; stale_after is 3x cadence",
+      "loaded": false
     },
     {
       "label": "com.anthony.om-rcm-team",
@@ -358,7 +360,8 @@
       },
       "cadence_minutes": 180,
       "stale_after_minutes": 540,
-      "owner_note": "the plist's own StandardOutPath; StartCalendarInterval every 3 hours at :40 (00:40..21:40); stale_after is 3x cadence"
+      "owner_note": "the plist's own StandardOutPath; StartCalendarInterval every 3 hours at :40 (00:40..21:40); stale_after is 3x cadence",
+      "loaded": false
     },
     {
       "label": "com.anthony.personal-flow-signer",
