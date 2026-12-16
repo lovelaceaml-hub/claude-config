@@ -41,7 +41,7 @@ Repair the symlink rather than copying the skill so future edits stay synchroniz
 
 ## Codex configuration changed after an update
 
-Compare the stable facts in `~/.claude/config/codex-config-baseline.toml` with the live `~/.codex/config.toml`. Merge only the baseline settings rather than replacing the live file wholesale; plugin caches, desktop values, and machine hashes are expected to change.
+Codex settings live only in `~/.codex/config.toml`; there is no separate baseline file. Plugin caches, desktop values and machine hashes are expected to change. Check that the model, reasoning effort, sandbox and approval settings are still what Anthony chose.
 
 ## Backup cannot reach GitHub
 

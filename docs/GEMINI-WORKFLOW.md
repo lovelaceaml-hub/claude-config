@@ -6,7 +6,7 @@ Both leads can invoke the installed Antigravity CLI directly. Anthony does not n
 
 Anthony, 2026-12-03: "you need to use carbon and neon". Use Gemini 4 Carbon (`gemini-4-carbon-medium`) and Neon (`gemini-4-neon-medium`) for Antigravity work, not Hydrogen: Carbon for the hardest thinking (analysis, planning, render and pipeline problems), Neon for building, research and reviews. The older Hydrogen routine default below is superseded. (Checked the same day: the cloud machine is the same 2-processor devbox whichever model runs it.) Use `--model MODEL` whenever Anthony asks for another model that Antigravity supports. Continue through a supported route if the requested model is unavailable.
 
-Prefer focused checks by default and run full suites when requested. Hydrogen medium is the default Gemini choice for a full-suite run.
+Prefer focused checks by default and run full suites when requested. Neon medium is the default Gemini choice for a full-suite run.
 
 ## The wrapper (use this first)
 
@@ -20,7 +20,7 @@ Prefer focused checks by default and run full suites when requested. Hydrogen me
 
 What it does:
 
-- Runs `agy` from the project folder with `nice -n 19`, Hydrogen medium, plan (read-only) mode, JSON output and a 300 second limit by default.
+- Runs `agy` from the project folder with `nice -n 19`, Neon medium, plan (read-only) mode, JSON output and a 300 second limit by default.
 - A new conversation first tells Gemini to read the project's `CLAUDE.md`, `AGENTS.md` and `docs/HANDOFF.md` (whichever exist), then the helper scope and operating defaults, then the task. A `--conversation` follow-up sends only the new text.
 - Prints one JSON object: `status`, `conversation_id`, `response`, `duration_seconds`, `total_tokens` (`--raw` gives agy's full JSON). Exits 0 only on `SUCCESS` with a non-empty response.
 - Use `--model` for a supported model and choose plan or edit mode for the work. `--approved-model` remains an alias for older callers.
@@ -68,24 +68,14 @@ On November 16, 2026, Anthony requested removal of the independent CLI. Version 
 
 Before removal, the CLI failed its Google-account model check with license error #3501. Google's [transition announcement](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) explains the move to Antigravity. No paid API fallback was enabled.
 
-## Hydrogen routine default, November 16
-
-Anthony corrected the routine model: "im pretty sure hydrogen was created to replace flash."
-Google describes Hydrogen as an upgrade from Flash for rapid execution, while Argon serves harder reasoning. [Official announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/).
-
-A bounded Hydrogen call returned `HYDROGEN_READY` with status `SUCCESS`. Use `gemini-4-hydrogen-medium` for routine work. (The Argon and Flash choices of that day were replaced on 2026-11-23: Neon medium became the preferred default for harder work.)
-
 ## Read-only git history allowed everywhere (Anthony, 2026-11-22)
 
 Anthony asked to make this universal after two reviews stopped because headless agy auto-denied `git log`. The user-level allow list in `~/.gemini/antigravity-cli/settings.json` (applies to every project) now also allows `git log`, `git show`, `git branch`, `git for-each-ref`, `git ls-tree` and `git rev-parse`, alongside the existing `git status` and `git diff`. These only read history. Verified the same day: a Hydrogen plan-mode call in concert-backdrops ran `git log` and `git branch -r` with no denied actions. Prefer the supported permission mode and route. Check `denied_actions` in the JSON output: a `SUCCESS` status with an empty response usually means a needed command was denied.
 
-## Neon for harder work (Anthony, 2026-11-22; narrowed 2026-11-23)
+## Neon for routine work, Carbon for harder work (Anthony, 2026-12-03)
 
-His words: "agy can be used since i have Gemini subscription and should use it. Neon and argon are very good capable models"
-
-- The Gemini subscription covers agy use, so leads use it readily for substantive work, not only overflow or routine tasks.
-- Gemini 4 Neon medium (`gemini-4-neon-medium`) is the choice for harder work since 2026-11-23 (Argon and the low, high and xhigh efforts are no longer used): implementation in an isolated git worktree (`--mode accept-edits`), research, analysis and independent reviews. Hydrogen stays the default for simple, mechanical tasks.
-- The wrapper defaults to Hydrogen medium or Neon medium and accepts a different supported choice via `--approved-model` when Anthony asks for it. (History: Neon high and Argon high completed read-only reviews of concert-backdrops on 2026-11-22, before the 11/23 rule.)
+- The Gemini subscription covers agy use, so leads use it readily for substantive work: implementation in an isolated worktree (`--mode accept-edits`), research, analysis and independent reviews.
+- Neon medium (`gemini-4-neon-medium`) is the default. Carbon medium (`gemini-4-carbon-medium`, `--harder`) is for harder work. Hydrogen and Argon are no longer used. The wrapper accepts another supported model through `--approved-model` when Anthony asks for it.
 - Headless agy cannot ask for permission. Give it a brief that needs only file tools, or allowed simple commands (one command per call, no chaining with `&&`, `|` or `;`); chained commands are auto-denied and the run ends with an empty response.
 
 ## One launcher for agy jobs, shared by Claude and Codex (2026-12-01)
@@ -95,9 +85,9 @@ His words: "agy can be used since i have Gemini subscription and should use it. 
 ```sh
 python3 ~/.claude/scripts/run-agy-job.py --project PROJECT_DIR --title "Short title" --brief-file brief.txt --by claude
 python3 ~/.claude/scripts/run-agy-job.py --project PROJECT_DIR --task <board task id> --by codex
-#   --harder (Neon medium), --mode accept-edits, --timeout 10m, --kind operational --approval '"his words" (Anthony, date, where)'
+#   --harder (Carbon medium), --mode accept-edits, --timeout 10m, --kind operational --approval '"his words" (Anthony, date, where)'
 ```
 
-What it does: posts the job on the project's shared task board (`team/agent_tasks.py`, branch `team-board`, folder `agent-tasks/`; skipped with `--no-board` or when the project has no board), or claims the task given; makes a fresh worktree `<project>/.claude/worktrees/agy-<id>` on branch `agy/<id>` from `origin/main`; sends the worktree scope, the brief, and the answer shape (RESULT, EVIDENCE, CHANGES, UNVERIFIED); pins the model (`gemini-4-hydrogen-medium`, or `gemini-4-neon-medium` with `--harder`, since Neon replaced Argon for harder work on 2026-11-23); enforces the configured timeout with a two-minute grace period; writes `~/Library/Application Support/Anthony/agy-jobs/<id>/` (brief, result.json, response.md, changes, diff, summary); commits an edit job's changes on its local branch; notes if a read-only job changed a file; and moves the board task to needs-check with a one-line result.
+What it does: posts the job on the project's shared task board (`team/agent_tasks.py`, branch `team-board`, folder `agent-tasks/`; skipped with `--no-board` or when the project has no board), or claims the task given; makes a fresh worktree `<project>/.claude/worktrees/agy-<id>` on branch `agy/<id>` from `origin/main`; sends the worktree scope, the brief, and the answer shape (RESULT, EVIDENCE, CHANGES, UNVERIFIED); pins the model (`gemini-4-neon-medium`, or `gemini-4-carbon-medium` with `--harder`); enforces the configured timeout with a two-minute grace period; writes `~/Library/Application Support/Anthony/agy-jobs/<id>/` (brief, result.json, response.md, changes, diff, summary); commits an edit job's changes on its local branch; notes if a read-only job changed a file; and moves the board task to needs-check with a one-line result.
 
 The lead then checks the result (reads response.md and the diff, reruns what matters) and updates the board task with `team/agent_tasks.py update <id> --status done` before merging. Projects: GEMINI.md at the project root is loaded by agy at start (verified 2026-12-01 in OM RCM: agy named GEMINI.md and AGENTS.md as loaded before opening any file).

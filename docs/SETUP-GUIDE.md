@@ -69,11 +69,11 @@ If Auto mode is unavailable in Claude Code, use `acceptEdits` until the account 
 
 ## 6. Restore Codex settings
 
-Open `~/.claude/config/codex-config-baseline.toml` and compare it with the live `~/.codex/config.toml`; merge only the baseline settings rather than overwriting the entire live file.
+Codex settings live only in `~/.codex/config.toml`. Review that file after a reinstall.
 
 Confirm:
 
-- Model and reasoning defaults match the reviewed baseline unless Anthony has deliberately changed them.
+- Model and reasoning defaults are the ones Anthony chose.
 - The `[features.multi_agent_v2]` settings expose per-sub-agent model routing and use the `agents` tool namespace; Codex helpers run on `gpt-6-luna` while the main session leads.
 - `/Users/anthony/Projects` is trusted.
 - Installed document, browser, and computer-control plugins remain enabled.
@@ -99,10 +99,6 @@ Use `~/.claude/backup.sh --push-only` when commits are already ready to push wit
 Start a fresh Claude session and check `/context` or `/memory`. It should load the shared instructions once.
 
 Start a fresh Codex task inside `~/Projects`. It should load the shared instructions and discover the owning project’s skills.
-
-Codex's isolated reviews to Claude run through `/Users/anthony/.claude/scripts/run-codex-claude-review.sh`. Pre-allow that command prefix in Codex's rules so reviews run without a prompt. That launcher runs outside the workspace sandbox so the native Claude executable can read its existing macOS Keychain credential; Claude's reviewer tools, customizations, connectors, session persistence, and live-repository access stay disabled.
-
-Pre-allow `/Users/anthony/.claude/scripts/run-codex-claude-agent.sh` in Codex so bounded Claude analysis runs directly. That bridge is read-only: it confines file access to one project and disables commands, edits, web access, connectors, customizations, and session persistence.
 
 Ask each tool to explain its default work loop in one sentence. Both should describe grounding, appropriate planning, verification, documentation, and private backup; Claude should mention Auto mode, while Codex should mention its native sandbox or worktree choices. For a clearly separable large task, Codex should also describe the main session leading and helpers running on `gpt-6-luna`.
 

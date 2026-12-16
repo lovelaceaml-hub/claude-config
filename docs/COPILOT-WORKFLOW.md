@@ -1,12 +1,8 @@
 # Copilot workflow for Codex and Claude
 
-## Automatic behavior
+## When to use it
 
-Use a bounded Copilot review for meaningful code changes, and move work to the overflow route when the included allowance runs short. Anthony's named route or skipped review applies directly. If a review cannot run, the lead uses another focused check and reports what was verified.
-
-Foreground hooks in Claude Code and Codex show routing context and attempt one bounded, tool-free Luna review for new task edits. The Stop hook reports feedback without interrupting completion, including for company projects. The automatic review uses the active Git checkout, keeps unrelated edits out of its payload where possible, and records each attempt to avoid spending credits on repeated reviews of the same change. Larger reviews are a good fit for the cloud.
-
-Hook definitions are backed up in `config/copilot/hooks.json`. The runtime is `scripts/copilot-auto.py`. Codex may need to trust newly installed hooks, and an open session may need to reopen to pick up configuration changes.
+Use a bounded Copilot review for meaningful code changes, and move work to the overflow route when the included allowance runs short. Anthony's named route or skipped review applies directly. Nothing runs automatically: the Copilot hooks and `scripts/copilot-auto.py` were removed in December 2026.
 
 For Gemini helpers and the Antigravity overflow route, see `GEMINI-WORKFLOW.md`. Both Codex and Claude can call that installed CLI directly.
 
@@ -60,16 +56,8 @@ Pass the repository, base commit, isolated branch, exact task, target files, com
 
 References: https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-cli and https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/changing-the-ai-model
 
-## Automatic setup validation
-
-On November 16, 2026 the UserPromptSubmit and Stop definitions were merged into both local runtimes, preserving existing settings and hooks. Codex hook trust was completed through its normal hook browser. The shared rule applies to Claude and Codex sessions; hook execution requires those coding runtimes, not ordinary Claude web chat.
-
-Focused fixture checks passed for the 80% threshold, stale and missing usage, clean-session no-op, initial-edit notice, automatic review continuation, unchanged-diff deduplication, timeout reporting and loop prevention. A live Luna review completed through the subscription. Its initial-edit finding was addressed by an explicit continuation for changed initial edits. The source-only review did not publish repository content or change files. No full project suite was run.
-
-Automatic overflow is lead-directed delegation, not replacement of the model powering an existing chat. It cannot revive a lead after all allowance is exhausted. No continuous watcher was installed. Already-open sessions may need one reopen to load hooks.
-
 ## Live billing connection, November 16, 2026
 
 Anthony authorized the existing GitHub CLI login's required `user` permission. AI Usage now polls GitHub's documented personal AI-credit report every ten minutes, using the keyring login. November's 7,000-credit allowance was verified on the account page. The collector marks missing access as Connect billing and leaves unverified future allowances unknown. Use the fresh `providers.copilot.creditUsage` reading in AI Usage, or the supported live account page, when planning substantial delegation. Billing has reporting lag. Paid additional usage remains disabled with a $0 budget.
 
-Routine Gemini delegation now uses Hydrogen through Antigravity, with Neon medium for harder work; the preferred defaults. Standalone Gemini CLI was removed. The shared routing hook filters suspect, expired and malformed windows, and recognizes explicit source-reported usage limits.
+Routine Gemini delegation uses Neon through Antigravity, with Carbon medium for harder work. The standalone Gemini CLI was removed.

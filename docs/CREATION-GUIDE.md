@@ -1,6 +1,6 @@
 # Creation Guide: how the AI operating system works
 
-Last verified: October 1, 2026 (architecture and Codex sections updated for the 2026-09-29 fresh start; see `docs/DECISIONS-instructions-restart-2026-09-30.md`)
+Last verified: October 1, 2026 (architecture and Codex sections updated for the 2026-09-29 fresh start; see `docs/archive/DECISIONS-instructions-restart-2026-09-30.md`)
 
 ## Why this system exists
 
@@ -113,11 +113,9 @@ Parallel agents are valuable for genuinely independent workstreams, large read-h
 
 The Codex chat Anthony is talking to does the work itself (its default model is whatever `~/.codex/config.toml` names) and can use Codex's built-in sub-agents when helpful. The custom role files in `~/.codex/agents/` were retired on 2026-09-29. At completion, follow the plan's review tier when useful. When a review surfaces in-scope findings, correct them, rerun verification, rebuild the isolated payload, and retry while meaningful progress continues.
 
-Codex-to-Claude reviews cross one intentional operating-system boundary. Claude stores subscription credentials in the macOS Keychain, which Codex's workspace sandbox cannot read. Codex therefore launches the already tool-free, history-free review through `/Users/anthony/.claude/scripts/run-codex-claude-review.sh` with an explicitly escalated shell call. The launcher pins the native Claude executable, validates the owner-only isolated payload, keeps every model-visible tool disabled, validates structured non-empty output, and atomically preserves the verdict in an owner-only result file before exit. A failed sandboxed `claude auth status` check is treated as unknown, not as evidence that Anthony needs to sign in again.
+The Codex-to-Claude launchers (`run-codex-claude-review.sh` and `run-codex-claude-agent.sh`) were removed in December 2026. For an independent check, open a separate review session in the other assistant, or run `agy` through `scripts/run-agy-job.py`.
 
-Bounded Claude agent analysis uses the parallel `scripts/run-codex-claude-agent.sh` boundary. It permits only `Read`, `Glob`, and `Grep` inside one canonical project root, requests structured non-empty output, preserves the result in an owner-only file, and disables shell commands, edits, web access, connectors, customizations, and persistence. For implementation work, use a Claude lane directly.
-
-Use an independent reviewer (such as Claude grading Codex diffs) when a separate check adds value. The stable intent is recorded in `config/codex-config-baseline.toml`; machine-generated Codex state remains only in the live `~/.codex/config.toml`.
+Use an independent reviewer (such as Claude grading Codex diffs) when a separate check adds value. Codex settings live only in `~/.codex/config.toml`.
 
 Lane and model selection became **pool-aware** in August 2026. The providers bill to six independent quotas, and Claude's shared weekly is consistently the scarce one while Codex and Antigravity sit near idle, so each job routes to a pool with headroom and Claude's pool is reserved for plan authoring, code-diff review, and adjudication. The routing table, the continuous 80/95/100 rule, and the retry ladder live in `skills/steps/references/routing.md`; `scripts/check-routing-models.py` verifies during the monthly audit that every model it names still exists. A Claude-only `SessionStart` hook surfaces live utilization as a convenience, it cannot bind Codex or Antigravity, so the table, not the hook, is the runtime-neutral record.
 
@@ -158,7 +156,7 @@ removed unused or redundant Codex and Anti-Gravity integrations, and rewrote the
 two private histories that contained retired memory or fixed-credential rules.
 
 The exact actions, holds, recovery locations, and private commit records are in
-[AI System Streamlining, Implementation Result](AI-SYSTEM-CLEANUP-RESULT-2026-08-10.md).
+[AI System Streamlining, Implementation Result](archive/AI-SYSTEM-CLEANUP-RESULT-2026-08-10.md).
 
 ## Monthly audit
 
