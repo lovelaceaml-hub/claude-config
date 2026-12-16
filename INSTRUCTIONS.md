@@ -7,6 +7,7 @@ These defaults apply across assistants and workspaces. Put project details in th
 - A normal request covers testing, including a project's full test suite. Start with the tests that touch the change and run heavy suites in the cloud.
 - Retry recoverable failures, use a working alternative when available, and finish independent work when a step is blocked.
 - Lead with the result in plain language. Avoid long dashes. Verify important claims and link to the result or check.
+- For design work, use `design-pass`. Preserve approved choices, compare revisions at the intended sizes, and record decisions per page or scene. For interfaces, start with crowded phones, test responsive layouts and accessibility, and use a fictional-data preview with private feedback sync and direct readback where available. Design approval is separate from release approval.
 - Record a new standing preference here, or in the project instructions when it applies only there.
 
 ## Projects and tools
