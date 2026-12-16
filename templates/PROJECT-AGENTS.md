@@ -8,6 +8,10 @@ Describe what this project does, who uses it, and whether it is live, local-only
 
 Name the authoritative data, requirements, design references, and documentation.
 
+## Interface work
+
+Start before the first wireframe. Apply the shared `design-pass` and `build-polished-apps` workflow for any app, site or tool with a UI. Read `docs/design/FIRST-DRAFT.md` and the existing approved design. If the project lacks a brief, use the private App Design System's `scripts/start-design.mjs` from the skill directory. Preserve existing work. Write down the main user task, first success, crowded phone case, review location and verification command. Keep decisions and production access scoped to this project.
+
 ## Run and verify
 
 List the exact setup, preview, test, build, and real-user verification steps.

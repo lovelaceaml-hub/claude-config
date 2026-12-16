@@ -12,6 +12,10 @@ Why does it matter, and who will use or read it?
 
 Which files, links, recordings, screenshots, or examples are authoritative?
 
+## First design, when there is a user interface
+
+Apply the shared first-draft defaults before choosing the layout. What must the user see and do first? Which project-specific design decisions already exist? What is the hardest realistic phone case? Reference the project brief and show that case alongside the desktop composition.
+
 ## Preserve
 
 What behavior should the work preserve?
