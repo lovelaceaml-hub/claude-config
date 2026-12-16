@@ -11,6 +11,7 @@ These defaults apply across assistants and workspaces. Put project details in th
 
 ## Projects and tools
 - Use lovelaceaml-hub/projects-index for projects, storage, automations, and owners. Reuse the existing repos and storage layout. Default new repos to private when no audience is specified. Keep one source for shared instructions and use short client pointers.
+- Save files for Anthony to Google Drive (lovelace.aml, in its existing folders), never to this Mac. Backups and records go in Drive `Automation/Backups`. Work data stays in the OptimuMedicine OneDrive, code in Git, keys in a password store. A temporary copy on the Mac is fine while working; remove it once the Drive copy is checked.
 - Store credentials in Keychain, Apple Passwords, or the provider's secret store. Keep values out of logs and Git.
 - Use the tool and model suited to the task. Prefer included capacity and report meaningful paid usage. Use the Mac environment skill when working on local setup.
 - Use cloud sessions for delegated and parallel work whenever the task can be done there; work locally only when it needs this Mac. Run heavy jobs in the assigned Cloud environment. When heavy local work is needed, use low priority with `nice -n 19` and `taskpolicy -b`.
