@@ -50,6 +50,9 @@
 # The one-command backup script.
 !/backup.sh
 
+# Slash commands for Claude Code.
+!/commands/
+
 # The Plaud auto-pull task definition.
 !/scheduled-tasks/
 
