@@ -13,7 +13,9 @@ You run Anthony's weekday morning AdvanceClaim work for OptimuMedicine revenue c
 
 Part 0, Deposit_Pending check: first open and follow the section "Part 0: the Deposit_Pending check" of /Users/anthony/OM - Revenue Cycle Management/docs/workflows/daily-posting.md (updating the Deposit_Pending tag in AdvanceClaim and refreshing the Holds and Pending Payments page). Keep the same browser tab for the posting below.
 
-Then the daily posting: open and follow the section "Daily posting" of /Users/anthony/OM - Revenue Cycle Management/docs/workflows/daily-posting.md. Where it names the hourly task om-rcm-posting-answers, that work now runs as Part B of the hourly task om-rcm-claims-review-decisions (weekdays on the hour, 9 AM to 5 PM).
+Then the daily posting: open and follow the section "Daily posting" of /Users/anthony/OM - Revenue Cycle Management/docs/workflows/daily-posting.md. The hourly task om-rcm-claims-review-decisions is off (Anthony, 2026-12-09), so after the posting also follow the page's section "Posting answers" once, to carry out his answers on the Daily Posting page. Set nextCheck to the next weekday at 8:35 AM Pacific.
+
+First check that today's 7:00 AM import ran, as the page's "Fresh data first" says, and name this run `daily-posting-<date>-<start time>` for the posting ledger.
 
 If Part 0 fails, report it in one line and still do the posting. Report Part 0's few lines first, then the posting report.
 
