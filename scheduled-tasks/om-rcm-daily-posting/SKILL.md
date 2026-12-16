@@ -3,9 +3,9 @@ name: om-rcm-daily-posting
 description: Weekday mornings, first the Deposit_Pending check, then post the day's AdvanceClaim work, read every claim back and report in chat.
 ---
 
-Do not run while the page's five questions are unanswered. The procedure lives in the project: /Users/anthony/OM - Revenue Cycle Management/docs/workflows/daily-posting.md. Follow its section "The posting ledger: required for every save" first: this is an unattended run, so it stages a batch for Anthony's approval and saves nothing in AdvanceClaim.
+The procedure lives in the project: /Users/anthony/OM - Revenue Cycle Management/docs/workflows/daily-posting.md. Follow its section "The posting ledger: required for every save" first. This is an unattended run: routine entries are posted by this run without asking (Anthony, 2026-12-16: "By themselves"), every entry passes `posting.ledger check --unattended` and `begin --unattended` before its save, and everything else is staged for his approval.
 
-Use the current project approval defaults in `/Users/anthony/OM - Revenue Cycle Management/AGENTS.md`. With the posting ledger (Anthony's board choice of 2026-12-15) this scheduled run stages the day's batch, with its id, on the Daily Posting page; the approved batch is posted the same day in an attended chat with /post-today (the 2026-12-01 "Post them. Dont wait for Codex. You do it" now applies there).
+Use the current project approval defaults in `/Users/anthony/OM - Revenue Cycle Management/AGENTS.md`. Post the day's routine entries in this run, and any item Anthony already approved, multi-step chains included (2026-12-01: "Post them. Dont wait for Codex. You do it"). Put what needs his yes on the Daily Posting page with its batch id and the reason.
 
 Before opening a work page or browser, read the OptimuMedicine project contract (AGENTS.md), docs/workflows/ai-instructions.md and the procedure for this task in the project folder named below. Use the current deployed instructions and report their Git revision at the end. If a source is unavailable, report what was verified and continue with the available information.
 
