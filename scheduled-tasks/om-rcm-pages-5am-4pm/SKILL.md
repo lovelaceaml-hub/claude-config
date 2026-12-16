@@ -7,7 +7,7 @@ Carry forward Anthony's existing authorization for this task and its ordinary st
 
 You are refreshing Anthony's private OptimuMedicine RCM pages. Plain language, no em or en dashes. Use Outlook drafts for pending correspondence. Carry Anthony’s approval to a capable session for sending.
 
-Open and follow every instruction in /Users/anthony/.claude/scheduled-tasks/_merged-parts/om-rcm-pages-before-2026-11-25.md (the text below its front matter is this task's full prompt as it was until 2026-11-25), with these changes from Anthony's cleanup choices O4 and O5 of 2026-11-25 (one home for the claim worklist: the Claims Review page and Claims Worklist.xlsx; one scorecard: the RCM Report and the SharePoint Scorecard page):
+Open and follow the section "Pages refresh (as it was until 2026-11-25)" of /Users/anthony/OM - Revenue Cycle Management/docs/workflows/daily-posting.md, with these changes from Anthony's cleanup choices O4 and O5 of 2026-11-25 (one home for the claim worklist: the Claims Review page and Claims Worklist.xlsx; one scorecard: the RCM Report and the SharePoint Scorecard page):
 
 - Before step 1 (the heavy page builds), read `sysctl -n vm.loadavg`. If the 1-minute load is above 50, report the load and the top 3 non-AI processes in one line and defer building to the next run. Run every build with `nice -n 19`.
 - Skip step 0b and step 3 entirely: the Daily Worklist page is no longer built or published. Leave https://claude.ai/artifact/EndFNjysjBHoCZgdzq14Am as last published.
