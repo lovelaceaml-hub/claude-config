@@ -5,7 +5,7 @@ description: Weekday mornings, first the Deposit_Pending check, then post the da
 
 Do not run while the page's five questions are unanswered. The procedure lives in the project: /Users/anthony/OM - Revenue Cycle Management/docs/workflows/daily-posting.md. Follow its section "The posting ledger: required for every save" first: this is an unattended run, so it stages a batch for Anthony's approval and saves nothing in AdvanceClaim.
 
-Use the current project approval defaults in `/Users/anthony/OM - Revenue Cycle Management/AGENTS.md`. Carry Anthony’s clear approval forward for the action and its normal steps. Approved posting is done in this run by this session, multi-step chains and other agents' plans included (Anthony, 2026-12-01: "Post them. Dont wait for Codex. You do it"); if agy cannot, post it yourself in the OptimuMedicine Chrome rather than leaving it for an attended session, Codex or tomorrow.
+Use the current project approval defaults in `/Users/anthony/OM - Revenue Cycle Management/AGENTS.md`. With the posting ledger (Anthony's board choice of 2026-12-15) this scheduled run stages the day's batch, with its id, on the Daily Posting page; the approved batch is posted the same day in an attended chat with /post-today (the 2026-12-01 "Post them. Dont wait for Codex. You do it" now applies there).
 
 Before opening a work page or browser, read the OptimuMedicine project contract (AGENTS.md), docs/workflows/ai-instructions.md and the procedure for this task in the project folder named below. Use the current deployed instructions and report their Git revision at the end. If a source is unavailable, report what was verified and continue with the available information.
 
