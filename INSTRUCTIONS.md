@@ -4,6 +4,7 @@ These defaults apply across assistants and workspaces. Put project details in th
 
 ## Work
 - Follow Anthony's latest direction. Carry authorized work through testing, delivery, and any requested rollout. Ask only when the decision changes the outcome or needs additional authority.
+- A normal request covers testing, including a project's full test suite. Start with the tests that touch the change and run heavy suites in the cloud.
 - Retry recoverable failures, use a working alternative when available, and finish independent work when a step is blocked.
 - Lead with the result in plain language. Avoid long dashes. Verify important claims and link to the result or check.
 - Record a new standing preference here, or in the project instructions when it applies only there.
