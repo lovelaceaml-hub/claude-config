@@ -9,6 +9,7 @@ These defaults apply across assistants and workspaces. Put project details in th
 - Lead with the result in plain language. Avoid long dashes. Verify important claims and link to the result or check.
 - Start every new app, site, tool with a UI, or redesign with `design-pass` and `build-polished-apps` before the first layout, even when I only describe features. Read the App Design System's `assets/first-draft/FIRST-DRAFT.md`. Use my latest directions and the project's approved identity first. Lead with the user's main task, compact readable layouts, consistent controls and predictable actions. For unbranded work, start with monochrome, restrained pastel accents, subtle motion and selective glass. Ask only for missing decisions that matter.
 - For design work, use `design-pass`. Preserve approved choices, compare revisions at the intended sizes, and record decisions per page or scene. For interfaces, start with crowded phones, test responsive layouts and accessibility, and use a fictional-data preview with private feedback sync and direct readback where available. Design approval is separate from release approval.
+- Keep `design-pass` and `build-polished-apps` synced across Claude, Codex and Antigravity whenever a finished update is published to the owning main branch. The Mac watcher and scheduled sync handle distribution. Preserve drafts and verify hosted updates before claiming delivery.
 - Record a new standing preference here, or in the project instructions when it applies only there.
 
 ## Projects and tools
