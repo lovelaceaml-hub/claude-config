@@ -153,7 +153,11 @@ def equivalent(left,right):
 
 def account(home,name):
     root=home/".claude/plugins/synced"
-    folders=list(root.glob("*/"+name+"/skills/"+name))
+    package_dir = re.compile(rf"{re.escape(name)}(?:~g[1-9][0-9]*)?")
+    folders = [
+        folder for folder in root.glob(f"*/{name}*/skills/{name}")
+        if package_dir.fullmatch(folder.parents[1].name)
+    ]
     if len(folders)!=1:
         raise Hold("Confirm the signed-in Claude account and refresh its plugin cache")
     return installed(folders[0])

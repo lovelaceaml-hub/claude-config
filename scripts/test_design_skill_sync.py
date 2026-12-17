@@ -122,6 +122,13 @@ class SkillSync(unittest.TestCase):
         (self.cloud/"references/app-review.md").write_text("Independent edit")
         self.assertEqual(self.run_sync()["claude"],"inspect")
 
+    def test_versioned_account_cache_is_verified_and_ambiguous_caches_are_held(self):
+        package = self.cloud.parents[1]
+        package.rename(package.with_name(self.name + "~g2"))
+        self.assertEqual(self.run_sync()["claude"], "matches")
+        self.cloud.mkdir(parents=True)
+        self.assertEqual(self.run_sync()["claude"], "inspect")
+
     def test_symlink_is_never_published(self):
         (self.src/"extra.md").symlink_to(self.home/"private")
         self.publish("unsafe")
